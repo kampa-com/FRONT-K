@@ -1,0 +1,210 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-lg;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.searchWrapper {
+  position: relative;
+  max-width: 400px;
+  flex: 1;
+}
+
+.searchIcon {
+  position: absolute;
+  left: $spacing-md;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $text-secondary;
+}
+
+.searchInput {
+  width: 100%;
+  padding: $spacing-sm $spacing-md $spacing-sm calc($spacing-md * 2 + 18px);
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  font-size: $font-md;
+  transition: $transition;
+
+  &:focus {
+    outline: none;
+    border-color: $primary;
+    box-shadow: $shadow-sm;
+  }
+}
+
+.typeFilters {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+.filterBtn {
+  padding: $spacing-xs $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: white;
+  color: $text-primary;
+  font-size: $font-sm;
+  cursor: pointer;
+  transition: $transition;
+
+  &:hover {
+    background-color: $bg-muted;
+  }
+
+  &.active {
+    background-color: $primary;
+    color: white;
+    border-color: $primary;
+  }
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.typeBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.typeClient {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.typeSupplier {
+  background-color: #fce7f3;
+  color: #9f1239;
+}
+
+.typeBoth {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+}
+
+.inn {
+  font-family: monospace;
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.balance {
+  font-weight: 600;
+
+  &.positive {
+    color: #16a34a;
+  }
+
+  &.negative {
+    color: $destructive;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchWrapper,
+  .typeFilters {
+    max-width: none;
+    width: 100%;
+  }
+
+  .typeFilters {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .table {
+    th,
+    td {
+      padding: $spacing-sm;
+      white-space: nowrap;
+    }
+  }
+}

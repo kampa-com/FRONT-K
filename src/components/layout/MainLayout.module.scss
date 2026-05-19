@@ -1,0 +1,45 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  min-height: 100vh;
+  background-color: $bg-body;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.main {
+  flex: 1;
+  padding: $spacing-lg;
+
+  .mainContent {
+    border-radius: $border-radius-lg;
+    background-color: white;
+    padding: $spacing-lg;
+    box-shadow: $shadow-sm;
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  border: none;
+  background: rgba(15, 23, 42, 0.4);
+}
+
+@media (max-width: 767px) {
+  .main {
+    padding: $spacing-md;
+
+    .mainContent {
+      padding: $spacing-md;
+      border-radius: $border-radius;
+    }
+  }
+}

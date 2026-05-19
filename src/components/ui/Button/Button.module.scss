@@ -1,0 +1,109 @@
+@import '../../../assets/styles/variables.scss';
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-center: center;
+  white-space: nowrap;
+  border-radius: $border-radius;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+  transition: $transition;
+  cursor: pointer;
+  border: none;
+  outline: none;
+
+  &:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+}
+
+// Variants
+.primary {
+  background-color: $primary;
+  color: white;
+
+  &:hover:not(:disabled) {
+    background-color: $primary-hover;
+  }
+}
+
+.secondary {
+  background-color: $secondary-light;
+  color: $secondary;
+
+  &:hover:not(:disabled) {
+    background-color: $gray-200;
+  }
+}
+
+.destructive {
+  background-color: $danger;
+  color: white;
+
+  &:hover:not(:disabled) {
+    background-color: #dc2626;
+  }
+}
+
+.outline {
+  border: 1px solid $border-color;
+  background-color: transparent;
+  color: $text-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-muted;
+  }
+}
+
+.ghost {
+  background-color: transparent;
+  color: $text-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $bg-muted;
+  }
+}
+
+.link {
+  background-color: transparent;
+  color: $primary;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+// Sizes
+.default {
+  height: 40px;
+  padding: 0 16px;
+}
+
+.sm {
+  height: 36px;
+  padding: 0 12px;
+  font-size: $font-sm;
+  border-radius: $border-radius;
+}
+
+.lg {
+  height: 44px;
+  padding: 0 32px;
+  font-size: $font-base;
+  border-radius: $border-radius;
+}
+
+.icon {
+  height: 40px;
+  width: 40px;
+  padding: 0;
+}

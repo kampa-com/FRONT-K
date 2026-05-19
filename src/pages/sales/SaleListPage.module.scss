@@ -1,0 +1,142 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+}
+
+.number {
+  font-family: monospace;
+  font-weight: 600;
+  color: $primary;
+}
+
+.total {
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.statusDraft {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+.statusPending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.statusCompleted {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.statusCancelled {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+
+  :global(.ant-select) {
+    width: 100%;
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+
+  .filterBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .table {
+    th,
+    td {
+      padding: $spacing-sm;
+      white-space: nowrap;
+    }
+  }
+}

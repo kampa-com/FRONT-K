@@ -1,0 +1,148 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header,
+.titleSection,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.header {
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: 600;
+}
+
+.icon {
+  color: $primary;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.summaryLabel,
+.muted {
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.summaryValue {
+  color: $text-primary;
+  font-size: $font-2xl;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+  gap: $spacing-lg;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.taskCard {
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: #fff;
+}
+
+.taskHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-sm;
+}
+
+.number {
+  color: $primary;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.meta {
+  display: grid;
+  gap: $spacing-xs;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-top: $spacing-sm;
+}
+
+.itemPill {
+  padding: 3px $spacing-sm;
+  border-radius: 999px;
+  background-color: $bg-muted;
+  color: $text-secondary;
+  font-size: $font-xs;
+}
+
+.note {
+  width: 100%;
+  min-height: 72px;
+  margin: $spacing-sm 0;
+  padding: $spacing-sm;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.sectionTitle {
+  margin: 0 0 $spacing-md;
+  font-size: $font-lg;
+  font-weight: 600;
+}
+
+.empty {
+  padding: $spacing-xl;
+  color: $text-secondary;
+  text-align: center;
+}

@@ -1,0 +1,98 @@
+// Colors
+$primary: #2563eb;
+$primary-hover: #1d4ed8;
+$primary-light: #dbeafe;
+
+$secondary: #64748b;
+$secondary-hover: #475569;
+$secondary-light: #f1f5f9;
+
+$success: #10b981;
+$success-light: #d1fae5;
+
+$danger: #ef4444;
+$danger-light: #fee2e2;
+$destructive: #ef4444;
+
+$warning: #f59e0b;
+$warning-light: #fef3c7;
+
+$info: #3b82f6;
+$info-light: #dbeafe;
+
+// Grays
+$gray-50: #f9fafb;
+$gray-100: #f3f4f6;
+$gray-200: #e5e7eb;
+$gray-300: #d1d5db;
+$gray-400: #9ca3af;
+$gray-500: #6b7280;
+$gray-600: #4b5563;
+$gray-700: #374151;
+$gray-800: #1f2937;
+$gray-900: #111827;
+
+// Background
+$bg-body: $gray-50;
+$bg-card: #ffffff;
+$bg-muted: $gray-100;
+
+// Text
+$text-primary: $gray-900;
+$text-secondary: $gray-600;
+$text-muted: $gray-500;
+
+// Border
+$border: $gray-200;
+$border-color: $gray-200;
+$border-radius: 8px;
+$border-radius-sm: 4px;
+$border-radius-lg: 12px;
+
+// Spacing
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+$spacing-2xl: 48px;
+
+// Font sizes
+$font-xs: 12px;
+$font-sm: 14px;
+$font-base: 16px;
+$font-md: 16px;
+$font-lg: 18px;
+$font-xl: 20px;
+$font-2xl: 24px;
+$font-3xl: 30px;
+$font-4xl: 36px;
+
+// Font weights
+$font-normal: 400;
+$font-medium: 500;
+$font-semibold: 600;
+$font-bold: 700;
+
+// Shadows
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+// Transitions
+$transition: all 0.2s ease;
+$transition-fast: all 0.15s ease;
+$transition-slow: all 0.3s ease;
+
+// Z-index
+$z-dropdown: 1000;
+$z-modal: 1050;
+$z-tooltip: 1100;
+
+// Sidebar
+$sidebar-width: 260px;
+$sidebar-width-collapsed: 70px;
+
+// Header
+$header-height: 64px;

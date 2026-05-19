@@ -1,0 +1,31 @@
+@import '../../../assets/styles/variables.scss';
+
+.avatar {
+  position: relative;
+  display: flex;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.image {
+  aspect-ratio: 1/1;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.fallback {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-center: center;
+  border-radius: 50%;
+  background-color: $bg-muted;
+  color: $text-secondary;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+}

@@ -1,0 +1,61 @@
+@import '../../assets/styles/variables.scss';
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: $header-height;
+  border-bottom: 1px solid $border-color;
+  background-color: white;
+  padding: 0 $spacing-lg;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.userButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.userName {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.userMeta {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+@media (max-width: 767px) {
+  .header {
+    padding: 0 $spacing-md;
+  }
+
+  .userName,
+  .userMeta {
+    max-width: 160px;
+  }
+}

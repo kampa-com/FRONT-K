@@ -1,0 +1,152 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-lg;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.filterGroup {
+  display: flex;
+  gap: $spacing-md;
+  flex: 1;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $spacing-xl;
+  margin-bottom: $spacing-xl;
+  padding: $spacing-lg;
+  background-color: $bg-muted;
+  border-radius: $border-radius;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.summaryLabel {
+  font-size: $font-sm;
+  color: $text-secondary;
+  font-weight: 500;
+}
+
+.summaryValue {
+  font-size: $font-xl;
+  font-weight: 700;
+  color: $text-primary;
+
+  &.warning {
+    color: $destructive;
+  }
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+}
+
+.sku {
+  font-family: monospace;
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.quantity {
+  font-weight: 600;
+
+  &.lowStock {
+    color: $destructive;
+  }
+}
+
+.totalValue {
+  font-weight: 600;
+}
+
+.warehouseFilter {
+  width: 100%;
+  max-width: 240px;
+}
+
+@media (max-width: 767px) {
+  .filterGroup {
+    width: 100%;
+  }
+
+  .warehouseFilter {
+    max-width: none;
+  }
+
+  .table {
+    th,
+    td {
+      padding: $spacing-sm;
+      white-space: nowrap;
+    }
+  }
+}

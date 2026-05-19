@@ -1,0 +1,39 @@
+.container {
+  padding: 20px;
+}
+
+.title {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.cardValue {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.cardSubtitle {
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: -10px;
+}
+
+.largeCard {
+  grid-column: 1 / -1;
+}
+
+.chartPlaceholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 300px;
+  background-color: #f3f4f6;
+  border-radius: 8px;
+}

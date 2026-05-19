@@ -1,0 +1,31 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Иван Иванов",
+      "email": "ivanov@example.com",
+      "role": "super_admin",
+      "company": "ООО \"Рога и Копыта\"",
+      "phone": "+7 (999) 123-45-67",
+      "status": "active"
+    },
+    {
+      "id": 2,
+      "name": "Петр Петров",
+      "email": "petrov@example.com",
+      "role": "company_admin",
+      "company": "ООО \"Рога и Копыта\"",
+      "phone": "+7 (999) 234-56-78",
+      "status": "active"
+    },
+    {
+      "id": 3,
+      "name": "Сидор Сидоров",
+      "email": "sidorov@example.com",
+      "role": "manager",
+      "company": "ООО \"Рога и Копыта\"",
+      "phone": "+7 (999) 345-67-89",
+      "status": "inactive"
+    }
+  ]
+}

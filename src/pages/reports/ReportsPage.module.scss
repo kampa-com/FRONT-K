@@ -1,0 +1,73 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.reportsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $spacing-lg;
+}
+
+.reportCard {
+  transition: transform $transition, box-shadow $transition;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: $shadow-lg;
+  }
+}
+
+.reportIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: $border-radius;
+  background-color: $bg-muted;
+  color: $primary;
+  margin-bottom: $spacing-md;
+}
+
+.reportTitle {
+  font-size: $font-lg;
+  font-weight: 600;
+  margin: 0 0 $spacing-xs 0;
+}
+
+.reportDescription {
+  color: $text-secondary;
+  font-size: $font-sm;
+  margin: 0 0 $spacing-lg 0;
+  min-height: 40px;
+}
+
+.reportButton {
+  width: 100%;
+}

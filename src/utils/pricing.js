@@ -1,0 +1,22 @@
+export const PRICE_TYPE_OPTIONS = [
+  { value: 'standard', label: 'Стандартная цена' },
+  { value: 'regional', label: 'Региональная цена' },
+  { value: 'vip', label: 'VIP цена' },
+];
+
+export const PRICE_TYPE_LABELS = PRICE_TYPE_OPTIONS.reduce(
+  (acc, option) => ({ ...acc, [option.value]: option.label }),
+  {}
+);
+
+export const getProductPrice = (product, priceType = 'standard') => {
+  if (priceType === 'vip') {
+    return product?.vip_price ?? product?.selling_price ?? '0.00';
+  }
+
+  if (priceType === 'regional') {
+    return product?.regional_price ?? product?.selling_price ?? '0.00';
+  }
+
+  return product?.selling_price ?? '0.00';
+};

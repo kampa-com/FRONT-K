@@ -1,0 +1,278 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-xl;
+  font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: $spacing-xl;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.leftColumn,
+.rightColumn {
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  padding: $spacing-lg;
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: $font-lg;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scanForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cameraActions {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+.cameraPanel {
+  position: relative;
+  overflow: hidden;
+  border-radius: $border-radius-lg;
+  background: #0f172a;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  object-fit: cover;
+}
+
+.cameraHint {
+  position: absolute;
+  left: 50%;
+  bottom: $spacing-md;
+  transform: translateX(-50%);
+  padding: $spacing-sm $spacing-md;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: white;
+  font-size: $font-sm;
+}
+
+.cameraError {
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid #fecaca;
+  border-radius: $border-radius;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.productCard {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  padding: $spacing-lg;
+  border-radius: $border-radius-lg;
+  background: white;
+  box-shadow: $shadow-sm;
+}
+
+.productTitle {
+  margin: 0;
+  font-size: $font-base;
+  font-weight: 600;
+}
+
+.productDetails {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+
+  strong {
+    display: block;
+    font-size: $font-base;
+    color: $text-primary;
+  }
+}
+
+.metaLabel {
+  display: block;
+  margin-bottom: $spacing-xs;
+  font-size: $font-xs;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $text-muted;
+}
+
+.addRow {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) auto;
+  gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.emptyState {
+  padding: $spacing-lg;
+  border: 1px dashed $border;
+  border-radius: $border-radius;
+  text-align: center;
+  color: $text-secondary;
+  background: $bg-muted;
+}
+
+.totalBadge {
+  padding: $spacing-sm $spacing-md;
+  border-radius: 999px;
+  background: $primary-light;
+  color: $primary-hover;
+  font-weight: 700;
+}
+
+.itemsTable {
+  overflow-x: auto;
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  background: white;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+  }
+
+  th,
+  td {
+    padding: $spacing-sm;
+    text-align: left;
+    border-bottom: 1px solid $border;
+    vertical-align: middle;
+  }
+
+  th {
+    background: #f8fafc;
+    font-size: $font-sm;
+    color: $text-secondary;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.emptyRow {
+  padding: $spacing-xl;
+  text-align: center;
+  color: $text-secondary;
+}
+
+.mono {
+  font-family: 'Consolas', 'Courier New', monospace;
+}
+
+.lineTotal {
+  font-weight: 600;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-md;
+  font-size: $font-lg;
+
+  strong {
+    font-size: $font-2xl;
+    color: $primary;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+  }
+}

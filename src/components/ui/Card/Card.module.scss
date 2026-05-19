@@ -1,0 +1,40 @@
+@import '../../../assets/styles/variables.scss';
+
+.card {
+  border-radius: $border-radius-lg;
+  border: 1px solid $border-color;
+  background-color: $bg-card;
+  box-shadow: $shadow-sm;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: $spacing-lg;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: $font-semibold;
+  line-height: 1;
+  margin: 0;
+}
+
+.description {
+  font-size: $font-sm;
+  color: $text-muted;
+  margin: 0;
+}
+
+.content {
+  padding: $spacing-lg;
+  padding-top: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  padding: $spacing-lg;
+  padding-top: 0;
+}

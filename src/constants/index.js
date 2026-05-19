@@ -1,0 +1,121 @@
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+
+export const APP_NAME = 'КАМПА';
+
+export const ROLES = {
+  SUPER_ADMIN: 'super_admin',
+  COMPANY_ADMIN: 'company_admin',
+  MANAGER: 'manager',
+  ACCOUNTANT: 'accountant',
+  EMPLOYEE: 'employee',
+  DRIVER: 'driver',
+  WAREHOUSE_WORKER: 'warehouse_worker',
+  WAREHOUSE_KEEPER: 'warehouse_keeper',
+  AGENT: 'agent',
+};
+
+export const DOCUMENT_STATUS = {
+  DRAFT: 'draft',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+};
+
+export const COUNTERPARTY_TYPE = {
+  CLIENT: 'client',
+  SUPPLIER: 'supplier',
+  BOTH: 'both',
+};
+
+export const DOCUMENT_TYPE = {
+  SALE: 'sale',
+  PURCHASE: 'purchase',
+  SALE_RETURN: 'sale_return',
+  PURCHASE_RETURN: 'purchase_return',
+  TRANSFER: 'transfer',
+  WRITE_OFF: 'write_off',
+};
+
+export const PAYMENT_TYPE = {
+  INCOME: 'income',
+  EXPENSE: 'expense',
+  TRANSFER: 'transfer',
+};
+
+export const PAYMENT_STATUS = {
+  PENDING: 'pending',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+};
+
+export const PAGINATION = {
+  DEFAULT_PAGE: 1,
+  DEFAULT_PAGE_SIZE: 10,
+  PAGE_SIZE_OPTIONS: [10, 20, 50, 100],
+};
+
+export const DATE_FORMATS = {
+  DATE: 'DD.MM.YYYY',
+  DATETIME: 'DD.MM.YYYY HH:mm',
+  TIME: 'HH:mm',
+  FULL: 'DD.MM.YYYY HH:mm:ss',
+};
+
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  REGISTER: '/register',
+
+  USERS: '/users',
+  USER_CREATE: '/users/create',
+  USER_EDIT: '/users/edit',
+
+  COMPANIES: '/companies',
+  COMPANY_CREATE: '/companies/create',
+  COMPANY_EDIT: '/companies/edit',
+
+  PRODUCTS: '/products',
+  PRODUCT_CREATE: '/products/create',
+  PRODUCT_EDIT: '/products/edit',
+  PRODUCT_CATEGORIES: '/products/categories',
+
+  WAREHOUSES: '/warehouses',
+  WAREHOUSE_CREATE: '/warehouses/create',
+  WAREHOUSE_EDIT: '/warehouses/edit',
+
+  COUNTERPARTIES: '/counterparties',
+  COUNTERPARTY_CREATE: '/counterparties/create',
+  COUNTERPARTY_EDIT: '/counterparties/edit',
+  CUSTOMERS: '/customers',
+  CUSTOMER_CREATE: '/customers/create',
+  CUSTOMER_EDIT: '/customers/edit',
+  SUPPLIERS: '/suppliers',
+  SUPPLIER_CREATE: '/suppliers/create',
+  SUPPLIER_EDIT: '/suppliers/edit',
+
+  SALES: '/sales',
+  SALE_CREATE: '/sales/create',
+  SALE_EDIT: '/sales/edit',
+  SALE_POS: '/sales/pos',
+  SALE_DELIVERIES: '/sales/deliveries',
+  SALE_RETURNS: '/sales/returns',
+
+  PURCHASES: '/purchases',
+  PURCHASE_CREATE: '/purchases/create',
+  PURCHASE_EDIT: '/purchases/edit',
+  PURCHASE_RECEIVING: '/purchases/receiving',
+
+  FINANCE: '/finance',
+  PAYMENTS: '/finance/payments',
+  CASHBOXES: '/finance/cashboxes',
+  SALARIES: '/finance/salaries',
+
+  REPORTS: '/reports',
+  REPORT_STOCK: '/reports/stock',
+  REPORT_SALES: '/reports/sales',
+  REPORT_PURCHASES: '/reports/purchases',
+  REPORT_PROFIT: '/reports/profit',
+  REPORT_MOVEMENTS: '/reports/movements',
+  REPORT_DEBTS: '/reports/debts',
+  PROFILE: '/profile',
+};

@@ -1,0 +1,93 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.addSection {
+  margin-bottom: $spacing-lg;
+}
+
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  max-width: 400px;
+}
+
+.addFormActions {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+}
+
+.subcategory {
+  padding-left: $spacing-lg;
+  position: relative;
+
+  &::before {
+    content: '└─';
+    position: absolute;
+    left: 0;
+    color: $text-secondary;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-xs;
+}

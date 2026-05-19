@@ -1,0 +1,110 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+}
+
+.warehouseName {
+  font-weight: 600;
+}
+
+.capacity {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.capacityBar {
+  width: 100px;
+  height: 6px;
+  background-color: $bg-muted;
+  border-radius: $border-radius;
+  overflow: hidden;
+}
+
+.capacityFill {
+  height: 100%;
+  background-color: $primary;
+  transition: width $transition;
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-xs;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .table {
+    th,
+    td {
+      padding: $spacing-sm;
+      white-space: nowrap;
+    }
+  }
+}

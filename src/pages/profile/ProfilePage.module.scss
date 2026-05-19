@@ -1,0 +1,81 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  padding: 24px;
+}
+
+.title {
+  margin: 0 0 20px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.profileCard {
+  border-radius: 16px;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.name {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.email {
+  margin-top: 6px;
+  color: #6b7280;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.factCard {
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.factLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.factValue {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  word-break: break-word;
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 16px;
+  }
+
+  .hero {
+    flex-direction: column;
+  }
+}

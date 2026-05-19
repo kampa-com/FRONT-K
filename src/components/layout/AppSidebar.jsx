@@ -1,0 +1,117 @@
+import { Link, useLocation } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  Home,
+  Users,
+  Package,
+  Warehouse,
+  ShoppingCart,
+  ShoppingBag,
+  ClipboardCheck,
+  RotateCcw,
+  Truck,
+  DollarSign,
+  FileText,
+} from 'lucide-react';
+import { ROUTES } from '@constants';
+import { selectCurrentUser } from '@store/slices/authSlice';
+import { setSidebarCollapsed } from '@store/slices/uiSlice';
+import styles from './AppSidebar.module.scss';
+
+const menuItems = [
+  { icon: Home, label: 'Главная', to: ROUTES.HOME },
+  { type: 'separator', label: 'Справочники' },
+  { icon: Users, label: 'Клиенты', to: ROUTES.CUSTOMERS },
+  { icon: Users, label: 'Поставщики', to: ROUTES.SUPPLIERS },
+  { icon: Package, label: 'Товары', to: ROUTES.PRODUCTS },
+  { icon: Warehouse, label: 'Склады', to: ROUTES.WAREHOUSES },
+  { icon: Users, label: 'Сотрудники', to: ROUTES.USERS },
+  { type: 'separator', label: 'Документы' },
+  { icon: ShoppingCart, label: 'Продажи', to: ROUTES.SALES },
+  { icon: RotateCcw, label: 'Возвраты клиентов', to: ROUTES.SALE_RETURNS },
+  { icon: Truck, label: 'Заказы водителя', to: ROUTES.SALE_DELIVERIES },
+  { icon: ShoppingBag, label: 'Закупки', to: ROUTES.PURCHASES },
+  { icon: ClipboardCheck, label: 'Приемка', to: ROUTES.PURCHASE_RECEIVING },
+  { type: 'separator', label: 'Финансы' },
+  { icon: DollarSign, label: 'Финансы', to: ROUTES.FINANCE },
+  { icon: DollarSign, label: 'Зарплаты', to: ROUTES.SALARIES, roles: ['super_admin', 'company_admin', 'accountant'] },
+  { type: 'separator', label: 'Отчеты' },
+  { icon: FileText, label: 'Отчеты', to: ROUTES.REPORTS },
+];
+
+const AppSidebar = ({ collapsed, isMobile = false }) => {
+  const dispatch = useDispatch();
+  const location = useLocation();
+  const currentUser = useSelector(selectCurrentUser);
+  const role = currentUser?.role;
+  const limitedRoutesByRole = {
+    agent: [ROUTES.HOME, ROUTES.SALE_RETURNS],
+    warehouse_worker: [ROUTES.HOME, ROUTES.SALES, ROUTES.PURCHASE_RECEIVING],
+    warehouse_keeper: [ROUTES.HOME, ROUTES.SALES, ROUTES.PURCHASE_RECEIVING],
+    driver: [ROUTES.HOME, ROUTES.SALE_DELIVERIES],
+  };
+  const limitedSeparatorsByRole = {
+    agent: ['Документы'],
+    warehouse_worker: ['Документы'],
+    warehouse_keeper: ['Документы'],
+    driver: ['Документы'],
+  };
+  const limitedRoutes = limitedRoutesByRole[role];
+  const limitedSeparators = limitedSeparatorsByRole[role];
+  const handleNavigate = () => {
+    if (isMobile) {
+      dispatch(setSidebarCollapsed(true));
+    }
+  };
+
+  return (
+    <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${isMobile ? styles.mobile : ''}`}>
+      <div className={styles.logo}>
+        <span>{collapsed ? 'КМ' : 'КАМПА'}</span>
+      </div>
+
+      <nav className={styles.nav}>
+        {menuItems.map((item, index) => {
+          if (item.roles && !item.roles.includes(role)) {
+            return null;
+          }
+
+          if (item.type === 'separator') {
+            if (limitedSeparators && !limitedSeparators.includes(item.label)) {
+              return null;
+            }
+            if (collapsed) return null;
+            return (
+              <div key={index} className={styles.separator}>
+                {item.label}
+              </div>
+            );
+          }
+
+          if (limitedRoutes && !limitedRoutes.includes(item.to)) {
+            return null;
+          }
+
+          const Icon = item.icon;
+          const isActive =
+            location.pathname === item.to ||
+            (item.to !== '/' && location.pathname.startsWith(item.to));
+
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={handleNavigate}
+              className={`${styles.link} ${isActive ? styles.active : ''}`}
+            >
+              <Icon />
+              {!collapsed && <span>{item.label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+};
+
+export default AppSidebar;

@@ -1,0 +1,271 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card, CardContent, Button } from '@/components/ui';
+import { CheckCircle2, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
+import { Spin, message } from 'antd';
+import { useGetMyCustomersQuery, useGetMyReturnsQuery, useGetMySalesQuery } from '@/api/userApi';
+import { useMarkSalePaidMutation, useUpdateSaleDeliveryStatusMutation } from '@/api/saleApi';
+import styles from './AgentDashboardPage.module.scss';
+
+const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
+
+const deliveryLabels = {
+  pending: 'Ожидает',
+  delivered: 'Доставлен',
+  not_delivered: 'Не доставлен',
+};
+
+const getDeliveryClass = (status) =>
+  ({
+    delivered: styles.statusDelivered,
+    not_delivered: styles.statusNotDelivered,
+    pending: styles.statusPending,
+  }[status] || styles.statusPending);
+
+const AgentDashboardPage = () => {
+  const navigate = useNavigate();
+  const [notes, setNotes] = useState({});
+  const { data: customersData, isLoading: isLoadingCustomers, error: customersError } = useGetMyCustomersQuery();
+  const { data: salesData, isLoading: isLoadingSales, error: salesError } = useGetMySalesQuery();
+  const { data: returnsData, isLoading: isLoadingReturns, error: returnsError } = useGetMyReturnsQuery();
+  const [updateDeliveryStatus, { isLoading: isUpdatingDelivery }] = useUpdateSaleDeliveryStatusMutation();
+  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
+
+  const customers = toList(customersData);
+  const sales = toList(salesData);
+  const returns = toList(returnsData);
+
+  const summary = useMemo(
+    () => ({
+      customers: customers.length,
+      pendingSales: sales.filter((sale) => sale.delivery_status === 'pending').length,
+      returns: returns.length,
+    }),
+    [customers, sales, returns]
+  );
+
+  useEffect(() => {
+    if (customersError || salesError || returnsError) {
+      message.error('Ошибка при загрузке кабинета агента');
+    }
+  }, [customersError, salesError, returnsError]);
+
+  const setNote = (saleId, value) => {
+    setNotes((prev) => ({ ...prev, [saleId]: value }));
+  };
+
+  const handleDeliveryStatus = async (sale, deliveryStatus) => {
+    try {
+      await updateDeliveryStatus({
+        id: sale.id,
+        delivery_status: deliveryStatus,
+        note: notes[sale.id] || '',
+      }).unwrap();
+      message.success(deliveryStatus === 'delivered' ? 'Доставка отмечена' : 'Недоставка отмечена');
+      setNote(sale.id, '');
+    } catch (error) {
+      console.error('Update delivery status error:', error);
+      if (error?.data) {
+        Object.entries(error.data).forEach(([field, errors]) => {
+          message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
+        });
+      } else {
+        message.error('Не удалось обновить доставку');
+      }
+    }
+  };
+
+  const handleMarkPaid = async (sale) => {
+    try {
+      await markSalePaid({ id: sale.id }).unwrap();
+      message.success('Оплата отправлена на проверку');
+    } catch (error) {
+      console.error('Mark sale paid error:', error);
+      message.error(error?.data?.detail || 'Не удалось отметить оплату');
+    }
+  };
+
+  const isLoading = isLoadingCustomers || isLoadingSales || isLoadingReturns;
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <div className={styles.titleSection}>
+          <UserRoundCheck className={styles.icon} />
+          <h1 className={styles.title}>Кабинет агента</h1>
+        </div>
+        <Button onClick={() => navigate('/sales/returns')}>
+          <RotateCcw size={18} />
+          Оформить возврат
+        </Button>
+      </div>
+
+      <div className={styles.summaryGrid}>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Мои клиенты</span>
+              <span className={styles.summaryValue}>{summary.customers}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Ожидают доставки</span>
+              <span className={styles.summaryValue}>{summary.pendingSales}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Мои возвраты</span>
+              <span className={styles.summaryValue}>{summary.returns}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {isLoading ? (
+        <div style={{ textAlign: 'center', padding: '50px' }}>
+          <Spin size="large" />
+        </div>
+      ) : (
+        <div className={styles.grid}>
+          <Card>
+            <CardContent>
+              <div className={styles.section}>
+                <div className={styles.titleSection}>
+                  <Users size={20} className={styles.icon} />
+                  <h2 className={styles.sectionTitle}>Клиенты</h2>
+                </div>
+                {customers.length === 0 ? (
+                  <div className={styles.empty}>Клиентов пока нет</div>
+                ) : (
+                  <div className={styles.cardList}>
+                    {customers.map((customer) => (
+                      <div key={customer.id} className={styles.itemCard}>
+                        <div className={styles.itemHeader}>
+                          <strong>{customer.name}</strong>
+                          <span className={styles.muted}>{formatAmount(customer.balance)}</span>
+                        </div>
+                        <div className={styles.muted}>{customer.phone || customer.email || 'Контакты не указаны'}</div>
+                        <div className={styles.muted}>{customer.address || 'Адрес не указан'}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent>
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Продажи и доставка</h2>
+                {sales.length === 0 ? (
+                  <div className={styles.empty}>Продаж пока нет</div>
+                ) : (
+                  <div className={styles.cardList}>
+                    {sales.map((sale) => (
+                      <div key={sale.id} className={styles.itemCard}>
+                        <div className={styles.itemHeader}>
+                          <div>
+                            <div className={styles.number}>{sale.number}</div>
+                            <div className={styles.muted}>
+                              {sale.customer_name || '-'} · {formatDate(sale.date)}
+                            </div>
+                          </div>
+                          <span className={`${styles.statusBadge} ${getDeliveryClass(sale.delivery_status)}`}>
+                            {sale.delivery_status_display || deliveryLabels[sale.delivery_status] || sale.delivery_status}
+                          </span>
+                        </div>
+                        <div className={styles.muted}>Сумма: {formatAmount(sale.total_amount)}</div>
+                        <textarea
+                          className={styles.note}
+                          placeholder="Комментарий по доставке"
+                          value={notes[sale.id] || ''}
+                          onChange={(event) => setNote(sale.id, event.target.value)}
+                        />
+                        <div className={styles.actions}>
+                          {sale.status === 'shipped' && (
+                            <>
+                              <Button
+                                size="sm"
+                                loading={isUpdatingDelivery}
+                                disabled={sale.delivery_status === 'delivered'}
+                                onClick={() => handleDeliveryStatus(sale, 'delivered')}
+                              >
+                                <CheckCircle2 size={16} />
+                                Дошел
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                danger
+                                loading={isUpdatingDelivery}
+                                disabled={sale.delivery_status === 'not_delivered'}
+                                onClick={() => handleDeliveryStatus(sale, 'not_delivered')}
+                              >
+                                <XCircle size={16} />
+                                Не дошел
+                              </Button>
+                            </>
+                          )}
+                          {sale.status === 'delivered' && (
+                            <Button size="sm" loading={isMarkingPaid} onClick={() => handleMarkPaid(sale)}>
+                              <CheckCircle2 size={16} />
+                              Оплачено
+                            </Button>
+                          )}
+                          <Button size="sm" variant="outline" onClick={() => navigate('/sales/returns')}>
+                            <RotateCcw size={16} />
+                            Возврат
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent>
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Возвраты</h2>
+                {returns.length === 0 ? (
+                  <div className={styles.empty}>Возвратов пока нет</div>
+                ) : (
+                  <div className={styles.cardList}>
+                    {returns.map((saleReturn) => (
+                      <div key={saleReturn.id} className={styles.itemCard}>
+                        <div className={styles.itemHeader}>
+                          <div>
+                            <div className={styles.number}>{saleReturn.number}</div>
+                            <div className={styles.muted}>Продажа {saleReturn.sale_number || saleReturn.sale}</div>
+                          </div>
+                          <strong>{formatAmount(saleReturn.total_amount)}</strong>
+                        </div>
+                        <div className={styles.muted}>
+                          {saleReturn.resolution_display || saleReturn.resolution} ·{' '}
+                          {saleReturn.status_display || saleReturn.status}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AgentDashboardPage;

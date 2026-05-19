@@ -1,0 +1,145 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header,
+.titleSection,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.header {
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: 600;
+}
+
+.icon {
+  color: $primary;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $spacing-md;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.summaryLabel,
+.muted {
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.summaryValue {
+  color: $text-primary;
+  font-size: $font-2xl;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-lg;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: $font-lg;
+  font-weight: 600;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.itemCard {
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: #fff;
+}
+
+.itemHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-sm;
+}
+
+.number {
+  color: $primary;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.statusPending {
+  color: #92400e;
+  background-color: #fef3c7;
+}
+
+.statusDelivered {
+  color: #166534;
+  background-color: #dcfce7;
+}
+
+.statusNotDelivered {
+  color: #991b1b;
+  background-color: #fee2e2;
+}
+
+.note {
+  width: 100%;
+  min-height: 70px;
+  margin: $spacing-sm 0;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.empty {
+  padding: $spacing-xl;
+  color: $text-secondary;
+  text-align: center;
+}

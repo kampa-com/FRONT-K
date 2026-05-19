@@ -1,0 +1,117 @@
+import { apiSlice } from './apiSlice';
+
+export const companyApi = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    // Получить список компаний
+    getCompanies: builder.query({
+      query: (params) => ({
+        url: '/companies/',
+        params,
+      }),
+      providesTags: ['Company'],
+    }),
+
+    // Получить компанию по ID
+    getCompanyById: builder.query({
+      query: (id) => `/companies/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'Company', id }],
+    }),
+
+    // Создать компанию
+    createCompany: builder.mutation({
+      query: (data) => ({
+        url: '/companies/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Company'],
+    }),
+
+    // Обновить компанию
+    updateCompany: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/companies/${id}/`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Company', id }],
+    }),
+
+    // Частично обновить компанию
+    partialUpdateCompany: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/companies/${id}/`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Company', id }],
+    }),
+
+    // Удалить компанию
+    deleteCompany: builder.mutation({
+      query: (id) => ({
+        url: `/companies/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Company'],
+    }),
+
+    // Добавить участника в компанию
+    addCompanyMember: builder.mutation({
+      query: ({ companyId, ...data }) => ({
+        url: `/companies/${companyId}/add_member/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { companyId }) => [
+        { type: 'Company', id: companyId },
+        'CompanyMember',
+      ],
+    }),
+
+    // Удалить участника из компании
+    removeCompanyMember: builder.mutation({
+      query: ({ companyId, memberId }) => ({
+        url: `/companies/${companyId}/remove_member/`,
+        method: 'POST',
+        body: { member_id: memberId },
+      }),
+      invalidatesTags: (result, error, { companyId }) => [
+        { type: 'Company', id: companyId },
+        'CompanyMember',
+      ],
+    }),
+
+    // Обновить роль участника
+    updateMemberRole: builder.mutation({
+      query: ({ companyId, memberId, role }) => ({
+        url: `/companies/${companyId}/update_member_role/`,
+        method: 'POST',
+        body: { member_id: memberId, role },
+      }),
+      invalidatesTags: (result, error, { companyId }) => [
+        { type: 'Company', id: companyId },
+        'CompanyMember',
+      ],
+    }),
+
+    // Получить участников компании
+    getCompanyMembers: builder.query({
+      query: (companyId) => `/companies/${companyId}/members/`,
+      providesTags: ['CompanyMember'],
+    }),
+  }),
+});
+
+export const {
+  useGetCompaniesQuery,
+  useGetCompanyByIdQuery,
+  useCreateCompanyMutation,
+  useUpdateCompanyMutation,
+  usePartialUpdateCompanyMutation,
+  useDeleteCompanyMutation,
+  useAddCompanyMemberMutation,
+  useRemoveCompanyMemberMutation,
+  useUpdateMemberRoleMutation,
+  useGetCompanyMembersQuery,
+} = companyApi;

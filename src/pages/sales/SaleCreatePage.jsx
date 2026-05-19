@@ -1,0 +1,549 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Select, message } from 'antd';
+import { Button, Input, Card } from '@/components/ui';
+import { ShoppingCart, ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { useGetCustomersQuery } from '@/api/customerApi';
+import { useCreatePaymentMutation, useGetCashboxesQuery } from '@/api/financeApi';
+import { useGetProductsQuery } from '@/api/productApi';
+import { useCreateSaleMutation, useConfirmSaleMutation } from '@/api/saleApi';
+import { useGetUsersQuery } from '@/api/userApi';
+import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
+import styles from './SaleCreatePage.module.scss';
+
+const newSaleItem = () => ({
+  id: Date.now() + Math.random(),
+  product: undefined,
+  quantity: '1.00',
+  price: '0.00',
+  manualPrice: false,
+});
+
+const toMoney = (value) => (Number(value || 0).toFixed(2));
+const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
+
+const SaleCreatePage = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    date: new Date().toISOString().split('T')[0],
+    customer: undefined,
+    warehouse: undefined,
+    paymentAmount: '0.00',
+    paymentCashbox: undefined,
+    paymentMethod: 'cash',
+    note: '',
+    on_credit: false,
+    price_type: 'standard',
+    delivery_responsible_type: 'agent',
+    assigned_agent: undefined,
+    assigned_driver: undefined,
+  });
+  const [items, setItems] = useState([newSaleItem()]);
+
+  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
+  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
+  const [createSale, { isLoading: isCreating }] = useCreateSaleMutation();
+  const [confirmSale, { isLoading: isConfirming }] = useConfirmSaleMutation();
+  const [createPayment, { isLoading: isCreatingPayment }] = useCreatePaymentMutation();
+
+  const customers = toList(customersData);
+  const cashboxes = toList(cashboxesData);
+  const warehouses = toList(warehousesData);
+  const products = toList(productsData);
+  const users = toList(usersData);
+  const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
+  const drivers = users.filter((user) => user.role === 'driver' && user.is_active !== false);
+  const isSubmitting = isCreating || isConfirming || isCreatingPayment;
+
+  const handleChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+
+    if (field === 'customer') {
+      const customer = customers.find((current) => current.id === value);
+      const nextPriceType = customer?.price_type || 'standard';
+      setFormData((prev) => ({
+        ...prev,
+        customer: value,
+        price_type: nextPriceType,
+        assigned_agent: prev.delivery_responsible_type === 'agent' ? customer?.agent || prev.assigned_agent : prev.assigned_agent,
+      }));
+      setItems((prev) =>
+        prev.map((item) => {
+          if (!item.product || item.manualPrice) {
+            return item;
+          }
+
+          const product = products.find((current) => current.id === item.product);
+          return { ...item, price: toMoney(getProductPrice(product, nextPriceType)) };
+        })
+      );
+      return;
+    }
+
+    if (field === 'delivery_responsible_type') {
+      const customer = customers.find((current) => current.id === formData.customer);
+      setFormData((prev) => ({
+        ...prev,
+        delivery_responsible_type: value,
+        assigned_agent: value === 'agent' ? prev.assigned_agent || customer?.agent : undefined,
+        assigned_driver: value === 'driver' ? prev.assigned_driver : undefined,
+      }));
+    }
+
+    if (field === 'price_type') {
+      setItems((prev) =>
+        prev.map((item) => {
+          if (!item.product || item.manualPrice) {
+            return item;
+          }
+
+          const product = products.find((current) => current.id === item.product);
+          return { ...item, price: toMoney(getProductPrice(product, value)) };
+        })
+      );
+    }
+  };
+
+  const handleItemChange = (id, field, value) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const addItem = () => {
+    setItems((prev) => [...prev, newSaleItem()]);
+  };
+
+  const removeItem = (id) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
+  const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
+
+  const showApiErrors = (error, fallback = 'Ошибка при создании продажи') => {
+    if (error.data) {
+      Object.entries(error.data).forEach(([field, errors]) => {
+        message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
+      });
+    } else {
+      message.error(fallback);
+    }
+  };
+
+  const buildPayload = () => ({
+    date: formData.date,
+    customer: formData.customer,
+    warehouse: formData.warehouse,
+    price_type: formData.price_type,
+    delivery_responsible_type: formData.delivery_responsible_type,
+    ...(formData.delivery_responsible_type === 'agent' && formData.assigned_agent
+      ? { assigned_agent: formData.assigned_agent }
+      : {}),
+    ...(formData.delivery_responsible_type === 'driver' && formData.assigned_driver
+      ? { assigned_driver: formData.assigned_driver }
+      : {}),
+    note: formData.note || '',
+    on_credit: formData.on_credit,
+    items: items.map((item) => ({
+      product: item.product,
+      quantity: toMoney(item.quantity),
+      ...(item.manualPrice ? { price: toMoney(item.price) } : {}),
+    })),
+  });
+
+  const createInitialPayment = (sale) => {
+    const paymentAmount = Number(formData.paymentAmount || 0);
+
+    if (paymentAmount <= 0) {
+      return null;
+    }
+
+    return createPayment({
+      date: formData.date,
+      cashbox: formData.paymentCashbox,
+      direction: 'in',
+      method: formData.paymentMethod,
+      amount: toMoney(paymentAmount),
+      sale: sale.id,
+      note: 'Оплата при создании продажи',
+    }).unwrap();
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const shouldConfirm = event.nativeEvent.submitter?.value === 'confirm';
+
+    if (!formData.date || !formData.customer || !formData.warehouse) {
+      message.error('Заполните дату, клиента и склад');
+      return;
+    }
+
+    if (formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
+      message.error('Выберите агента или клиента с назначенным агентом');
+      return;
+    }
+
+    if (formData.delivery_responsible_type === 'driver' && !formData.assigned_driver) {
+      message.error('Выберите водителя');
+      return;
+    }
+
+    const hasInvalidItem = items.some(
+      (item) => !item.product || Number(item.quantity) <= 0 || Number(item.price) < 0
+    );
+
+    if (hasInvalidItem) {
+      message.error('В каждом товаре выберите товар, количество и цену');
+      return;
+    }
+
+    const total = calculateTotal();
+    const paymentAmount = Number(formData.paymentAmount || 0);
+
+    if (paymentAmount < 0) {
+      message.error('Сумма оплаты не может быть отрицательной');
+      return;
+    }
+
+    if (paymentAmount > total) {
+      message.error('Сумма оплаты не может быть больше итога продажи');
+      return;
+    }
+
+    if (paymentAmount > 0 && !formData.paymentCashbox) {
+      message.error('Выберите кассу для оплаты');
+      return;
+    }
+
+    try {
+      const sale = await createSale(buildPayload()).unwrap();
+
+      if (shouldConfirm) {
+        await confirmSale(sale.id).unwrap();
+      }
+
+      await createInitialPayment(sale);
+
+      const balance = total - paymentAmount;
+
+      if (paymentAmount > 0 && balance > 0) {
+        message.success(`Продажа создана. Оплачено ${toMoney(paymentAmount)}, долг ${toMoney(balance)}`);
+      } else if (paymentAmount >= total && total > 0) {
+        message.success('Продажа создана и полностью оплачена');
+      } else if (shouldConfirm) {
+        message.success('Продажа создана и подтверждена. Оплаты нет, сумма ушла в долг');
+      } else {
+        message.success('Продажа создана. Оплаты нет, сумма ушла в долг');
+      }
+
+      navigate('/sales');
+    } catch (error) {
+      console.error('Create sale error:', error);
+      showApiErrors(error);
+    }
+  };
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <Button variant="ghost" onClick={() => navigate('/sales')}>
+          <ArrowLeft size={20} />
+          Назад
+        </Button>
+      </div>
+
+      <Card
+        title={
+          <div className={styles.titleSection}>
+            <ShoppingCart className={styles.icon} />
+            <h2 className={styles.title}>Создание продажи</h2>
+          </div>
+        }
+      >
+        <form onSubmit={handleSubmit} className={styles.form}>
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Основная информация</h3>
+            <div className={styles.grid}>
+              <Input
+                name="date"
+                type="date"
+                value={formData.date}
+                onChange={(event) => handleChange('date', event.target.value)}
+                disabled={isSubmitting}
+                required
+              />
+
+              <Select
+                placeholder="Клиент"
+                value={formData.customer}
+                onChange={(value) => handleChange('customer', value)}
+                loading={isLoadingCustomers}
+                disabled={isSubmitting}
+                options={customers.map((customer) => ({
+                  value: customer.id,
+                  label: customer.name,
+                }))}
+              />
+
+              <Select
+                placeholder="Тип цены"
+                value={formData.price_type}
+                onChange={(value) => handleChange('price_type', value)}
+                disabled={isSubmitting}
+                options={PRICE_TYPE_OPTIONS}
+              />
+
+              <Select
+                placeholder="Склад"
+                value={formData.warehouse}
+                onChange={(value) => handleChange('warehouse', value)}
+                loading={isLoadingWarehouses}
+                disabled={isSubmitting}
+                options={warehouses.map((warehouse) => ({
+                  value: warehouse.id,
+                  label: warehouse.name,
+                }))}
+              />
+
+              <Select
+                placeholder="Ответственный за доставку"
+                value={formData.delivery_responsible_type}
+                onChange={(value) => handleChange('delivery_responsible_type', value)}
+                disabled={isSubmitting}
+                options={[
+                  { value: 'agent', label: 'Агент' },
+                  { value: 'driver', label: 'Водитель' },
+                  { value: 'pickup', label: 'Самовывоз' },
+                ]}
+              />
+
+              {formData.delivery_responsible_type === 'agent' && (
+                <Select
+                  placeholder="Агент"
+                  value={formData.assigned_agent}
+                  onChange={(value) => handleChange('assigned_agent', value)}
+                  loading={isLoadingUsers}
+                  disabled={isSubmitting}
+                  options={agents.map((agent) => ({
+                    value: agent.id,
+                    label:
+                      agent.full_name ||
+                      `${agent.first_name || ''} ${agent.last_name || ''}`.trim() ||
+                      agent.email,
+                  }))}
+                />
+              )}
+              {formData.delivery_responsible_type === 'driver' && (
+                <Select
+                  placeholder="Водитель"
+                  value={formData.assigned_driver}
+                  onChange={(value) => handleChange('assigned_driver', value)}
+                  loading={isLoadingUsers}
+                  disabled={isSubmitting}
+                  options={drivers.map((driver) => ({
+                    value: driver.id,
+                    label:
+                      driver.full_name ||
+                      `${driver.first_name || ''} ${driver.last_name || ''}`.trim() ||
+                      driver.email,
+                  }))}
+                />
+              )}
+
+            </div>
+          </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Оплата при создании</h3>
+            <div className={styles.paymentHint}>
+              Если клиент не оплатил сейчас, оставьте сумму 0. Долг будет равен итогу продажи.
+            </div>
+            <div className={styles.grid}>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.paymentAmount}
+                onChange={(event) => handleChange('paymentAmount', event.target.value)}
+                disabled={isSubmitting}
+                placeholder="Оплачено сейчас"
+              />
+
+              <Select
+                placeholder="Касса"
+                value={formData.paymentCashbox}
+                onChange={(value) => handleChange('paymentCashbox', value)}
+                loading={isLoadingCashboxes}
+                disabled={isSubmitting || Number(formData.paymentAmount || 0) <= 0}
+                options={cashboxes.map((cashbox) => ({
+                  value: cashbox.id,
+                  label: cashbox.name,
+                }))}
+              />
+
+              <Select
+                placeholder="Метод оплаты"
+                value={formData.paymentMethod}
+                onChange={(value) => handleChange('paymentMethod', value)}
+                disabled={isSubmitting || Number(formData.paymentAmount || 0) <= 0}
+                options={[
+                  { value: 'cash', label: 'Наличные' },
+                  { value: 'bank_transfer', label: 'Банковский перевод' },
+                  { value: 'card', label: 'Карта' },
+                  { value: 'other', label: 'Другое' },
+                ]}
+              />
+
+              <div className={styles.debtPreview}>
+                Долг клиента:{' '}
+                <strong>
+                  {Math.max(calculateTotal() - Number(formData.paymentAmount || 0), 0).toLocaleString('ru-RU')} KGS
+                </strong>
+              </div>
+
+              <Select
+                placeholder="Товар в долг"
+                value={formData.on_credit}
+                onChange={(value) => handleChange('on_credit', value)}
+                disabled={isSubmitting}
+                options={[
+                  { value: false, label: 'Нет' },
+                  { value: true, label: 'Да' },
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h3 className={styles.sectionTitle}>Товары</h3>
+              <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={isSubmitting}>
+                <Plus size={16} />
+                Добавить товар
+              </Button>
+            </div>
+
+            <div className={styles.itemsTable}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th style={{ width: '120px' }}>Количество</th>
+                    <th style={{ width: '140px' }}>Цена</th>
+                    <th style={{ width: '140px' }}>Сумма</th>
+                    <th style={{ width: '50px' }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <Select
+                          placeholder="Выберите товар"
+                          value={item.product}
+                          onChange={(value) => {
+                            const product = products.find((current) => current.id === value);
+                            handleItemChange(item.id, 'product', value);
+                            handleItemChange(
+                              item.id,
+                              'price',
+                              toMoney(getProductPrice(product, formData.price_type))
+                            );
+                            handleItemChange(item.id, 'manualPrice', false);
+                          }}
+                          loading={isLoadingProducts}
+                          disabled={isSubmitting}
+                          style={{ width: '100%' }}
+                          options={products.map((product) => ({
+                            value: product.id,
+                            label: product.name,
+                          }))}
+                        />
+                      </td>
+                      <td>
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={item.quantity}
+                          onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </td>
+                      <td>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.price}
+                          onChange={(event) => {
+                            handleItemChange(item.id, 'price', event.target.value);
+                            handleItemChange(item.id, 'manualPrice', true);
+                          }}
+                          disabled={isSubmitting}
+                        />
+                      </td>
+                      <td className={styles.itemTotal}>
+                        {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                      </td>
+                      <td>
+                        {items.length > 1 && (
+                          <Button
+                            htmlType="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeItem(item.id)}
+                            disabled={isSubmitting}
+                          >
+                            <Trash2 size={18} />
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className={styles.totalSection}>
+              <span className={styles.totalLabel}>Итого:</span>
+              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+            </div>
+          </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Примечание</h3>
+            <textarea
+              name="note"
+              placeholder="Дополнительная информация"
+              value={formData.note}
+              onChange={(event) => handleChange('note', event.target.value)}
+              className={styles.textarea}
+              rows={3}
+              disabled={isSubmitting}
+            />
+          </div>
+
+          <div className={styles.actions}>
+            <Button type="primary" htmlType="submit" loading={isSubmitting}>
+              Сохранить как черновик
+            </Button>
+            <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
+              Создать и списать товар
+            </Button>
+            <Button htmlType="button" variant="outline" onClick={() => navigate('/sales')} disabled={isSubmitting}>
+              Отмена
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+};
+
+export default SaleCreatePage;

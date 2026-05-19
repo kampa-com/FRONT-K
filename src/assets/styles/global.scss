@@ -1,0 +1,184 @@
+@import './variables.scss';
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: $font-base;
+  color: $text-primary;
+  background-color: $bg-body;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+// Scrollbar
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: $gray-100;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $gray-400;
+  border-radius: $border-radius-sm;
+
+  &:hover {
+    background: $gray-500;
+  }
+}
+
+// Typography
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: $font-bold;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: $font-4xl;
+}
+
+h2 {
+  font-size: $font-3xl;
+}
+
+h3 {
+  font-size: $font-2xl;
+}
+
+h4 {
+  font-size: $font-xl;
+}
+
+h5 {
+  font-size: $font-lg;
+}
+
+h6 {
+  font-size: $font-base;
+}
+
+p {
+  line-height: 1.5;
+}
+
+a {
+  color: $primary;
+  text-decoration: none;
+  transition: $transition-fast;
+
+  &:hover {
+    color: $primary-hover;
+  }
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+// Utility classes
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 $spacing-md;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.mb-4 {
+  margin-bottom: $spacing-md;
+}
+
+.mb-6 {
+  margin-bottom: $spacing-lg;
+}
+
+.mt-4 {
+  margin-top: $spacing-md;
+}
+
+.mt-6 {
+  margin-top: $spacing-lg;
+}
+
+:where(.ant-modal) {
+  max-width: calc(100vw - 24px);
+}
+
+:where(.ant-modal .ant-modal-content) {
+  overflow: hidden;
+}
+
+:where(.ant-drawer-content-wrapper) {
+  max-width: 100vw;
+}
+
+:where(.ant-pagination) {
+  row-gap: 8px;
+  flex-wrap: wrap;
+}
+
+:where(.ant-table-wrapper) {
+  overflow-x: auto;
+}
+
+@media (max-width: 767px) {
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+  }
+
+  :where(.ant-modal) {
+    width: calc(100vw - 24px) !important;
+    margin: 12px auto;
+  }
+
+  :where(.ant-modal .ant-modal-body) {
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+  }
+
+  :where(.ant-drawer-content-wrapper) {
+    width: min(100vw, 100%) !important;
+  }
+}

@@ -1,0 +1,154 @@
+import { apiSlice } from './apiSlice';
+
+export const productApi = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    // ===== Категории =====
+
+    // Получить список категорий
+    getCategories: builder.query({
+      query: (params) => ({
+        url: '/categories/',
+        params,
+      }),
+      providesTags: ['Category'],
+    }),
+
+    // Получить категорию по ID
+    getCategoryById: builder.query({
+      query: (id) => `/categories/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'Category', id }],
+    }),
+
+    // Создать категорию
+    createCategory: builder.mutation({
+      query: (data) => ({
+        url: '/categories/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Category'],
+    }),
+
+    // Обновить категорию
+    updateCategory: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/categories/${id}/`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Category', id }],
+    }),
+
+    // Удалить категорию
+    deleteCategory: builder.mutation({
+      query: (id) => ({
+        url: `/categories/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Category'],
+    }),
+
+    // ===== Товары =====
+
+    // Получить список товаров
+    getProducts: builder.query({
+      query: (params) => ({
+        url: '/products/',
+        params,
+      }),
+      providesTags: ['Product'],
+    }),
+
+    // Получить товар по ID
+    getProductById: builder.query({
+      query: (id) => `/products/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'Product', id }],
+    }),
+
+    getProductByBarcode: builder.query({
+      query: (barcode) => ({
+        url: '/products/by-barcode/',
+        params: { barcode },
+      }),
+      providesTags: ['Product'],
+    }),
+
+    // Создать товар
+    createProduct: builder.mutation({
+      query: (data) => ({
+        url: '/products/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Product'],
+    }),
+
+    // Обновить товар
+    updateProduct: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/products/${id}/`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Product', id }],
+    }),
+
+    // Частично обновить товар
+    partialUpdateProduct: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/products/${id}/`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Product', id }],
+    }),
+
+    // Удалить товар
+    deleteProduct: builder.mutation({
+      query: (id) => ({
+        url: `/products/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Product'],
+    }),
+
+    // Массовое обновление цен
+    bulkUpdatePrices: builder.mutation({
+      query: (data) => ({
+        url: '/products/bulk_update_prices/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Product'],
+    }),
+
+    // Получить товары с низким остатком
+    getLowStockProducts: builder.query({
+      query: (params) => ({
+        url: '/products/low_stock/',
+        params,
+      }),
+      providesTags: ['Product'],
+    }),
+  }),
+});
+
+export const {
+  // Категории
+  useGetCategoriesQuery,
+  useGetCategoryByIdQuery,
+  useCreateCategoryMutation,
+  useUpdateCategoryMutation,
+  useDeleteCategoryMutation,
+
+  // Товары
+  useGetProductsQuery,
+  useGetProductByIdQuery,
+  useLazyGetProductByBarcodeQuery,
+  useCreateProductMutation,
+  useUpdateProductMutation,
+  usePartialUpdateProductMutation,
+  useDeleteProductMutation,
+  useBulkUpdatePricesMutation,
+  useGetLowStockProductsQuery,
+} = productApi;

@@ -1,0 +1,172 @@
+import { createBrowserRouter } from 'react-router-dom';
+import MainLayout from '@components/layout/MainLayout';
+import ProtectedRoute from '@components/common/ProtectedRoute';
+
+import HomePage from '@pages/HomePage';
+import LoginPage from '@pages/auth/LoginPage';
+import NotFoundPage from '@pages/NotFoundPage';
+import ProfilePage from '@pages/profile/ProfilePage';
+
+import UserListPage from '@pages/users/UserListPage';
+import UserCreatePage from '@pages/users/UserCreatePage';
+import UserEditPage from '@pages/users/UserEditPage';
+
+import ProductListPage from '@pages/products/ProductListPage';
+import ProductCreatePage from '@pages/products/ProductCreatePage';
+import ProductEditPage from '@pages/products/ProductEditPage';
+import CategoryListPage from '@pages/products/CategoryListPage';
+
+import CompanyListPage from '@pages/companies/CompanyListPage';
+import CompanyCreatePage from '@pages/companies/CompanyCreatePage';
+import CompanyEditPage from '@pages/companies/CompanyEditPage';
+
+import WarehouseListPage from '@pages/warehouses/WarehouseListPage';
+import WarehouseCreatePage from '@pages/warehouses/WarehouseCreatePage';
+import WarehouseEditPage from '@pages/warehouses/WarehouseEditPage';
+
+import CounterpartyListPage from '@pages/counterparties/CounterpartyListPage';
+import CounterpartyCreatePage from '@pages/counterparties/CounterpartyCreatePage';
+import CounterpartyEditPage from '@pages/counterparties/CounterpartyEditPage';
+
+import SaleListPage from '@pages/sales/SaleListPage';
+import SaleCreatePage from '@pages/sales/SaleCreatePage';
+import SaleEditPage from '@pages/sales/SaleEditPage';
+import SalePosPage from '@pages/sales/SalePosPage';
+import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
+
+import PurchaseListPage from '@pages/purchases/PurchaseListPage';
+import PurchaseCreatePage from '@pages/purchases/PurchaseCreatePage';
+import PurchaseEditPage from '@pages/purchases/PurchaseEditPage';
+import DriverDeliveriesPage from '@pages/purchases/DriverDeliveriesPage';
+import WarehouseReceivingPage from '@pages/purchases/WarehouseReceivingPage';
+
+import PaymentListPage from '@pages/finance/PaymentListPage.jsx';
+import CashboxListPage from '@pages/finance/CashboxListPage.jsx';
+import EmployeeSalaryPage from '@pages/finance/EmployeeSalaryPage.jsx';
+
+import ReportsPage from '@pages/reports/ReportsPage';
+import StockReportPage from '@pages/reports/StockReportPage';
+import SalesReportPage from '@pages/reports/SalesReportPage';
+import PurchasesReportPage from '@pages/reports/PurchasesReportPage';
+import ProfitReportPage from '@pages/reports/ProfitReportPage';
+import DebtsReportPage from '@pages/reports/DebtsReportPage';
+
+export const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/',
+    element: (
+      <ProtectedRoute>
+        <MainLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'profile', element: <ProfilePage /> },
+      {
+        path: 'users',
+        children: [
+          { index: true, element: <UserListPage /> },
+          { path: 'create', element: <UserCreatePage /> },
+          { path: 'edit/:id', element: <UserEditPage /> },
+        ],
+      },
+      {
+        path: 'products',
+        children: [
+          { index: true, element: <ProductListPage /> },
+          { path: 'create', element: <ProductCreatePage /> },
+          { path: 'edit/:id', element: <ProductEditPage /> },
+          { path: 'categories', element: <CategoryListPage /> },
+        ],
+      },
+      {
+        path: 'companies',
+        children: [
+          { index: true, element: <CompanyListPage /> },
+          { path: 'create', element: <CompanyCreatePage /> },
+          { path: 'edit/:id', element: <CompanyEditPage /> },
+        ],
+      },
+      {
+        path: 'warehouses',
+        children: [
+          { index: true, element: <WarehouseListPage /> },
+          { path: 'create', element: <WarehouseCreatePage /> },
+          { path: 'edit/:id', element: <WarehouseEditPage /> },
+        ],
+      },
+      {
+        path: 'counterparties',
+        children: [
+          { index: true, element: <CounterpartyListPage /> },
+          { path: 'create', element: <CounterpartyCreatePage /> },
+          { path: 'edit/:type/:id', element: <CounterpartyEditPage /> },
+        ],
+      },
+      {
+        path: 'customers',
+        children: [
+          { index: true, element: <CounterpartyListPage partyType="customer" /> },
+          { path: 'create', element: <CounterpartyCreatePage partyType="customer" /> },
+          { path: 'edit/:id', element: <CounterpartyEditPage partyType="customer" /> },
+        ],
+      },
+      {
+        path: 'suppliers',
+        children: [
+          { index: true, element: <CounterpartyListPage partyType="supplier" /> },
+          { path: 'create', element: <CounterpartyCreatePage partyType="supplier" /> },
+          { path: 'edit/:id', element: <CounterpartyEditPage partyType="supplier" /> },
+        ],
+      },
+      {
+        path: 'sales',
+        children: [
+          { index: true, element: <SaleListPage /> },
+          { path: 'create', element: <SaleCreatePage /> },
+          { path: 'pos', element: <SalePosPage /> },
+          { path: 'returns', element: <SaleReturnListPage /> },
+          { path: 'deliveries', element: <DriverDeliveriesPage /> },
+          { path: 'edit/:id', element: <SaleEditPage /> },
+        ],
+      },
+      {
+        path: 'purchases',
+        children: [
+          { index: true, element: <PurchaseListPage /> },
+          { path: 'create', element: <PurchaseCreatePage /> },
+          { path: 'edit/:id', element: <PurchaseEditPage /> },
+          { path: 'receiving', element: <WarehouseReceivingPage /> },
+        ],
+      },
+      {
+        path: 'finance',
+        children: [
+          { index: true, element: <PaymentListPage /> },
+          { path: 'payments', element: <PaymentListPage /> },
+          { path: 'cashboxes', element: <CashboxListPage /> },
+          { path: 'salaries', element: <EmployeeSalaryPage /> },
+        ],
+      },
+      {
+        path: 'reports',
+        children: [
+          { index: true, element: <ReportsPage /> },
+          { path: 'stock', element: <StockReportPage /> },
+          { path: 'sales', element: <SalesReportPage /> },
+          { path: 'purchases', element: <PurchasesReportPage /> },
+          { path: 'profit', element: <ProfitReportPage /> },
+          { path: 'debts', element: <DebtsReportPage /> },
+        ],
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
+  },
+]);

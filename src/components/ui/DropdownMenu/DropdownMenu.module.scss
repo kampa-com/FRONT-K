@@ -1,0 +1,71 @@
+@import '../../../assets/styles/variables.scss';
+
+.content {
+  z-index: $z-dropdown;
+  min-width: 8rem;
+  overflow: hidden;
+  border-radius: $border-radius;
+  border: 1px solid $border-color;
+  background-color: white;
+  padding: 4px;
+  box-shadow: $shadow-md;
+
+  &[data-state='open'] {
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  &[data-state='closed'] {
+    animation: fadeOut 0.2s ease-out;
+  }
+}
+
+.item {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+  border-radius: $border-radius-sm;
+  padding: 6px 8px;
+  font-size: $font-sm;
+  outline: none;
+  transition: $transition-fast;
+
+  &:hover,
+  &:focus {
+    background-color: $bg-muted;
+  }
+
+  &[data-disabled] {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+}
+
+.separator {
+  margin: 4px -4px;
+  height: 1px;
+  background-color: $border-color;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}

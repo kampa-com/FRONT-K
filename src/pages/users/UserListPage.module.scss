@@ -1,0 +1,57 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.filters {
+  margin-bottom: 20px;
+}
+
+.search {
+  width: 100%;
+  max-width: 320px;
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 16px 0;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .filters {
+    display: flex;
+  }
+
+  .search {
+    max-width: none;
+  }
+}
