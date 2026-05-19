@@ -2,7 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { setCredentials, logout } from '@store/slices/authSlice';
 
 const baseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1',
+  baseUrl: import.meta.env.VITE_API_BASE_URL || 'https://kampaoptom.kg/api/v1',
   prepareHeaders: (headers, { getState }) => {
     const token = getState().auth.accessToken;
 
