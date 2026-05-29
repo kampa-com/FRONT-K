@@ -172,6 +172,8 @@
 .actions {
   display: flex;
   gap: $spacing-xs;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 @media (max-width: 767px) {

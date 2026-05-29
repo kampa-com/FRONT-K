@@ -26,7 +26,16 @@ export const financeApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Payment', 'Cashbox', 'Sale', 'Purchase', 'FinanceTransaction'],
+      invalidatesTags: [
+        'Payment',
+        'Cashbox',
+        'Sale',
+        'Purchase',
+        'FinanceTransaction',
+        'Customer',
+        'Supplier',
+        'Report',
+      ],
     }),
 
     // Обновить платеж
@@ -42,6 +51,9 @@ export const financeApi = apiSlice.injectEndpoints({
         'Sale',
         'Purchase',
         'FinanceTransaction',
+        'Customer',
+        'Supplier',
+        'Report',
       ],
     }),
 
@@ -51,7 +63,16 @@ export const financeApi = apiSlice.injectEndpoints({
         url: `/payments/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Payment', 'Cashbox', 'Sale', 'Purchase', 'FinanceTransaction'],
+      invalidatesTags: [
+        'Payment',
+        'Cashbox',
+        'Sale',
+        'Purchase',
+        'FinanceTransaction',
+        'Customer',
+        'Supplier',
+        'Report',
+      ],
     }),
 
     // ===== Кассы =====

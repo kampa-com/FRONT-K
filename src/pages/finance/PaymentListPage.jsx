@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
-import { Form, Modal, Select, Spin, message } from 'antd';
+import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import { Filter, Plus, Wallet } from 'lucide-react';
 import {
   useCreatePaymentMutation,
@@ -10,27 +10,38 @@ import {
 } from '@/api/financeApi';
 import { useGetPurchasesQuery } from '@/api/purchaseApi';
 import { useGetSalesQuery } from '@/api/saleApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
-
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const today = () => new Date().toISOString().split('T')[0];
 
 const PaymentListPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [documentType, setDocumentType] = useState('sale');
+  const [paymentsPage, setPaymentsPage] = useState(1);
+  const [paymentsPageSize, setPaymentsPageSize] = useState(20);
+  const [transactionsPage, setTransactionsPage] = useState(1);
+  const [transactionsPageSize, setTransactionsPageSize] = useState(20);
   const [form] = Form.useForm();
-  const { data: paymentsData, isLoading: isLoadingPayments } = useGetPaymentsQuery();
-  const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery();
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
-  const { data: salesData } = useGetSalesQuery({ page_size: 100 });
-  const { data: purchasesData } = useGetPurchasesQuery({ page_size: 100 });
+  const { data: paymentsData, isLoading: isLoadingPayments } = useGetPaymentsQuery({
+    page: paymentsPage,
+    page_size: paymentsPageSize,
+  });
+  const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery({
+    page: transactionsPage,
+    page_size: transactionsPageSize,
+  });
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
+  const { data: salesData } = useGetSalesQuery({ page_size: 200 });
+  const { data: purchasesData } = useGetPurchasesQuery({ page_size: 200 });
   const [createPayment, { isLoading: isCreating }] = useCreatePaymentMutation();
 
-  const payments = toList(paymentsData);
-  const transactions = toList(transactionsData);
-  const cashboxes = toList(cashboxesData);
-  const sales = toList(salesData);
-  const purchases = toList(purchasesData);
+  const payments = getRows(paymentsData);
+  const transactions = getRows(transactionsData);
+  const cashboxes = getRows(cashboxesData);
+  const sales = getRows(salesData);
+  const purchases = getRows(purchasesData);
+  const paymentsTotal = getTotal(paymentsData);
+  const transactionsTotal = getTotal(transactionsData);
 
   const summary = useMemo(
     () =>
@@ -157,8 +168,9 @@ const PaymentListPage = () => {
               <Spin size="large" />
             </div>
           ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
+            <>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Дата</th>
@@ -189,9 +201,22 @@ const PaymentListPage = () => {
                       <td className={styles.description}>{payment.note || '-'}</td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Pagination
+                  current={paymentsPage}
+                  pageSize={paymentsPageSize}
+                  total={paymentsTotal}
+                  showSizeChanger
+                  onChange={(nextPage, nextPageSize) => {
+                    setPaymentsPage(nextPage);
+                    setPaymentsPageSize(nextPageSize);
+                  }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -210,8 +235,9 @@ const PaymentListPage = () => {
               <Spin size="large" />
             </div>
           ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
+            <>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Дата</th>
@@ -236,9 +262,22 @@ const PaymentListPage = () => {
                       <td className={styles.description}>{transaction.note || '-'}</td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Pagination
+                  current={transactionsPage}
+                  pageSize={transactionsPageSize}
+                  total={transactionsTotal}
+                  showSizeChanger
+                  onChange={(nextPage, nextPageSize) => {
+                    setTransactionsPage(nextPage);
+                    setTransactionsPageSize(nextPageSize);
+                  }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

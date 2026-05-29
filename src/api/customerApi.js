@@ -54,6 +54,27 @@ export const customerApi = apiSlice.injectEndpoints({
       query: (id) => `/customers/${id}/sales/`,
       providesTags: (result, error, id) => [{ type: 'Customer', id }],
     }),
+
+    getCustomerDebtHistory: builder.query({
+      query: ({ id, ...params }) => ({
+        url: `/customers/${id}/debt_history/`,
+        params,
+      }),
+      providesTags: (result, error, { id }) => [{ type: 'Customer', id }],
+    }),
+
+    addCustomerManualDebt: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/customers/${id}/add_manual_debt/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Customer', id },
+        { type: 'Customer', id: 'LIST' },
+        'Report',
+      ],
+    }),
   }),
 });
 
@@ -64,4 +85,6 @@ export const {
   useUpdateCustomerMutation,
   useDeleteCustomerMutation,
   useGetCustomerSalesQuery,
+  useGetCustomerDebtHistoryQuery,
+  useAddCustomerManualDebtMutation,
 } = customerApi;

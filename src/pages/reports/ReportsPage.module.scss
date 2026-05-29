@@ -71,3 +71,19 @@
 .reportButton {
   width: 100%;
 }
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+
+  .reportsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .reportDescription {
+    min-height: 0;
+  }
+}

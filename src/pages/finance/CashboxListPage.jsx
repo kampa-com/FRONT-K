@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
-import { Form, Modal, Select, Spin, Switch, message } from 'antd';
+import { Form, Modal, Pagination, Select, Spin, Switch, message } from 'antd';
 import { Wallet, Plus } from 'lucide-react';
 import {
   useCreateCashboxMutation,
   useGetCashboxesQuery,
 } from '@/api/financeApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from './CashboxListPage.module.scss';
-
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 const CashboxListPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
   const [form] = Form.useForm();
-  const { data, isLoading, error } = useGetCashboxesQuery();
+  const { data, isLoading, error } = useGetCashboxesQuery({ page, page_size: pageSize });
   const [createCashbox, { isLoading: isCreating }] = useCreateCashboxMutation();
-  const cashboxes = toList(data);
+  const cashboxes = getRows(data);
+  const totalCashboxes = getTotal(data);
   const totalBalance = cashboxes.reduce((sum, cashbox) => sum + Number(cashbox.balance || 0), 0);
 
   const handleCreate = async (values) => {
@@ -67,7 +69,8 @@ const CashboxListPage = () => {
           <Spin size="large" />
         </div>
       ) : (
-        <div className={styles.cashboxGrid}>
+        <div>
+          <div className={styles.cashboxGrid}>
           {cashboxes.map((cashbox) => (
             <Card key={cashbox.id} className={styles.cashboxCard}>
               <CardContent>
@@ -85,6 +88,19 @@ const CashboxListPage = () => {
               </CardContent>
             </Card>
           ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <Pagination
+              current={page}
+              pageSize={pageSize}
+              total={totalCashboxes}
+              showSizeChanger
+              onChange={(nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              }}
+            />
+          </div>
         </div>
       )}
 

@@ -1,47 +1,113 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { Input as AntInput, Modal, Pagination, Select, Spin, message } from 'antd';
+import {
+  Ban,
+  CheckCircle2,
+  Eye,
+  PackageCheck,
+  Plus,
+  Printer,
+  ShoppingCart,
+  Trash2,
+  Truck,
+  WalletCards,
+  XCircle,
+} from 'lucide-react';
 import { Button, Card } from '@/components/ui';
-import { CheckCircle2, ShoppingCart, Plus, Eye, Printer, Trash2, XCircle } from 'lucide-react';
-import { Input as AntInput, Modal, Spin, message, Select } from 'antd';
 import {
   useApproveSalePaymentMutation,
+  useCancelSaleMutation,
   useConfirmSaleMutation,
   useDeleteSaleMutation,
   useGetSalesQuery,
   useLazyGetSaleInvoiceQuery,
+  useMarkSalePaidMutation,
   useRejectSalePaymentMutation,
+  useUnloadSaleMutation,
+  useUpdateSaleDeliveryStatusMutation,
 } from '@/api/saleApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
 import { openInvoicePrintWindow, printInvoice } from '@/utils/invoicePrint';
+import { getRows, getTotal } from '@/utils/apiList';
 import { PRICE_TYPE_LABELS } from '@/utils/pricing';
+import {
+  SALE_STATUS_OPTIONS,
+  canReviewPayments,
+  canUseWarehouseQueue,
+  getApiErrorMessage,
+  getAvailableSaleActions,
+  getDeliveryResponsibleLabel,
+  getDeliveryStatusLabel,
+  getSaleStatusLabel,
+  getSaleStatusTone,
+  showApiErrors,
+} from './saleWorkflow';
 import styles from './SaleListPage.module.scss';
 
 const SaleListPage = () => {
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
+  const [statusFilter, setStatusFilter] = useState(undefined);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [rejectingSale, setRejectingSale] = useState(null);
   const [rejectNote, setRejectNote] = useState('');
-  const params = {};
+  const [deliveryAction, setDeliveryAction] = useState(null);
+  const [deliveryNote, setDeliveryNote] = useState('');
+  const canAccessSalesList = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
+    currentUser?.role
+  );
 
-  if (onCreditFilter !== undefined) {
-    params.on_credit = onCreditFilter;
-  }
+  const params = useMemo(() => {
+    const next = {};
 
-  const { data, isLoading, error } = useGetSalesQuery(params);
+    if (onCreditFilter !== undefined) {
+      next.on_credit = onCreditFilter;
+    }
+
+    if (statusFilter) {
+      next.status = statusFilter;
+    }
+
+    next.page = page;
+    next.page_size = pageSize;
+
+    return next;
+  }, [onCreditFilter, page, pageSize, statusFilter]);
+
+  const { data, isLoading, error, refetch } = useGetSalesQuery(params, {
+    skip: !canAccessSalesList,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+    refetchOnMountOrArgChange: true,
+  });
   const [deleteSale] = useDeleteSaleMutation();
+  const [cancelSale, { isLoading: isCancellingSale }] = useCancelSaleMutation();
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
+  const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
+  const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] = useUpdateSaleDeliveryStatusMutation();
+  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
   const [approveSalePayment, { isLoading: isApprovingPayment }] = useApproveSalePaymentMutation();
   const [rejectSalePayment, { isLoading: isRejectingPayment }] = useRejectSalePaymentMutation();
   const [getSaleInvoice, { isFetching: isInvoiceLoading }] = useLazyGetSaleInvoiceQuery();
 
-  const sales = data?.results || [];
+  const sales = getRows(data);
+  const totalSales = getTotal(data);
+  const canCreateSaleRequest = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
+    currentUser?.role
+  );
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (sale) => {
     try {
-      await deleteSale(id).unwrap();
-      message.success('Продажа успешно удалена');
+      await deleteSale(sale.id).unwrap();
+      message.success('Продажа удалена');
     } catch (err) {
-      message.error('Ошибка при удалении продажи');
+      console.error('Delete sale error:', err);
+      message.error(getApiErrorMessage(err, 'Ошибка при удалении продажи'));
     }
   };
 
@@ -65,10 +131,74 @@ const SaleListPage = () => {
   const handleConfirmSale = async (sale) => {
     try {
       await confirmSale(sale.id).unwrap();
-      message.success('Продажа подтверждена');
+      message.success('Продажа подтверждена и отправлена на склад');
     } catch (err) {
       console.error('Confirm sale error:', err);
-      message.error(err?.data?.detail || 'Не удалось подтвердить продажу');
+      showApiErrors(err, message, 'Не удалось подтвердить продажу');
+    }
+  };
+
+  const handleCancelSale = (sale) => {
+    Modal.confirm({
+      title: `Отменить продажу ${sale.number}?`,
+      content:
+        'Продажа будет полностью отменена: товары вернутся на склад, связанные платежи и расходы удалятся, а долг и оплаченная сумма пересчитаются автоматически.',
+      okText: 'Отменить продажу',
+      okType: 'danger',
+      cancelText: 'Назад',
+      onOk: async () => {
+        try {
+          await cancelSale(sale.id).unwrap();
+          await refetch();
+          message.success('Продажа полностью отменена');
+        } catch (err) {
+          console.error('Cancel sale error:', err);
+          showApiErrors(err, message, 'Не удалось отменить продажу');
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleUnloadSale = async (sale) => {
+    try {
+      await unloadSale({ id: sale.id }).unwrap();
+      message.success('Продажа выгружена со склада');
+    } catch (err) {
+      console.error('Unload sale error:', err);
+      message.error(getApiErrorMessage(err, 'Не удалось выгрузить продажу'));
+    }
+  };
+
+  const handleDeliveryUpdate = async () => {
+    if (!deliveryAction?.sale || !deliveryAction?.status) {
+      return;
+    }
+
+    try {
+      await updateSaleDeliveryStatus({
+        id: deliveryAction.sale.id,
+        delivery_status: deliveryAction.status,
+        note: deliveryNote,
+      }).unwrap();
+      message.success(
+        deliveryAction.status === 'delivered' ? 'Доставка отмечена' : 'Недоставка отмечена'
+      );
+      setDeliveryAction(null);
+      setDeliveryNote('');
+    } catch (err) {
+      console.error('Update delivery status error:', err);
+      showApiErrors(err, message, 'Не удалось обновить статус доставки');
+    }
+  };
+
+  const handleMarkPaid = async (sale) => {
+    try {
+      await markSalePaid({ id: sale.id }).unwrap();
+      message.success('Оплата отправлена на проверку');
+    } catch (err) {
+      console.error('Mark sale paid error:', err);
+      message.error(getApiErrorMessage(err, 'Не удалось отметить оплату'));
     }
   };
 
@@ -78,7 +208,7 @@ const SaleListPage = () => {
       message.success('Оплата подтверждена');
     } catch (err) {
       console.error('Approve sale payment error:', err);
-      message.error(err?.data?.detail || 'Не удалось подтвердить оплату');
+      message.error(getApiErrorMessage(err, 'Не удалось подтвердить оплату'));
     }
   };
 
@@ -94,77 +224,21 @@ const SaleListPage = () => {
       setRejectNote('');
     } catch (err) {
       console.error('Reject sale payment error:', err);
-      message.error(err?.data?.detail || 'Не удалось отклонить оплату');
+      message.error(getApiErrorMessage(err, 'Не удалось отклонить оплату'));
     }
   };
 
-  const getStatusLabel = (status) => {
-    switch (status) {
-      case 'draft':
-        return 'Черновик';
-      case 'confirmed':
-        return 'Подтверждена';
-      case 'shipped':
-        return 'Отгружена';
-      case 'delivered':
-        return 'Доставлена';
-      case 'payment_pending':
-        return 'Оплата на проверке';
-      case 'payment_rejected':
-        return 'Оплата отклонена';
-      case 'completed':
-        return 'Завершена';
-      case 'cancelled':
-        return 'Отменена';
-      default:
-        return status;
-    }
-  };
-
-  const getStatusClass = (status) => {
-    switch (status) {
-      case 'draft':
-        return styles.statusDraft;
-      case 'confirmed':
-      case 'shipped':
-      case 'payment_pending':
-        return styles.statusPending;
-      case 'delivered':
-      case 'completed':
-        return styles.statusCompleted;
-      case 'payment_rejected':
-      case 'cancelled':
-        return styles.statusCancelled;
-      default:
-        return '';
-    }
-  };
-
-  const getDeliveryStatusLabel = (status, statusDisplay) =>
-    statusDisplay ||
-    {
-      pending: 'Ожидает',
-      delivered: 'Доставлен',
-      not_delivered: 'Не доставлен',
-    }[status] ||
-    '-';
-  const getDeliveryResponsible = (sale) => {
-    if (sale.delivery_responsible_type === 'pickup') {
-      return 'Самовывоз';
-    }
-
-    if (sale.delivery_responsible_type === 'driver') {
-      return sale.assigned_driver_name || 'Водитель';
-    }
-
-    return sale.assigned_agent_name || 'Агент';
-  };
-
-  useEffect(() => {
-    if (error) {
-      message.error('Ошибка при загрузке продаж');
-    }
-  }, [error]);
+  if (!canAccessSalesList) {
+    return (
+      <div className={styles.container}>
+        <Card>
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            Общий список продаж недоступен для вашей роли. Используйте кабинет доставок или главную страницу.
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
@@ -173,29 +247,60 @@ const SaleListPage = () => {
           <ShoppingCart className={styles.icon} />
           <h1 className={styles.title}>Продажи</h1>
         </div>
-        <div style={{ display: 'flex', gap: '12px', marginLeft: 'auto' }}>
+        <div style={{ display: 'flex', gap: '12px', marginLeft: 'auto', flexWrap: 'wrap' }}>
+          {canUseWarehouseQueue(currentUser?.role) && (
+            <Button variant="outline" onClick={() => navigate('/sales/warehouse-queue')}>
+              <Truck size={18} />
+              Очередь склада
+            </Button>
+          )}
+          {canReviewPayments(currentUser?.role) && (
+            <Button variant="outline" onClick={() => navigate('/sales/payment-review')}>
+              <WalletCards size={18} />
+              Проверка оплаты
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => navigate('/sales/deliveries')}>
+            <PackageCheck size={18} />
+            Доставки
+          </Button>
           <Button variant="outline" onClick={() => navigate('/sales/pos')}>
-            <ShoppingCart size={20} />
+            <ShoppingCart size={18} />
             Касса по штрихкоду
           </Button>
-          <Button onClick={() => navigate('/sales/create')}>
-            <Plus size={20} />
-            Создать продажу
-          </Button>
+          {canCreateSaleRequest && (
+            <Button onClick={() => navigate('/sales/create')}>
+              <Plus size={18} />
+              {currentUser?.role === 'agent' ? 'Заявка на продажу' : 'Создать продажу'}
+            </Button>
+          )}
         </div>
       </div>
 
       <Card>
         <div className={styles.filterBar}>
-          <label>Фильтр:</label>
+          <label>Фильтры:</label>
           <Select
-            placeholder="Товар в долг"
+            placeholder="Статус"
+            value={statusFilter}
+            onChange={(value) => {
+              setPage(1);
+              setStatusFilter(value);
+            }}
+            allowClear
+            options={SALE_STATUS_OPTIONS}
+          />
+          <Select
+            placeholder="В долг"
             value={onCreditFilter}
-            onChange={setOnCreditFilter}
+            onChange={(value) => {
+              setPage(1);
+              setOnCreditFilter(value);
+            }}
             allowClear
             options={[
               { value: true, label: 'В долг' },
-              { value: false, label: 'Оплачено' },
+              { value: false, label: 'Не в долг' },
             ]}
           />
         </div>
@@ -204,12 +309,17 @@ const SaleListPage = () => {
           <div style={{ textAlign: 'center', padding: '50px' }}>
             <Spin size="large" />
           </div>
+        ) : error ? (
+          <div style={{ textAlign: 'center', padding: '50px', color: '#b91c1c' }}>
+            {getApiErrorMessage(error, 'Ошибка при загрузке продаж')}
+          </div>
         ) : sales.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
             Список продаж пуст
           </div>
         ) : (
-          <div className={styles.tableWrapper}>
+          <div>
+            <div className={styles.tableWrapper}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -225,43 +335,104 @@ const SaleListPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {sales.map((sale) => (
-                  <tr key={sale.id}>
-                    <td className={styles.number}>{sale.number}</td>
-                    <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
-                    <td>{sale.customer_name || sale.customer?.name || '-'}</td>
-                    <td>{getDeliveryResponsible(sale)}</td>
-                    <td>{getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}</td>
-                    <td>{sale.price_type_display || PRICE_TYPE_LABELS[sale.price_type || 'standard']}</td>
-                    <td className={styles.total}>
-                      {Number(sale.total_amount || 0).toLocaleString('ru-RU')} KGS
-                    </td>
-                    <td>
-                      <span className={`${styles.statusBadge} ${getStatusClass(sale.status)}`}>
-                        {getStatusLabel(sale.status)}
-                      </span>
-                    </td>
-                    <td>
-                      <div className={styles.actions}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => navigate(`/sales/edit/${sale.id}`)}
-                        >
-                          <Eye size={18} />
-                        </Button>
-                        {sale.status === 'draft' && (
+                {sales.map((sale) => {
+                  const actions = getAvailableSaleActions(sale, currentUser);
+                  const tone = getSaleStatusTone(sale.status);
+
+                  return (
+                    <tr key={sale.id}>
+                      <td className={styles.number}>{sale.number}</td>
+                      <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
+                      <td>{sale.customer_name || '-'}</td>
+                      <td>{getDeliveryResponsibleLabel(sale)}</td>
+                      <td>{getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}</td>
+                      <td>{sale.price_type_display || PRICE_TYPE_LABELS[sale.price_type || 'standard']}</td>
+                      <td className={styles.total}>
+                        {Number(sale.total_amount || 0).toLocaleString('ru-RU')} KGS
+                      </td>
+                      <td>
+                        <span className={`${styles.statusBadge} ${styles[`status${tone[0].toUpperCase()}${tone.slice(1)}`]}`}>
+                          {getSaleStatusLabel(sale.status, sale.status_display)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className={styles.actions}>
                           <Button
                             variant="ghost"
                             size="icon"
-                            loading={isConfirmingSale}
-                            onClick={() => handleConfirmSale(sale)}
+                            onClick={() => navigate(`/sales/edit/${sale.id}`)}
                           >
-                            <CheckCircle2 size={18} />
+                            <Eye size={18} />
                           </Button>
-                        )}
-                        {sale.status === 'payment_pending' && (
-                          <>
+                          {actions.confirm && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              loading={isConfirmingSale}
+                              onClick={() => handleConfirmSale(sale)}
+                            >
+                              <CheckCircle2 size={18} />
+                            </Button>
+                          )}
+                          {actions.cancel && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              danger
+                              loading={isCancellingSale}
+                              onClick={() => handleCancelSale(sale)}
+                            >
+                              <Ban size={18} />
+                            </Button>
+                          )}
+                          {actions.unload && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              loading={isUnloadingSale}
+                              onClick={() => handleUnloadSale(sale)}
+                            >
+                              <PackageCheck size={18} />
+                            </Button>
+                          )}
+                          {actions.markDelivered && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              loading={isUpdatingDelivery}
+                              onClick={() => {
+                                setDeliveryAction({ sale, status: 'delivered' });
+                                setDeliveryNote(sale.delivery_note || '');
+                              }}
+                            >
+                              <Truck size={18} />
+                            </Button>
+                          )}
+                          {actions.markNotDelivered && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              danger
+                              loading={isUpdatingDelivery}
+                              onClick={() => {
+                                setDeliveryAction({ sale, status: 'not_delivered' });
+                                setDeliveryNote(sale.delivery_note || '');
+                              }}
+                            >
+                              <XCircle size={18} />
+                            </Button>
+                          )}
+                          {actions.markPaid && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              loading={isMarkingPaid}
+                              onClick={() => handleMarkPaid(sale)}
+                            >
+                              <WalletCards size={18} />
+                            </Button>
+                          )}
+                          {actions.approvePayment && (
                             <Button
                               variant="ghost"
                               size="icon"
@@ -270,6 +441,8 @@ const SaleListPage = () => {
                             >
                               <CheckCircle2 size={18} />
                             </Button>
+                          )}
+                          {actions.rejectPayment && (
                             <Button
                               variant="ghost"
                               size="icon"
@@ -278,32 +451,69 @@ const SaleListPage = () => {
                             >
                               <XCircle size={18} />
                             </Button>
-                          </>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          loading={isInvoiceLoading && printingInvoiceId === sale.id}
-                          onClick={() => handlePrintInvoice(sale.id)}
-                        >
-                          <Printer size={18} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(sale.id)}
-                        >
-                          <Trash2 size={18} />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            loading={isInvoiceLoading && printingInvoiceId === sale.id}
+                            onClick={() => handlePrintInvoice(sale.id)}
+                          >
+                            <Printer size={18} />
+                          </Button>
+                          {actions.delete && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(sale)}
+                            >
+                              <Trash2 size={18} />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={totalSales}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
           </div>
         )}
       </Card>
+
+      <Modal
+        title={
+          deliveryAction?.status === 'not_delivered' ? 'Отметить как не доставлен' : 'Отметить доставку'
+        }
+        open={Boolean(deliveryAction)}
+        onCancel={() => {
+          setDeliveryAction(null);
+          setDeliveryNote('');
+        }}
+        onOk={handleDeliveryUpdate}
+        confirmLoading={isUpdatingDelivery}
+        okText={deliveryAction?.status === 'not_delivered' ? 'Сохранить' : 'Подтвердить'}
+        cancelText="Отмена"
+      >
+        <AntInput.TextArea
+          rows={4}
+          value={deliveryNote}
+          onChange={(event) => setDeliveryNote(event.target.value)}
+          placeholder="Комментарий по доставке"
+        />
+      </Modal>
 
       <Modal
         title="Отклонить оплату"

@@ -38,3 +38,20 @@
   padding: $spacing-lg;
   padding-top: 0;
 }
+
+@media (max-width: 767px) {
+  .header {
+    padding: $spacing-md;
+  }
+
+  .title {
+    font-size: $font-xl;
+    line-height: 1.2;
+  }
+
+  .content,
+  .footer {
+    padding: $spacing-md;
+    padding-top: 0;
+  }
+}

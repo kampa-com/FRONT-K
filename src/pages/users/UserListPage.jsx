@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Table, Tag, Space, Input, message } from 'antd';
-import { Users, Plus, Pencil, Trash2 } from 'lucide-react';
-import { useGetUsersQuery, useDeleteUserMutation } from '@/api/userApi';
+import { Button, Input, Space, Table, Tag, message } from 'antd';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { useDeleteUserMutation, useGetUsersQuery } from '@/api/userApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from '@pages/users/UserListPage.module.scss';
 
 const ROLE_LABELS = {
@@ -40,19 +41,35 @@ const getRoleTagColor = (role) => {
   }
 };
 
+const getUserFullName = (record) =>
+  record.full_name ||
+  `${record.first_name || ''} ${record.last_name || ''}`.trim() ||
+  record.name ||
+  '-';
+
+const getUserPhone = (record) =>
+  record.phone ||
+  record.phone_number ||
+  record.phoneNumber ||
+  record.contact_phone ||
+  record.profile?.phone ||
+  record.profile?.phone_number ||
+  '-';
+
 const UserListPage = () => {
   const navigate = useNavigate();
   const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
   const { data, isLoading, error } = useGetUsersQuery({
     page,
     page_size: pageSize,
     search: searchText,
   });
-
   const [deleteUser] = useDeleteUserMutation();
+
+  const users = getRows(data);
+  const totalUsers = getTotal(data);
 
   const handleDelete = async (id) => {
     if (!window.confirm('Вы уверены, что хотите удалить этого пользователя?')) {
@@ -72,8 +89,8 @@ const UserListPage = () => {
     {
       title: 'Имя',
       key: 'full_name',
-      render: (_, record) => record.full_name || `${record.first_name || ''} ${record.last_name || ''}`.trim(),
-      sorter: (a, b) => (a.full_name || '').localeCompare(b.full_name || ''),
+      render: (_, record) => getUserFullName(record),
+      sorter: (a, b) => getUserFullName(a).localeCompare(getUserFullName(b)),
     },
     {
       title: 'Email',
@@ -88,8 +105,8 @@ const UserListPage = () => {
     },
     {
       title: 'Телефон',
-      dataIndex: 'phone',
       key: 'phone',
+      render: (_, record) => getUserPhone(record),
     },
     {
       title: 'Статус',
@@ -124,8 +141,6 @@ const UserListPage = () => {
     message.error('Ошибка загрузки пользователей');
   }
 
-  const users = data?.results || [];
-
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -142,8 +157,14 @@ const UserListPage = () => {
       <div className={styles.filters}>
         <Input.Search
           placeholder="Поиск по имени или email"
-          onChange={(e) => setSearchText(e.target.value)}
-          onSearch={(value) => setSearchText(value)}
+          onChange={(event) => {
+            setPage(1);
+            setSearchText(event.target.value);
+          }}
+          onSearch={(value) => {
+            setPage(1);
+            setSearchText(value);
+          }}
           className={styles.search}
           allowClear
         />
@@ -158,12 +179,12 @@ const UserListPage = () => {
         pagination={{
           current: page,
           pageSize,
-          total: data?.count || 0,
+          total: totalUsers,
           showSizeChanger: true,
           showTotal: (total) => `Всего ${total} пользователей`,
-          onChange: (newPage, newPageSize) => {
-            setPage(newPage);
-            setPageSize(newPageSize);
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPage);
+            setPageSize(nextPageSize);
           },
         }}
       />

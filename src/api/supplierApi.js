@@ -54,6 +54,14 @@ export const supplierApi = apiSlice.injectEndpoints({
       query: (id) => `/suppliers/${id}/purchases/`,
       providesTags: (result, error, id) => [{ type: 'Supplier', id }],
     }),
+
+    getSupplierDebtHistory: builder.query({
+      query: ({ id, ...params }) => ({
+        url: `/suppliers/${id}/debt_history/`,
+        params,
+      }),
+      providesTags: (result, error, { id }) => [{ type: 'Supplier', id }],
+    }),
   }),
 });
 
@@ -64,4 +72,5 @@ export const {
   useUpdateSupplierMutation,
   useDeleteSupplierMutation,
   useGetSupplierPurchasesQuery,
+  useGetSupplierDebtHistoryQuery,
 } = supplierApi;

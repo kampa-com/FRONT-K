@@ -110,10 +110,10 @@ export const reportApi = apiSlice.injectEndpoints({
 
     // Экспорт отчета
     exportReport: builder.mutation({
-      query: ({ reportType, format, ...params }) => ({
-        url: `/reports/${reportType}/export/`,
-        method: 'POST',
-        params: { format, ...params },
+      query: ({ reportType, format = 'excel', ...params }) => ({
+        url: `/reports/${reportType}/`,
+        method: 'GET',
+        params: { ...params, export: format },
         responseHandler: (response) => response.blob(),
       }),
     }),

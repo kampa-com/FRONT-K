@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
-import { Form, Modal, Popconfirm, Select, Spin, message } from 'antd';
+import { Form, Modal, Pagination, Popconfirm, Select, Spin, message } from 'antd';
 import { Banknote, CheckCircle2, Plus, XCircle } from 'lucide-react';
 import {
   useCreateEmployeeSalaryMutation,
@@ -9,9 +9,8 @@ import {
   useUpdateEmployeeSalaryMutation,
 } from '@/api/financeApi';
 import { useGetUsersQuery } from '@/api/userApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
-
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 
@@ -26,6 +25,8 @@ const getStatusLabel = (status, statusDisplay) =>
 
 const EmployeeSalaryPage = () => {
   const [filters, setFilters] = useState({ ordering: '-date' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [payingSalary, setPayingSalary] = useState(null);
   const [form] = Form.useForm();
@@ -34,20 +35,23 @@ const EmployeeSalaryPage = () => {
   const queryParams = useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(filters).filter(([, value]) => value !== undefined && value !== '')
+        Object.entries({ ...filters, page, page_size: pageSize }).filter(
+          ([, value]) => value !== undefined && value !== ''
+        )
       ),
-    [filters]
+    [filters, page, pageSize]
   );
 
   const { data, isLoading } = useGetEmployeeSalariesQuery(queryParams);
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
+  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 200 });
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const [createSalary, { isLoading: isCreating }] = useCreateEmployeeSalaryMutation();
   const [updateSalary, { isLoading: isUpdating }] = useUpdateEmployeeSalaryMutation();
 
-  const salaries = toList(data);
-  const employees = toList(usersData);
-  const cashboxes = toList(cashboxesData);
+  const salaries = getRows(data);
+  const employees = getRows(usersData);
+  const cashboxes = getRows(cashboxesData);
+  const totalSalaries = getTotal(data);
 
   const summary = useMemo(
     () =>
@@ -175,7 +179,7 @@ const EmployeeSalaryPage = () => {
               </div>
               <div className={styles.summaryItem}>
                 <span className={styles.summaryLabel}>Записей</span>
-                <span className={styles.summaryValue}>{salaries.length}</span>
+                <span className={styles.summaryValue}>{totalSalaries}</span>
               </div>
             </div>
           </CardContent>
@@ -192,7 +196,10 @@ const EmployeeSalaryPage = () => {
               optionFilterProp="label"
               className={styles.filterControl}
               value={filters.employee}
-              onChange={(value) => setFilters((prev) => ({ ...prev, employee: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, employee: value }));
+              }}
               loading={isLoadingUsers}
               options={employees.map((employee) => ({
                 value: employee.id,
@@ -207,7 +214,10 @@ const EmployeeSalaryPage = () => {
               allowClear
               className={styles.filterControl}
               value={filters.status}
-              onChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, status: value }));
+              }}
               options={statusOptions}
             />
             <Select
@@ -215,7 +225,10 @@ const EmployeeSalaryPage = () => {
               allowClear
               className={styles.filterControl}
               value={filters.cashbox}
-              onChange={(value) => setFilters((prev) => ({ ...prev, cashbox: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, cashbox: value }));
+              }}
               loading={isLoadingCashboxes}
               options={cashboxes.map((cashbox) => ({ value: cashbox.id, label: cashbox.name }))}
             />
@@ -223,12 +236,18 @@ const EmployeeSalaryPage = () => {
               type="date"
               className={styles.filterControl}
               value={filters.date || ''}
-              onChange={(event) => setFilters((prev) => ({ ...prev, date: event.target.value || undefined }))}
+              onChange={(event) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, date: event.target.value || undefined }));
+              }}
             />
             <Select
               className={styles.filterControl}
               value={filters.ordering}
-              onChange={(value) => setFilters((prev) => ({ ...prev, ordering: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, ordering: value }));
+              }}
               options={[
                 { value: '-date', label: 'Сначала новые' },
                 { value: '-amount', label: 'По сумме' },
@@ -242,8 +261,9 @@ const EmployeeSalaryPage = () => {
               <Spin size="large" />
             </div>
           ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
+            <>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Дата</th>
@@ -309,9 +329,22 @@ const EmployeeSalaryPage = () => {
                       </tr>
                     ))
                   )}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Pagination
+                  current={page}
+                  pageSize={pageSize}
+                  total={totalSalaries}
+                  showSizeChanger
+                  onChange={(nextPage, nextPageSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextPageSize);
+                  }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

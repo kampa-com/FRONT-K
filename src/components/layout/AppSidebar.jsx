@@ -1,17 +1,17 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Home,
-  Users,
-  Package,
-  Warehouse,
-  ShoppingCart,
-  ShoppingBag,
   ClipboardCheck,
-  RotateCcw,
-  Truck,
   DollarSign,
   FileText,
+  Home,
+  Package,
+  RotateCcw,
+  ShoppingBag,
+  ShoppingCart,
+  Truck,
+  Users,
+  Warehouse,
 } from 'lucide-react';
 import { ROUTES } from '@constants';
 import { selectCurrentUser } from '@store/slices/authSlice';
@@ -28,13 +28,47 @@ const menuItems = [
   { icon: Users, label: 'Сотрудники', to: ROUTES.USERS },
   { type: 'separator', label: 'Документы' },
   { icon: ShoppingCart, label: 'Продажи', to: ROUTES.SALES },
+  {
+    icon: Truck,
+    label: 'Доставки продаж',
+    to: ROUTES.SALE_DELIVERIES,
+    roles: ['super_admin', 'company_admin', 'manager', 'agent'],
+  },
+  {
+    icon: ClipboardCheck,
+    label: 'Очередь склада',
+    to: ROUTES.SALE_WAREHOUSE_QUEUE,
+    roles: ['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper'],
+  },
+  {
+    icon: DollarSign,
+    label: 'Проверка оплаты',
+    to: ROUTES.SALE_PAYMENT_REVIEW,
+    roles: ['super_admin', 'company_admin', 'manager'],
+  },
   { icon: RotateCcw, label: 'Возвраты клиентов', to: ROUTES.SALE_RETURNS },
-  { icon: Truck, label: 'Заказы водителя', to: ROUTES.SALE_DELIVERIES },
   { icon: ShoppingBag, label: 'Закупки', to: ROUTES.PURCHASES },
+  {
+    icon: Truck,
+    label: 'Доставки закупок',
+    to: ROUTES.PURCHASE_DELIVERIES,
+    roles: ['super_admin', 'company_admin', 'manager', 'driver'],
+  },
   { icon: ClipboardCheck, label: 'Приемка', to: ROUTES.PURCHASE_RECEIVING },
+  {
+    icon: FileText,
+    label: 'Остатки склада',
+    to: ROUTES.REPORT_STOCK,
+    roles: ['super_admin', 'company_admin', 'manager', 'accountant'],
+  },
   { type: 'separator', label: 'Финансы' },
   { icon: DollarSign, label: 'Финансы', to: ROUTES.FINANCE },
-  { icon: DollarSign, label: 'Зарплаты', to: ROUTES.SALARIES, roles: ['super_admin', 'company_admin', 'accountant'] },
+  {
+    icon: DollarSign,
+    label: 'Зарплаты',
+    to: ROUTES.SALARIES,
+    roles: ['super_admin', 'company_admin', 'accountant'],
+  },
   { type: 'separator', label: 'Отчеты' },
   { icon: FileText, label: 'Отчеты', to: ROUTES.REPORTS },
 ];
@@ -44,20 +78,24 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
   const location = useLocation();
   const currentUser = useSelector(selectCurrentUser);
   const role = currentUser?.role;
+
   const limitedRoutesByRole = {
-    agent: [ROUTES.HOME, ROUTES.SALE_RETURNS],
-    warehouse_worker: [ROUTES.HOME, ROUTES.SALES, ROUTES.PURCHASE_RECEIVING],
-    warehouse_keeper: [ROUTES.HOME, ROUTES.SALES, ROUTES.PURCHASE_RECEIVING],
-    driver: [ROUTES.HOME, ROUTES.SALE_DELIVERIES],
+    agent: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_DELIVERIES, ROUTES.SALE_RETURNS],
+    warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+    warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+    driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
   };
+
   const limitedSeparatorsByRole = {
     agent: ['Документы'],
     warehouse_worker: ['Документы'],
     warehouse_keeper: ['Документы'],
     driver: ['Документы'],
   };
+
   const limitedRoutes = limitedRoutesByRole[role];
   const limitedSeparators = limitedSeparatorsByRole[role];
+
   const handleNavigate = () => {
     if (isMobile) {
       dispatch(setSidebarCollapsed(true));
@@ -80,7 +118,9 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
             if (limitedSeparators && !limitedSeparators.includes(item.label)) {
               return null;
             }
-            if (collapsed) return null;
+            if (collapsed) {
+              return null;
+            }
             return (
               <div key={index} className={styles.separator}>
                 {item.label}
@@ -94,8 +134,7 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
 
           const Icon = item.icon;
           const isActive =
-            location.pathname === item.to ||
-            (item.to !== '/' && location.pathname.startsWith(item.to));
+            location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
 
           return (
             <Link

@@ -35,6 +35,24 @@ const TEXT = {
   unit: '\u0415\u0434.',
   quantity: '\u041a\u043e\u043b-\u0432\u043e',
   price: '\u0426\u0435\u043d\u0430',
+  currency: '\u0441\u043e\u043c',
+};
+
+const SALE_STATUS_LABELS = {
+  draft: 'Черновик',
+  confirmed: 'Подтверждена',
+  shipped: 'Отгружена',
+  delivered: 'Доставлена',
+  payment_pending: 'Оплата на проверке',
+  payment_rejected: 'Оплата отклонена',
+  completed: 'Завершена',
+  cancelled: 'Отменена',
+};
+
+const DELIVERY_STATUS_LABELS = {
+  pending: 'Ожидает',
+  delivered: 'Доставлен',
+  not_delivered: 'Не доставлен',
 };
 
 const escapeHtml = (value) =>
@@ -55,7 +73,7 @@ const formatMoney = (value) => {
   return numeric.toLocaleString('ru-RU', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  });
+  }) + ` ${TEXT.currency}`;
 };
 
 const normalizeEntity = (entity, fallbackName = TEXT.noData) => {
@@ -64,6 +82,35 @@ const normalizeEntity = (entity, fallbackName = TEXT.noData) => {
   }
 
   return { name: entity || fallbackName };
+};
+
+const getPackageSummary = (item) => {
+  if (!item?.package_name || !item?.package_quantity) {
+    return '';
+  }
+
+  const packageCount = escapeHtml(item.package_quantity);
+  const packageName = escapeHtml(item.package_name);
+  const baseQuantity = escapeHtml(item.quantity || '0');
+  const baseUnit = escapeHtml(item.unit_display || item.unit || '');
+
+  return `${packageCount} ${packageName} = ${baseQuantity} ${baseUnit}`.trim();
+};
+
+const getQuantityCellHtml = (item) => {
+  const baseQuantity = escapeHtml(item.quantity || '0');
+  const packageSummary = getPackageSummary(item);
+
+  if (!packageSummary) {
+    return `<td class="num">${baseQuantity}</td>`;
+  }
+
+  return `
+    <td class="num">
+      <div>${baseQuantity}</div>
+      <div class="muted">${packageSummary}</div>
+    </td>
+  `;
 };
 
 const personBlock = (title, person) => `
@@ -86,7 +133,7 @@ const rowsHtml = (items = []) =>
             <div class="muted">${escapeHtml([item.sku, item.barcode].filter(Boolean).join(' | '))}</div>
           </td>
           <td>${escapeHtml(item.unit_display || item.unit || '')}</td>
-          <td class="num">${escapeHtml(item.quantity || '0')}</td>
+          ${getQuantityCellHtml(item)}
           <td class="num">${formatMoney(item.price)}</td>
           <td class="num">${formatMoney(item.total)}</td>
         </tr>
@@ -149,13 +196,32 @@ const getDeliveryResponsibleLabel = (invoice) => {
   return invoice?.assigned_driver_name || invoice?.assigned_agent_name || invoice?.signatures?.driver || TEXT.noData;
 };
 
+const looksBrokenText = (value) =>
+  typeof value === 'string' && /[РСЃ]/.test(value.slice(0, 4));
+
+const getSaleStatusLabel = (invoice) => {
+  if (invoice?.status_display && !looksBrokenText(invoice.status_display)) {
+    return invoice.status_display;
+  }
+
+  return SALE_STATUS_LABELS[invoice?.status] || invoice?.status || TEXT.noData;
+};
+
+const getDeliveryStatusLabel = (invoice) => {
+  if (invoice?.delivery_status_display && !looksBrokenText(invoice.delivery_status_display)) {
+    return invoice.delivery_status_display;
+  }
+
+  return DELIVERY_STATUS_LABELS[invoice?.delivery_status] || invoice?.delivery_status || TEXT.noData;
+};
+
 const getDeliveryBlockHtml = (invoice, saleInvoice) => {
   if (saleInvoice) {
     return `
       <section class="box">
         <h2>${TEXT.delivery}</h2>
         <p>${TEXT.responsible}: ${escapeHtml(getDeliveryResponsibleLabel(invoice))}</p>
-        <p>${TEXT.deliveryStatus}: ${escapeHtml(invoice.delivery_status_display || invoice.delivery_status || TEXT.noData)}</p>
+        <p>${TEXT.deliveryStatus}: ${escapeHtml(getDeliveryStatusLabel(invoice))}</p>
         <p>${TEXT.unloaded}: ${escapeHtml(invoice.unloaded_at || TEXT.noData)}</p>
         <p>${TEXT.delivered}: ${escapeHtml(invoice.delivered_at || TEXT.noData)}</p>
       </section>
@@ -351,7 +417,7 @@ const buildInvoiceHtml = (invoice) => {
       <div>
         <h1>${escapeHtml(title)}</h1>
         <p class="strong">${TEXT.numberPrefix} ${escapeHtml(invoice.number || invoice.id || TEXT.noData)} ${TEXT.from} ${escapeHtml(invoice.date || TEXT.noData)}</p>
-        <p>${escapeHtml(invoice.status_display || invoice.status || '')}</p>
+        <p>${escapeHtml(getSaleStatusLabel(invoice))}</p>
       </div>
       <div class="meta">
         <p>${TEXT.createdBy}: ${escapeHtml(invoice.created_by_name || TEXT.noData)}</p>

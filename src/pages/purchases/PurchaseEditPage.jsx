@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Select, Spin, message } from 'antd';
-import { Button, Input, Card } from '@/components/ui';
-import { ShoppingBag, ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Button, Card, Input } from '@/components/ui';
 import { useGetProductsQuery } from '@/api/productApi';
 import { useGetPurchaseByIdQuery, useUpdatePurchaseMutation } from '@/api/purchaseApi';
 import { useGetSuppliersQuery } from '@/api/supplierApi';
@@ -21,6 +21,13 @@ const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const getEntityId = (value) => value?.id || value || undefined;
 const getItemProductId = (item) => getEntityId(item.product);
 
+const SelectField = ({ label, ...props }) => (
+  <div className={styles.inputGroup}>
+    <label className={styles.label}>{label}</label>
+    <Select {...props} />
+  </div>
+);
+
 const PurchaseEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -37,8 +44,10 @@ const PurchaseEditPage = () => {
 
   const { data: purchaseData, isLoading: isLoadingPurchase } = useGetPurchaseByIdQuery(id);
   const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery();
-  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
-  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
+    page_size: 200,
+  });
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 200 });
   const [updatePurchase, { isLoading: isUpdating }] = useUpdatePurchaseMutation();
 
   const suppliers = toList(suppliersData);
@@ -96,13 +105,8 @@ const PurchaseEditPage = () => {
     );
   };
 
-  const addItem = () => {
-    setItems((prev) => [...prev, newPurchaseItem()]);
-  };
-
-  const removeItem = (itemId) => {
-    setItems((prev) => prev.filter((item) => item.id !== itemId));
-  };
+  const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);
+  const removeItem = (itemId) => setItems((prev) => prev.filter((item) => item.id !== itemId));
 
   const buildPayload = () => ({
     date: formData.date,
@@ -137,7 +141,7 @@ const PurchaseEditPage = () => {
     );
 
     if (hasInvalidItem) {
-      message.error('В каждой позиции выберите товар, количество и цену');
+      message.error('Проверьте товары, количество и цену');
       return;
     }
 
@@ -181,7 +185,7 @@ const PurchaseEditPage = () => {
         <form onSubmit={handleSubmit} className={styles.form}>
           {!isDraft && (
             <div className={styles.paymentHint}>
-              Закупка в статусе {purchaseData?.status_display || purchaseData?.status}. После подтверждения редактирование на фронте заблокировано.
+              Закупка уже не в статусе черновика, поэтому редактирование на фронте заблокировано.
             </div>
           )}
 
@@ -190,13 +194,14 @@ const PurchaseEditPage = () => {
             <div className={styles.grid}>
               <Input
                 type="date"
+                label="Дата"
                 value={formData.date}
                 onChange={(event) => handleChange('date', event.target.value)}
                 disabled={!isDraft || isSubmitting}
               />
 
-              <Select
-                placeholder="Поставщик"
+              <SelectField
+                label="Поставщик"
                 value={formData.supplier}
                 onChange={(value) => handleChange('supplier', value)}
                 loading={isLoadingSuppliers}
@@ -207,8 +212,8 @@ const PurchaseEditPage = () => {
                 }))}
               />
 
-              <Select
-                placeholder="Склад"
+              <SelectField
+                label="Склад"
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
@@ -219,8 +224,8 @@ const PurchaseEditPage = () => {
                 }))}
               />
 
-              <Select
-                placeholder="Тип оплаты"
+              <SelectField
+                label="Тип оплаты"
                 value={formData.payment_type}
                 onChange={(value) => handleChange('payment_type', value)}
                 disabled={!isDraft || isSubmitting}
@@ -232,8 +237,8 @@ const PurchaseEditPage = () => {
                 ]}
               />
 
-              <Select
-                placeholder="Закупка в долг"
+              <SelectField
+                label="Закупка в долг"
                 value={formData.on_credit}
                 onChange={(value) => handleChange('on_credit', value)}
                 disabled={!isDraft || isSubmitting}
@@ -248,13 +253,7 @@ const PurchaseEditPage = () => {
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Товары</h3>
-              <Button
-                htmlType="button"
-                variant="outline"
-                size="sm"
-                onClick={addItem}
-                disabled={!isDraft || isSubmitting}
-              >
+              <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={!isDraft || isSubmitting}>
                 <Plus size={16} />
                 Добавить товар
               </Button>
@@ -268,7 +267,7 @@ const PurchaseEditPage = () => {
                     <th style={{ width: '120px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th style={{ width: '140px' }}>Сумма</th>
-                    <th style={{ width: '50px' }}></th>
+                    <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
                 <tbody>
@@ -344,7 +343,8 @@ const PurchaseEditPage = () => {
 
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Примечание</h3>
-            <textarea
+            <Input.TextArea
+              label="Комментарий менеджера"
               placeholder="Комментарий менеджера"
               value={formData.note}
               onChange={(event) => handleChange('note', event.target.value)}
@@ -352,7 +352,8 @@ const PurchaseEditPage = () => {
               rows={3}
               disabled={!isDraft || isSubmitting}
             />
-            <textarea
+            <Input.TextArea
+              label="Комментарий для склада"
               placeholder="Комментарий для склада"
               value={formData.warehouse_note}
               onChange={(event) => handleChange('warehouse_note', event.target.value)}

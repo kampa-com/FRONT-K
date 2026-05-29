@@ -71,8 +71,14 @@ export const saleApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error, id) => [
         { type: 'Sale', id },
+        'Sale',
         'Stock',
         'Customer',
+        'Payment',
+        'Cashbox',
+        'FinanceTransaction',
+        'SaleExpense',
+        'Report',
       ],
     }),
 

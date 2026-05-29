@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Drawer, Input as AntInput, Modal, Popconfirm, Select, Spin, message } from 'antd';
+import { Drawer, Input as AntInput, Modal, Pagination, Popconfirm, Select, Spin, message } from 'antd';
 import { ArrowLeftRight, Edit3, Eye, Plus, RotateCcw, Trash2, CheckCircle2, XCircle } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetSalesQuery, useGetSaleByIdQuery } from '@/api/saleApi';
@@ -15,13 +15,13 @@ import {
   useGetSaleReturnsQuery,
   useUpdateSaleReturnMutation,
 } from '@/api/saleReturnApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleReturnListPage.module.scss';
 
 const { Search } = AntInput;
 
 const today = () => new Date().toISOString().split('T')[0];
 const toMoney = (value) => Number(value || 0).toFixed(2);
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const getEntityId = (value) => value?.id || value || undefined;
 
 const newReturnItem = () => ({
@@ -80,6 +80,8 @@ const SaleReturnListPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReturn, setEditingReturn] = useState(null);
   const [selectedReturnId, setSelectedReturnId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [formData, setFormData] = useState({
     date: today(),
     sale: undefined,
@@ -94,9 +96,11 @@ const SaleReturnListPage = () => {
   const queryParams = useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(filters).filter(([, value]) => value !== undefined && value !== '')
+        Object.entries({ ...filters, page, page_size: pageSize }).filter(
+          ([, value]) => value !== undefined && value !== ''
+        )
       ),
-    [filters]
+    [filters, page, pageSize]
   );
 
   const { data: returnsData, isLoading, error } = useGetSaleReturnsQuery(queryParams, {
@@ -106,12 +110,12 @@ const SaleReturnListPage = () => {
     data: myReturnsData,
     isLoading: isLoadingMyReturns,
     error: myReturnsError,
-  } = useGetMyReturnsQuery(undefined, { skip: !isAgent });
+  } = useGetMyReturnsQuery(queryParams, { skip: !isAgent });
   const { data: salesData, isLoading: isLoadingSales } = useGetSalesQuery(
     { page_size: 100 },
     { skip: isAgent }
   );
-  const { data: mySalesData, isLoading: isLoadingMySales } = useGetMySalesQuery(undefined, {
+  const { data: mySalesData, isLoading: isLoadingMySales } = useGetMySalesQuery({ page_size: 200 }, {
     skip: !isAgent,
   });
   const { data: saleData, isFetching: isFetchingSale } = useGetSaleByIdQuery(formData.sale, {
@@ -127,12 +131,14 @@ const SaleReturnListPage = () => {
   const [confirmSaleReturn, { isLoading: isConfirming }] = useConfirmSaleReturnMutation();
   const [cancelSaleReturn, { isLoading: isCancelling }] = useCancelSaleReturnMutation();
 
-  const returns = toList(isAgent ? myReturnsData : returnsData);
-  const sales = toList(isAgent ? mySalesData : salesData).filter((sale) =>
+  const returnsResponse = isAgent ? myReturnsData : returnsData;
+  const returns = getRows(returnsResponse);
+  const totalReturns = getTotal(returnsResponse);
+  const sales = getRows(isAgent ? mySalesData : salesData).filter((sale) =>
     allowedSaleStatuses.includes(sale.status)
   );
-  const suppliers = toList(suppliersData);
-  const saleItems = toList(saleData?.items);
+  const suppliers = getRows(suppliersData);
+  const saleItems = getRows(saleData?.items);
   const isSubmitting = isCreating || isUpdating;
   const canEditModal = !editingReturn || editingReturn.status === 'draft';
 
@@ -169,8 +175,8 @@ const SaleReturnListPage = () => {
       note: saleReturn.note || '',
     });
     setItems(
-      toList(saleReturn.items).length
-        ? toList(saleReturn.items).map((item) => ({
+      getRows(saleReturn.items).length
+        ? getRows(saleReturn.items).map((item) => ({
             id: item.id || Date.now() + Math.random(),
             product: getEntityId(item.product),
             quantity: String(item.quantity ?? '1.00'),
@@ -320,14 +326,23 @@ const SaleReturnListPage = () => {
               placeholder="Номер возврата, продажа или клиент"
               allowClear
               value={filters.search}
-              onChange={(event) => setFilters((prev) => ({ ...prev, search: event.target.value }))}
-              onSearch={(value) => setFilters((prev) => ({ ...prev, search: value }))}
+              onChange={(event) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, search: event.target.value }));
+              }}
+              onSearch={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, search: value }));
+              }}
             />
             <Select
               placeholder="Статус"
               allowClear
               value={filters.status}
-              onChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, status: value }));
+              }}
               options={[
                 { value: 'draft', label: 'Черновик' },
                 { value: 'confirmed', label: 'Подтвержден' },
@@ -338,13 +353,19 @@ const SaleReturnListPage = () => {
               placeholder="Вариант возврата"
               allowClear
               value={filters.resolution}
-              onChange={(value) => setFilters((prev) => ({ ...prev, resolution: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, resolution: value }));
+              }}
               options={resolutionOptions}
             />
             <Select
               placeholder="Сортировка"
               value={filters.ordering}
-              onChange={(value) => setFilters((prev) => ({ ...prev, ordering: value }))}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, ordering: value }));
+              }}
               options={[
                 { value: '-date', label: 'Сначала новые' },
                 { value: 'created_at', label: 'По созданию' },
@@ -365,8 +386,9 @@ const SaleReturnListPage = () => {
             Возвратов пока нет
           </div>
         ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
+          <>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
               <thead>
                 <tr>
                   <th>Номер</th>
@@ -452,9 +474,22 @@ const SaleReturnListPage = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={totalReturns}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
+          </>
         )}
       </Card>
 
@@ -700,7 +735,7 @@ const SaleReturnListPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {toList(selectedReturn.items).map((item) => (
+                {getRows(selectedReturn.items).map((item) => (
                   <tr key={item.id}>
                     <td>{item.product_name || item.product}</td>
                     <td>{item.quantity}</td>

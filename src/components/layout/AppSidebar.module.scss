@@ -52,6 +52,8 @@
 
 .nav {
   padding: $spacing-md 0;
+  height: calc(100vh - #{$header-height});
+  overflow-y: auto;
 }
 
 .separator {
@@ -81,6 +83,9 @@
 
   span {
     margin-left: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &:hover {

@@ -40,6 +40,18 @@
   display: flex;
   gap: $spacing-md;
   flex: 1;
+  flex-wrap: wrap;
+}
+
+.filterActions {
+  display: flex;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.filterControl {
+  min-width: 180px;
+  flex: 1 1 180px;
 }
 
 .summary {
@@ -133,8 +145,29 @@
   max-width: 240px;
 }
 
+.sectionTitle {
+  margin: $spacing-xl 0 $spacing-md;
+  font-size: $font-xl;
+}
+
+.paginationRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: $spacing-md;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 40px;
+  color: $text-secondary;
+}
+
 @media (max-width: 767px) {
   .filterGroup {
+    width: 100%;
+  }
+
+  .filterActions {
     width: 100%;
   }
 

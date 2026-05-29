@@ -17,6 +17,7 @@ body {
   color: $text-primary;
   background-color: $bg-body;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 #root {
@@ -103,6 +104,53 @@ textarea {
   max-width: 100%;
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:where(.ant-input),
+:where(.ant-input-affix-wrapper),
+:where(.ant-input-number),
+:where(.ant-picker),
+:where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
+  min-height: 46px;
+  border-radius: $border-radius;
+}
+
+:where(.ant-input),
+:where(.ant-input-affix-wrapper),
+:where(.ant-picker),
+:where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+:where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
+  display: flex;
+  align-items: center;
+}
+
+:where(.ant-select-single .ant-select-selection-item),
+:where(.ant-select-single .ant-select-selection-placeholder) {
+  line-height: 24px;
+}
+
+:where(.ant-input-number) {
+  display: flex;
+  align-items: center;
+}
+
+:where(.ant-input-number .ant-input-number-input) {
+  height: 44px;
+}
+
+:where(textarea.ant-input) {
+  min-height: 96px;
+}
+
 // Utility classes
 .container {
   max-width: 1200px;
@@ -155,6 +203,10 @@ textarea {
   overflow-x: auto;
 }
 
+:where(.ant-table-wrapper .ant-table) {
+  min-width: 100%;
+}
+
 @media (max-width: 767px) {
   h1 {
     font-size: 1.75rem;
@@ -180,5 +232,26 @@ textarea {
 
   :where(.ant-drawer-content-wrapper) {
     width: min(100vw, 100%) !important;
+  }
+
+  :where(.ant-card .ant-card-head) {
+    padding-inline: 16px;
+    min-height: 56px;
+  }
+
+  :where(.ant-card .ant-card-body) {
+    padding: 16px;
+  }
+
+  :where(.ant-pagination) {
+    justify-content: center;
+  }
+
+  :where(.ant-pagination .ant-pagination-options) {
+    margin-inline-start: 0;
+  }
+
+  :where(.ant-select-dropdown) {
+    max-width: calc(100vw - 16px);
   }
 }

@@ -18,17 +18,26 @@ export const userApi = apiSlice.injectEndpoints({
     }),
 
     getMyCustomers: builder.query({
-      query: () => '/users/my_customers/',
+      query: (params) => ({
+        url: '/users/my_customers/',
+        params,
+      }),
       providesTags: ['Customer'],
     }),
 
     getMySales: builder.query({
-      query: () => '/users/my_sales/',
+      query: (params) => ({
+        url: '/users/my_sales/',
+        params,
+      }),
       providesTags: ['Sale'],
     }),
 
     getMyReturns: builder.query({
-      query: () => '/users/my_returns/',
+      query: (params) => ({
+        url: '/users/my_returns/',
+        params,
+      }),
       providesTags: ['SaleReturn'],
     }),
 

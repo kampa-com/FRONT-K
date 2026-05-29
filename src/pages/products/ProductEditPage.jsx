@@ -1,13 +1,19 @@
-import { useEffect } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, Switch, message, Spin } from 'antd';
-import { Package, ArrowLeft } from 'lucide-react';
+import { Button, Card, Form, Input, Modal, Select, Spin, Switch, message } from 'antd';
+import { ArrowLeft, Package, Plus, Trash2 } from 'lucide-react';
 import {
+  useGetCategoriesQuery,
   useGetProductByIdQuery,
   useUpdateProductMutation,
-  useGetCategoriesQuery,
 } from '@/api/productApi';
-import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import {
+  useAdjustStockMutation,
+  useGetProductStocksQuery,
+  useGetWarehousesQuery,
+} from '@/api/warehouseApi';
+import { getRows } from '@/utils/apiList';
+import { getProductStock, isLowStock } from '@/utils/productStock';
 import styles from './ProductCreatePage.module.scss';
 
 const { TextArea } = Input;
@@ -15,18 +21,62 @@ const { TextArea } = Input;
 const normalizeOptionalNumber = (value) =>
   value === undefined || value === null || value === '' ? '0' : value;
 
+const normalizePackages = (packages = []) =>
+  packages
+    .filter((item) =>
+      ['name', 'code', 'barcode', 'units_count', 'purchase_price', 'selling_price'].some((field) =>
+        Boolean(item?.[field])
+      )
+    )
+    .map((item) => ({
+      name: item.name?.trim() || '',
+      code: item.code?.trim() || '',
+      barcode: item.barcode?.trim() || '',
+      units_count: normalizeOptionalNumber(item.units_count),
+      purchase_price: normalizeOptionalNumber(item.purchase_price),
+      selling_price: normalizeOptionalNumber(item.selling_price),
+      vip_price: normalizeOptionalNumber(item.vip_price || item.selling_price),
+      regional_price: normalizeOptionalNumber(item.regional_price || item.selling_price),
+      is_active: item.is_active !== false,
+    }));
+
 const ProductEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [form] = Form.useForm();
+  const [adjustForm] = Form.useForm();
+  const [isAdjustModalOpen, setIsAdjustModalOpen] = useState(false);
 
   const { data: productData, isLoading: isLoadingProduct } = useGetProductByIdQuery(id);
+  const { data: productStocksData, refetch: refetchStocks } = useGetProductStocksQuery(
+    { productId: id, page_size: 100 },
+    { skip: !id }
+  );
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
-  const { data: categoriesData } = useGetCategoriesQuery();
-  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
+  const [adjustStock, { isLoading: isAdjustingStock }] = useAdjustStockMutation();
+  const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200 });
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
+    page_size: 200,
+  });
 
-  const categories = categoriesData?.results || [];
-  const warehouses = warehousesData?.results || warehousesData || [];
+  const categories = getRows(categoriesData);
+  const warehouses = getRows(warehousesData);
+  const productStocks = getRows(productStocksData);
+  const productWarehouseId = productData?.warehouse?.id || productData?.warehouse;
+  const editableStock = useMemo(() => {
+    if (!productStocks.length) {
+      return null;
+    }
+
+    return (
+      productStocks.find((item) => String(item.warehouse) === String(productWarehouseId)) ||
+      productStocks[0]
+    );
+  }, [productWarehouseId, productStocks]);
+
+  const currentStock =
+    productStocks.reduce((sum, item) => sum + Number(item.quantity || 0), 0) ||
+    getProductStock(productData);
 
   useEffect(() => {
     if (!productData) {
@@ -47,6 +97,17 @@ const ProductEditPage = () => {
       vip_price: productData.vip_price ?? productData.selling_price ?? '0.00',
       min_stock: productData.min_stock ?? '0.00',
       is_active: productData.is_active ?? true,
+      packages: (Array.isArray(productData.packages) ? productData.packages : []).map((item) => ({
+        name: item.name || '',
+        code: item.code || '',
+        barcode: item.barcode || '',
+        units_count: item.units_count ?? '0.00',
+        purchase_price: item.purchase_price ?? '0.00',
+        selling_price: item.selling_price ?? '0.00',
+        regional_price: item.regional_price ?? item.selling_price ?? '0.00',
+        vip_price: item.vip_price ?? item.selling_price ?? '0.00',
+        is_active: item.is_active !== false,
+      })),
     });
   }, [productData, form]);
 
@@ -67,6 +128,7 @@ const ProductEditPage = () => {
         vip_price: normalizeOptionalNumber(values.vip_price || values.selling_price),
         min_stock: normalizeOptionalNumber(values.min_stock),
         is_active: values.is_active,
+        packages: normalizePackages(values.packages),
       }).unwrap();
 
       message.success('Товар успешно обновлен');
@@ -79,6 +141,62 @@ const ProductEditPage = () => {
         });
       } else {
         message.error('Ошибка при обновлении товара');
+      }
+    }
+  };
+
+  const openAdjustModal = () => {
+    if (!productWarehouseId) {
+      message.warning('Сначала выберите склад для товара');
+      return;
+    }
+
+    adjustForm.setFieldsValue({
+      quantity: editableStock?.quantity ?? '0',
+      reserved: editableStock?.reserved ?? '0',
+      note: '',
+    });
+    setIsAdjustModalOpen(true);
+  };
+
+  const closeAdjustModal = () => {
+    setIsAdjustModalOpen(false);
+    adjustForm.resetFields();
+  };
+
+  const handleAdjustSubmit = async (values) => {
+    const quantity = Number(values.quantity || 0);
+    const reserved = Number(values.reserved || 0);
+
+    if (quantity < 0 || reserved < 0) {
+      message.error('Количество и резерв не могут быть отрицательными');
+      return;
+    }
+
+    if (reserved > quantity) {
+      message.error('Резерв не может быть больше количества');
+      return;
+    }
+
+    try {
+      await adjustStock({
+        product_id: Number(id),
+        warehouse: productWarehouseId,
+        quantity: quantity.toFixed(2),
+        reserved: reserved.toFixed(2),
+        note: values.note || '',
+      }).unwrap();
+      message.success('Остаток товара обновлен');
+      closeAdjustModal();
+      refetchStocks();
+    } catch (error) {
+      console.error('Adjust stock error:', error);
+      if (error?.data) {
+        Object.entries(error.data).forEach(([field, messages]) => {
+          message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
+        });
+      } else {
+        message.error('Ошибка при корректировке остатка');
       }
     }
   };
@@ -113,25 +231,42 @@ const ProductEditPage = () => {
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Основная информация</h3>
             <div className={styles.grid}>
+              <div className={styles.stockInfo}>
+                <div className={styles.stockMeta}>
+                  <span className={styles.stockLabel}>Текущий остаток на складе</span>
+                  <span className={`${styles.stockValue} ${isLowStock(currentStock) ? styles.lowStock : ''}`}>
+                    {currentStock ?? '-'}
+                  </span>
+                </div>
+                <Button onClick={openAdjustModal} disabled={!productWarehouseId}>
+                  Изменить остаток
+                </Button>
+              </div>
+
               <Form.Item
                 name="name"
+                label="Название товара"
                 className={styles.fullWidth}
                 rules={[{ required: true, message: 'Пожалуйста, введите название товара' }]}
               >
-                <Input placeholder="Название товара" />
+                <Input />
               </Form.Item>
 
-              <Form.Item name="sku" rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}>
-                <Input placeholder="Артикул" />
+              <Form.Item
+                name="sku"
+                label="Артикул"
+                rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}
+              >
+                <Input />
               </Form.Item>
 
-              <Form.Item name="barcode">
-                <Input placeholder="Штрихкод" />
+              <Form.Item name="barcode" label="Штрихкод">
+                <Input />
               </Form.Item>
 
-              <Form.Item name="category" rules={[{ required: true, message: 'Выберите категорию' }]}>
+              <Form.Item name="category" label="Категория">
                 <Select
-                  placeholder="Категория"
+                  allowClear
                   options={categories.map((category) => ({
                     value: category.id,
                     label: category.name,
@@ -139,9 +274,12 @@ const ProductEditPage = () => {
                 />
               </Form.Item>
 
-              <Form.Item name="warehouse" rules={[{ required: true, message: 'Выберите склад' }]}>
+              <Form.Item
+                name="warehouse"
+                label="Склад"
+                rules={[{ required: true, message: 'Выберите склад' }]}
+              >
                 <Select
-                  placeholder="Склад"
                   loading={isLoadingWarehouses}
                   options={warehouses.map((warehouse) => ({
                     value: warehouse.id,
@@ -150,9 +288,12 @@ const ProductEditPage = () => {
                 />
               </Form.Item>
 
-              <Form.Item name="unit" rules={[{ required: true, message: 'Выберите единицу измерения' }]}>
+              <Form.Item
+                name="unit"
+                label="Единица измерения"
+                rules={[{ required: true, message: 'Выберите единицу измерения' }]}
+              >
                 <Select
-                  placeholder="Единица измерения"
                   options={[
                     { value: 'pcs', label: 'шт' },
                     { value: 'kg', label: 'кг' },
@@ -175,49 +316,138 @@ const ProductEditPage = () => {
             <div className={styles.grid}>
               <Form.Item
                 name="purchase_price"
+                label="Цена закупки"
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
               >
-                <Input type="number" placeholder="Цена закупки" step="0.01" />
+                <Input type="number" step="0.01" />
               </Form.Item>
 
               <Form.Item
                 name="selling_price"
+                label="Стандартная цена"
                 rules={[
                   { required: true, message: 'Пожалуйста, введите цену продажи' },
                   { pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' },
                 ]}
               >
-                <Input type="number" placeholder="Стандартная цена" step="0.01" />
+                <Input type="number" step="0.01" />
               </Form.Item>
 
               <Form.Item
                 name="regional_price"
+                label="Региональная цена"
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
               >
-                <Input type="number" placeholder="Региональная цена" step="0.01" />
+                <Input type="number" step="0.01" />
               </Form.Item>
 
               <Form.Item
                 name="vip_price"
+                label="VIP цена"
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
               >
-                <Input type="number" placeholder="VIP цена" step="0.01" />
+                <Input type="number" step="0.01" />
               </Form.Item>
 
               <Form.Item
                 name="min_stock"
+                label="Минимальный остаток"
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректный остаток' }]}
               >
-                <Input type="number" placeholder="Минимальный остаток" step="0.01" />
+                <Input type="number" step="0.01" />
               </Form.Item>
             </div>
           </div>
 
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Описание</h3>
-            <Form.Item name="description">
-              <TextArea placeholder="Описание товара" rows={4} />
+            <Form.Item name="description" label="Описание товара">
+              <TextArea rows={4} />
             </Form.Item>
+          </div>
+
+          <div className={styles.section}>
+            <Form.List name="packages">
+              {(fields, { add, remove }) => (
+                <>
+                  <div className={styles.sectionHeader}>
+                    <div>
+                      <h3 className={styles.sectionTitle}>Упаковки</h3>
+                      <p className={styles.sectionHint}>
+                        Если сохранить список упаковок, backend пересоздаст их в текущем виде.
+                      </p>
+                    </div>
+                    <Button type="dashed" onClick={() => add({ is_active: true })}>
+                      <Plus size={16} />
+                      Добавить упаковку
+                    </Button>
+                  </div>
+
+                  <div className={styles.packageList}>
+                    {fields.map((field) => (
+                      <div key={field.key} className={styles.packageCard}>
+                        <div className={styles.packageCardHeader}>
+                          <h4>Упаковка #{field.name + 1}</h4>
+                          <Button type="text" danger onClick={() => remove(field.name)}>
+                            <Trash2 size={16} />
+                          </Button>
+                        </div>
+
+                        <div className={styles.packageGrid}>
+                          <Form.Item
+                            name={[field.name, 'name']}
+                            label="Название"
+                            rules={[{ required: true, message: 'Введите название упаковки' }]}
+                          >
+                            <Input />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'code']}
+                            label="Код"
+                            rules={[{ required: true, message: 'Введите код упаковки' }]}
+                          >
+                            <Input />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'barcode']} label="Штрихкод">
+                            <Input />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'units_count']}
+                            label="Единиц внутри"
+                            rules={[
+                              { required: true, message: 'Укажите количество' },
+                              { pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректное число' },
+                            ]}
+                          >
+                            <Input type="number" min="0.01" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'purchase_price']} label="Цена закупки">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'selling_price']} label="Стандартная цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'regional_price']} label="Региональная цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'vip_price']} label="VIP цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'is_active']}
+                            label="Активна"
+                            valuePropName="checked"
+                            className={styles.packageSwitch}
+                          >
+                            <Switch />
+                          </Form.Item>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Form.List>
           </div>
 
           <div className={styles.actions}>
@@ -230,6 +460,49 @@ const ProductEditPage = () => {
           </div>
         </Form>
       </Card>
+
+      <Modal
+        title="Ручная корректировка остатка"
+        open={isAdjustModalOpen}
+        onCancel={closeAdjustModal}
+        footer={null}
+        destroyOnClose
+      >
+        <Form form={adjustForm} layout="vertical" onFinish={handleAdjustSubmit}>
+          <Form.Item
+            name="quantity"
+            label="Количество"
+            rules={[{ required: true, message: 'Введите количество' }]}
+          >
+            <Input type="number" min="0" step="0.01" disabled={isAdjustingStock} />
+          </Form.Item>
+
+          <Form.Item
+            name="reserved"
+            label="Резерв"
+            rules={[{ required: true, message: 'Введите резерв' }]}
+          >
+            <Input type="number" min="0" step="0.01" disabled={isAdjustingStock} />
+          </Form.Item>
+
+          <Form.Item name="note" label="Комментарий">
+            <TextArea
+              rows={3}
+              placeholder="Например: Инвентаризация"
+              disabled={isAdjustingStock}
+            />
+          </Form.Item>
+
+          <div className={styles.actions}>
+            <Button onClick={closeAdjustModal} disabled={isAdjustingStock}>
+              Отмена
+            </Button>
+            <Button type="primary" htmlType="submit" loading={isAdjustingStock}>
+              Сохранить
+            </Button>
+          </div>
+        </Form>
+      </Modal>
     </div>
   );
 };

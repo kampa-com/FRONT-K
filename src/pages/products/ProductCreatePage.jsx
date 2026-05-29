@@ -1,28 +1,49 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, message } from 'antd';
-import { Package, ArrowLeft } from 'lucide-react';
+import { Button, Card, Form, Input, Select, Switch, message } from 'antd';
+import { ArrowLeft, Package, Plus, Trash2 } from 'lucide-react';
 import { useCreateProductMutation, useGetCategoriesQuery } from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { getRows } from '@/utils/apiList';
 import styles from './ProductCreatePage.module.scss';
 
 const { TextArea } = Input;
 
-const normalizeOptionalNumber = (value) => (value === undefined || value === null || value === '' ? '0' : value);
+const normalizeOptionalNumber = (value) =>
+  value === undefined || value === null || value === '' ? '0' : value;
+
+const normalizePackages = (packages = []) =>
+  packages
+    .filter((item) =>
+      ['name', 'code', 'barcode', 'units_count', 'purchase_price', 'selling_price'].some((field) =>
+        Boolean(item?.[field])
+      )
+    )
+    .map((item) => ({
+      name: item.name?.trim() || '',
+      code: item.code?.trim() || '',
+      barcode: item.barcode?.trim() || '',
+      units_count: normalizeOptionalNumber(item.units_count),
+      purchase_price: normalizeOptionalNumber(item.purchase_price),
+      selling_price: normalizeOptionalNumber(item.selling_price),
+      vip_price: normalizeOptionalNumber(item.vip_price || item.selling_price),
+      regional_price: normalizeOptionalNumber(item.regional_price || item.selling_price),
+      is_active: item.is_active !== false,
+    }));
 
 const ProductCreatePage = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [createProduct, { isLoading }] = useCreateProductMutation();
-  const { data: categoriesData } = useGetCategoriesQuery();
-  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
+  const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200 });
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
+    page_size: 200,
+  });
 
-  const categories = categoriesData?.results || [];
-  const warehouses = warehousesData?.results || warehousesData || [];
+  const categories = getRows(categoriesData);
+  const warehouses = getRows(warehousesData);
 
   const handleSubmit = async (values) => {
-    console.log('create');
     try {
-      
       const productData = {
         name: values.name,
         sku: values.sku,
@@ -36,13 +57,14 @@ const ProductCreatePage = () => {
         min_stock: normalizeOptionalNumber(values.min_stock),
         description: values.description || '',
         barcode: values.barcode || '',
+        packages: normalizePackages(values.packages),
       };
 
       await createProduct(productData).unwrap();
       message.success('Товар успешно создан');
       navigate('/products');
     } catch (error) {
-      console.error('Create error:', error);
+      console.error('Create product error:', error);
       if (error.data) {
         Object.entries(error.data).forEach(([field, messages]) => {
           message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
@@ -81,17 +103,20 @@ const ProductCreatePage = () => {
               >
                 <Input placeholder="Название товара" />
               </Form.Item>
-              <Form.Item name="sku" rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}>
+              <Form.Item
+                name="sku"
+                rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}
+              >
                 <Input placeholder="Артикул" />
               </Form.Item>
               <Form.Item name="barcode">
                 <Input placeholder="Штрих-код" />
               </Form.Item>
-              <Form.Item name="category" rules={[{ required: false, message: 'Пожалуйста, выберите категорию' }]}>
+              <Form.Item name="category">
                 <Select placeholder="Категория">
-                  {categories.map((cat) => (
-                    <Select.Option key={cat.id} value={cat.id}>
-                      {cat.name}
+                  {categories.map((category) => (
+                    <Select.Option key={category.id} value={category.id}>
+                      {category.name}
                     </Select.Option>
                   ))}
                 </Select>
@@ -109,14 +134,18 @@ const ProductCreatePage = () => {
                   }))}
                 />
               </Form.Item>
-              <Form.Item name="unit" initialValue="pcs" rules={[{ required: true, message: 'Выберите единицу измерения' }]}>
+              <Form.Item
+                name="unit"
+                initialValue="pcs"
+                rules={[{ required: true, message: 'Выберите единицу измерения' }]}
+              >
                 <Select placeholder="Единица измерения">
                   <Select.Option value="pcs">шт</Select.Option>
                   <Select.Option value="kg">кг</Select.Option>
                   <Select.Option value="l">л</Select.Option>
                   <Select.Option value="m">м</Select.Option>
-                  <Select.Option value="m2">м²</Select.Option>
-                  <Select.Option value="m3">м³</Select.Option>
+                  <Select.Option value="m2">м2</Select.Option>
+                  <Select.Option value="m3">м3</Select.Option>
                 </Select>
               </Form.Item>
             </div>
@@ -125,7 +154,16 @@ const ProductCreatePage = () => {
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Цены и остатки</h3>
             <div className={styles.grid}>
-              <Form.Item name="purchase_price" initialValue="0" rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}>
+              <div className={styles.stockInfo}>
+                <span className={styles.stockLabel}>Остаток на складе</span>
+                <span className={styles.stockValue}>Появится после первой приемки</span>
+              </div>
+
+              <Form.Item
+                name="purchase_price"
+                initialValue="0"
+                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
+              >
                 <Input type="number" placeholder="Цена закупки" step="0.01" />
               </Form.Item>
               <Form.Item
@@ -162,11 +200,100 @@ const ProductCreatePage = () => {
             </Form.Item>
           </div>
 
+          <div className={styles.section}>
+            <Form.List name="packages">
+              {(fields, { add, remove }) => (
+                <>
+                  <div className={styles.sectionHeader}>
+                    <div>
+                      <h3 className={styles.sectionTitle}>Упаковки</h3>
+                      <p className={styles.sectionHint}>
+                        Продажа может идти в упаковках, но склад всегда считает остаток в базовой единице.
+                      </p>
+                    </div>
+                    <Button type="dashed" onClick={() => add({ is_active: true })}>
+                      <Plus size={16} />
+                      Добавить упаковку
+                    </Button>
+                  </div>
+
+                  <div className={styles.packageList}>
+                    {fields.map((field) => (
+                      <div key={field.key} className={styles.packageCard}>
+                        <div className={styles.packageCardHeader}>
+                          <h4>Упаковка #{field.name + 1}</h4>
+                          <Button type="text" danger onClick={() => remove(field.name)}>
+                            <Trash2 size={16} />
+                          </Button>
+                        </div>
+
+                        <div className={styles.packageGrid}>
+                          <Form.Item
+                            name={[field.name, 'name']}
+                            label="Название"
+                            rules={[{ required: true, message: 'Введите название упаковки' }]}
+                          >
+                            <Input />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'code']}
+                            label="Код"
+                            rules={[{ required: true, message: 'Введите код упаковки' }]}
+                          >
+                            <Input />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'barcode']} label="Штрихкод">
+                            <Input />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'units_count']}
+                            label="Единиц внутри"
+                            rules={[
+                              { required: true, message: 'Укажите количество' },
+                              { pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректное число' },
+                            ]}
+                          >
+                            <Input type="number" min="0.01" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'purchase_price']} label="Цена закупки">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'selling_price']} label="Стандартная цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'regional_price']} label="Региональная цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item name={[field.name, 'vip_price']} label="VIP цена">
+                            <Input type="number" min="0" step="0.01" />
+                          </Form.Item>
+                          <Form.Item
+                            name={[field.name, 'is_active']}
+                            label="Активна"
+                            valuePropName="checked"
+                            className={styles.packageSwitch}
+                          >
+                            <Switch />
+                          </Form.Item>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Form.List>
+          </div>
+
           <div className={styles.actions}>
-            <Button type="primary" htmlType="submit"  loading={isLoading}>
+            <Button type="primary" htmlType="submit" loading={isLoading}>
               Создать товар
             </Button>
-            <Button type="button" variant="outline" onClick={() => navigate('/products')} disabled={isLoading}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/products')}
+              disabled={isLoading}
+            >
               Отмена
             </Button>
           </div>

@@ -5,6 +5,7 @@ import { Card, Button } from '@/components/ui';
 import { useGetDashboardQuery } from '@/api/reportApi';
 import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/saleApi';
 import { selectCurrentUser } from '@store/slices/authSlice';
+import { getRows } from '@/utils/apiList';
 import {
   ArrowRight,
   Boxes,
@@ -102,7 +103,7 @@ const HomePage = () => {
     error: saleQueueError,
   } = useGetSalesWarehouseQueueQuery(undefined, { skip: roleView !== 'warehouse' });
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
-  const saleQueue = Array.isArray(saleQueueData) ? saleQueueData : saleQueueData?.results || [];
+  const saleQueue = getRows(saleQueueData);
 
   const handleUnloadSale = async (sale) => {
     try {
@@ -166,8 +167,8 @@ const HomePage = () => {
         <div className={styles.widgets}>
           <SectionCard title="Очереди">
             <div className={styles.queueGrid}>
-              <QueueCard title="Продажи на выгрузку" count={queues.sales_warehouse_queue} onClick={() => navigate('/sales')} />
-              <QueueCard title="Оплаты на проверке" count={queues.sales_payment_review} onClick={() => navigate('/sales')} />
+              <QueueCard title="Продажи на выгрузку" count={queues.sales_warehouse_queue} onClick={() => navigate('/sales/warehouse-queue')} />
+              <QueueCard title="Оплаты на проверке" count={queues.sales_payment_review} onClick={() => navigate('/sales/payment-review')} />
               <QueueCard title="Назначить водителя" count={queues.purchase_assign_driver} onClick={() => navigate('/purchases')} />
               <QueueCard title="Закупки на приемку" count={queues.purchase_ready_for_receiving} onClick={() => navigate('/purchases/receiving')} />
             </div>
@@ -236,7 +237,7 @@ const HomePage = () => {
           <SectionCard
             title="Продажи на выгрузку"
             extra={
-              <Button variant="secondary" onClick={() => navigate('/sales')}>
+              <Button variant="secondary" onClick={() => navigate('/sales/warehouse-queue')}>
                 Открыть продажи
               </Button>
             }

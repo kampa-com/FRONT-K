@@ -1,30 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, CardContent } from '@/components/ui';
-import { ClipboardCheck, PackageCheck } from 'lucide-react';
 import { Spin, message } from 'antd';
+import { ClipboardCheck, PackageCheck } from 'lucide-react';
+import { Button, Card, CardContent, Input } from '@/components/ui';
 import {
   useGetPurchasesReadyForReceivingQuery,
   useReceivePurchaseMutation,
 } from '@/api/purchaseApi';
+import { getRows } from '@/utils/apiList';
 import {
+  getPurchaseDeliveryDriverName,
   getPurchaseStatusClass,
   getPurchaseStatusLabel,
   getPurchaseSupplierName,
   getPurchaseWarehouseName,
-  toList,
 } from './purchaseWorkflow';
 import styles from './PurchaseListPage.module.scss';
 
-const getPurchaseItems = (purchase) => (Array.isArray(purchase.items) ? purchase.items : []);
-
-const getItemLabel = (item, index) =>
-  item.product_name || item.product?.name || item.name || `Товар #${item.product || index + 1}`;
-
 const WarehouseReceivingPage = () => {
   const [notes, setNotes] = useState({});
-  const { data, isLoading, error } = useGetPurchasesReadyForReceivingQuery();
+  const { data, isLoading, error } = useGetPurchasesReadyForReceivingQuery({
+    page_size: 50,
+  });
   const [receivePurchase, { isLoading: isReceiving }] = useReceivePurchaseMutation();
-  const purchases = toList(data);
+  const purchases = getRows(data);
 
   const setNote = (id, value) => {
     setNotes((prev) => ({ ...prev, [id]: value }));
@@ -32,12 +30,15 @@ const WarehouseReceivingPage = () => {
 
   const handleReceive = async (purchase) => {
     try {
-      await receivePurchase({ id: purchase.id, note: notes[purchase.id] || 'Принято на склад' }).unwrap();
+      await receivePurchase({
+        id: purchase.id,
+        note: notes[purchase.id] || 'Принято на склад',
+      }).unwrap();
       message.success('Товар принят на склад');
       setNote(purchase.id, '');
-    } catch (err) {
-      console.error('Receive purchase error:', err);
-      message.error('Не удалось принять закупку');
+    } catch (receiveError) {
+      console.error('Receive purchase error:', receiveError);
+      message.error(receiveError?.data?.detail || 'Не удалось принять закупку');
     }
   };
 
@@ -77,32 +78,25 @@ const WarehouseReceivingPage = () => {
                   <div className={styles.header}>
                     <strong className={styles.number}>{purchase.number}</strong>
                     <span className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}>
-                      {getPurchaseStatusLabel(purchase.status)}
+                      {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
                     </span>
                   </div>
                   <div className={styles.workflowMeta}>
                     <span>Поставщик: {getPurchaseSupplierName(purchase)}</span>
                     <span>Склад: {getPurchaseWarehouseName(purchase)}</span>
-                    <span>Дата: {new Date(purchase.date).toLocaleDateString('ru-RU')}</span>
+                    <span>Водитель: {getPurchaseDeliveryDriverName(purchase)}</span>
                     <span>Сумма: {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS</span>
+                    <span>
+                      Прибыл: {purchase.arrived_at ? new Date(purchase.arrived_at).toLocaleString('ru-RU') : '-'}
+                    </span>
                   </div>
-                  <div className={styles.workflowMeta}>
-                    {getPurchaseItems(purchase).length > 0 ? (
-                      getPurchaseItems(purchase).map((item, index) => (
-                        <span key={item.id || `${purchase.id}-${index}`}>
-                          {getItemLabel(item, index)}: {item.quantity}
-                          {item.unit_display ? ` ${item.unit_display}` : ''}
-                        </span>
-                      ))
-                    ) : (
-                      <span>Позиции не указаны</span>
-                    )}
-                  </div>
-                  <textarea
+                  <Input.TextArea
                     className={styles.workflowNote}
+                    label="Комментарий по приемке"
                     placeholder="Комментарий по приемке"
                     value={notes[purchase.id] || ''}
                     onChange={(event) => setNote(purchase.id, event.target.value)}
+                    rows={3}
                   />
                   <div className={styles.actions}>
                     <Button
@@ -111,7 +105,7 @@ const WarehouseReceivingPage = () => {
                       disabled={purchase.status !== 'arrived'}
                     >
                       <ClipboardCheck size={16} />
-                      {purchase.status === 'received' ? 'Принято' : 'Принять на склад'}
+                      Принять на склад
                     </Button>
                   </div>
                 </div>

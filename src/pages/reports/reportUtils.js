@@ -10,6 +10,62 @@ export const toList = (data) => {
   return data?.results || data?.items || data?.data || [];
 };
 
+export const getPaginatedBlock = (data, key) => {
+  const block = data?.[key];
+
+  if (!block) {
+    return {
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    };
+  }
+
+  if (Array.isArray(block)) {
+    return {
+      count: block.length,
+      next: null,
+      previous: null,
+      results: block,
+    };
+  }
+
+  return {
+    count: block.count || 0,
+    next: block.next || null,
+    previous: block.previous || null,
+    results: Array.isArray(block.results) ? block.results : [],
+  };
+};
+
+export const getBlockResults = (data, key, fallbackKeys = []) => {
+  const block = getPaginatedBlock(data, key);
+
+  if (block.results.length > 0 || data?.[key]) {
+    return block.results;
+  }
+
+  for (const fallbackKey of fallbackKeys) {
+    const value = data?.[fallbackKey];
+    if (Array.isArray(value)) {
+      return value;
+    }
+  }
+
+  return [];
+};
+
+export const getBlockCount = (data, key, fallbackValue = 0) => {
+  const block = getPaginatedBlock(data, key);
+
+  if (block.count > 0 || data?.[key]) {
+    return block.count;
+  }
+
+  return fallbackValue;
+};
+
 export const toNumber = (value) => Number(value || 0);
 
 export const formatMoney = (value) => `${toNumber(value).toLocaleString('ru-RU')} KGS`;
@@ -18,6 +74,13 @@ export const getPeriodParams = (filters) =>
   filters.period
     ? { period: filters.period }
     : { start_date: filters.start_date, end_date: filters.end_date };
+
+export const cleanParams = (params) =>
+  Object.fromEntries(
+    Object.entries(params || {}).filter(
+      ([, value]) => value !== undefined && value !== null && value !== ''
+    )
+  );
 
 export const getSummaryValue = (data, keys, fallback = 0) => {
   for (const key of keys) {
@@ -48,4 +111,16 @@ export const getItemValue = (item, keys, fallback = '-') => {
   }
 
   return fallback;
+};
+
+export const downloadBlob = (blob, filename) => {
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
 };

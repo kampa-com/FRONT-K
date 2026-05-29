@@ -65,7 +65,6 @@ const SalePosPage = () => {
     price_type: 'standard',
     delivery_responsible_type: 'agent',
     assigned_agent: undefined,
-    assigned_driver: undefined,
   });
   const [barcodeInput, setBarcodeInput] = useState('');
   const [quantityInput, setQuantityInput] = useState('');
@@ -86,7 +85,6 @@ const SalePosPage = () => {
   const warehouses = toList(warehousesData);
   const users = toList(usersData);
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
-  const drivers = users.filter((user) => user.role === 'driver' && user.is_active !== false);
   const isSubmitting = isCreatingSale || isConfirmingSale;
   const canRequestCamera =
     typeof window !== 'undefined' &&
@@ -119,10 +117,8 @@ const SalePosPage = () => {
     setCameraOpen(false);
   };
 
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
+  useEffect(() => () => {
+    stopCamera();
   }, []);
 
   useEffect(() => {
@@ -134,7 +130,7 @@ const SalePosPage = () => {
       detectorRef.current = new window.BarcodeDetector({
         formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'],
       });
-    } catch (error) {
+    } catch {
       detectorRef.current = new window.BarcodeDetector();
     }
   }, [barcodeDetectorSupported]);
@@ -247,9 +243,7 @@ const SalePosPage = () => {
       lastScannedRef.current = '';
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-        },
+        video: { facingMode: { ideal: 'environment' } },
         audio: false,
       });
 
@@ -301,9 +295,7 @@ const SalePosPage = () => {
       if (existingIndex >= 0) {
         const nextItems = [...prev];
         const existingItem = nextItems[existingIndex];
-        const mergedQuantity = String(
-          Number(existingItem.quantity || 0) + Number(quantityInput || 0)
-        );
+        const mergedQuantity = String(Number(existingItem.quantity || 0) + Number(quantityInput || 0));
 
         nextItems[existingIndex] = {
           ...existingItem,
@@ -360,9 +352,6 @@ const SalePosPage = () => {
     ...(formData.delivery_responsible_type === 'agent' && formData.assigned_agent
       ? { assigned_agent: formData.assigned_agent }
       : {}),
-    ...(formData.delivery_responsible_type === 'driver' && formData.assigned_driver
-      ? { assigned_driver: formData.assigned_driver }
-      : {}),
     payment_type: formData.payment_type,
     items: cartItems.map((item) => ({
       product_barcode: item.barcode,
@@ -378,11 +367,6 @@ const SalePosPage = () => {
 
     if (formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
       message.error('Выберите агента или клиента с назначенным агентом');
-      return;
-    }
-
-    if (formData.delivery_responsible_type === 'driver' && !formData.assigned_driver) {
-      message.error('Выберите водителя');
       return;
     }
 
@@ -422,12 +406,16 @@ const SalePosPage = () => {
   const handleCustomerChange = (customerId) => {
     const customer = customers.find((current) => current.id === customerId);
     const nextPriceType = customer?.price_type || 'standard';
+
     setFormData((prev) => ({
       ...prev,
       customer: customerId,
       price_type: nextPriceType,
-      assigned_agent: prev.delivery_responsible_type === 'agent' ? customer?.agent || prev.assigned_agent : prev.assigned_agent,
+      assigned_agent:
+      prev.delivery_responsible_type === 'agent' ? customer?.agent || prev.assigned_agent : prev.assigned_agent,
+    
     }));
+
     setCartItems((prev) =>
       prev.map((item) => {
         const nextPrice = formatMoney(getProductPrice(item.product, nextPriceType));
@@ -460,7 +448,6 @@ const SalePosPage = () => {
       ...prev,
       delivery_responsible_type: responsibleType,
       assigned_agent: responsibleType === 'agent' ? prev.assigned_agent || customer?.agent : undefined,
-      assigned_driver: responsibleType === 'driver' ? prev.assigned_driver : undefined,
     }));
   };
 
@@ -533,7 +520,6 @@ const SalePosPage = () => {
                   disabled={isSubmitting}
                   options={[
                     { value: 'agent', label: 'Агент' },
-                    { value: 'driver', label: 'Водитель' },
                     { value: 'pickup', label: 'Самовывоз' },
                   ]}
                 />
@@ -551,22 +537,6 @@ const SalePosPage = () => {
                         agent.full_name ||
                         `${agent.first_name || ''} ${agent.last_name || ''}`.trim() ||
                         agent.email,
-                    }))}
-                  />
-                )}
-                {formData.delivery_responsible_type === 'driver' && (
-                  <Select
-                    placeholder="Водитель"
-                    value={formData.assigned_driver}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, assigned_driver: value }))}
-                    loading={isLoadingUsers}
-                    disabled={isSubmitting}
-                    options={drivers.map((driver) => ({
-                      value: driver.id,
-                      label:
-                        driver.full_name ||
-                        `${driver.first_name || ''} ${driver.last_name || ''}`.trim() ||
-                        driver.email,
                     }))}
                   />
                 )}
@@ -675,9 +645,7 @@ const SalePosPage = () => {
                         inputMode="decimal"
                         value={quantityInput}
                         onChange={(event) => setQuantityInput(event.target.value)}
-                        placeholder={
-                          foundProduct.unit === 'pcs' ? 'Количество' : 'Введите вес или объем'
-                        }
+                        placeholder={foundProduct.unit === 'pcs' ? 'Количество' : 'Введите вес или объем'}
                         disabled={isSubmitting}
                       />
                       <Button htmlType="button" onClick={handleAddToCart} disabled={isSubmitting}>
@@ -709,7 +677,7 @@ const SalePosPage = () => {
                       <th>Кол-во</th>
                       <th>Цена</th>
                       <th>Сумма</th>
-                      <th></th>
+                      <th />
                     </tr>
                   </thead>
                   <tbody>

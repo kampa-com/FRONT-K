@@ -1,30 +1,69 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '@/components/ui';
-import { Package, ArrowLeft } from 'lucide-react';
-import { Select, Spin, message } from 'antd';
-import { useGetStockReportQuery } from '@/api/reportApi';
+import { Pagination, Select, Spin, message } from 'antd';
+import { ArrowLeft, FileSpreadsheet, Package } from 'lucide-react';
+import { Button, Card, Input } from '@/components/ui';
+import { useGetProductsQuery } from '@/api/productApi';
+import { useExportReportMutation, useGetStockReportQuery } from '@/api/reportApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
-import { formatMoney, getItemValue, getSummaryValue, toList, toNumber } from './reportUtils';
+import {
+  cleanParams,
+  downloadBlob,
+  formatMoney,
+  getBlockCount,
+  getBlockResults,
+  getItemValue,
+  getSummaryValue,
+  toList,
+  toNumber,
+  today,
+} from './reportUtils';
 import styles from './StockReportPage.module.scss';
+
+const lowStockOptions = [
+  { value: true, label: 'Только низкий остаток' },
+  { value: false, label: 'Все позиции' },
+];
 
 const StockReportPage = () => {
   const navigate = useNavigate();
-  const [warehouse, setWarehouse] = useState(undefined);
-  const { data, isLoading, error } = useGetStockReportQuery(warehouse ? { warehouse } : undefined);
-  const { data: warehousesData } = useGetWarehousesQuery();
-  const rows = data?.items || toList(data);
-  const lowStock = data?.low_stock || [];
+  const [filters, setFilters] = useState({
+    warehouse: undefined,
+    product: undefined,
+    search: '',
+    low_stock_only: undefined,
+  });
+  const [draftFilters, setDraftFilters] = useState(filters);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  const params = useMemo(
+    () =>
+      cleanParams({
+        warehouse: filters.warehouse,
+        product: filters.product,
+        search: filters.search,
+        low_stock_only: filters.low_stock_only,
+        page,
+        page_size: pageSize,
+      }),
+    [filters, page, pageSize]
+  );
+
+  const { data, isLoading, error } = useGetStockReportQuery(params);
+  const { data: warehousesData } = useGetWarehousesQuery({ page_size: 200 });
+  const { data: productsData } = useGetProductsQuery({ page_size: 200 });
+  const [exportReport, { isLoading: isExporting }] = useExportReportMutation();
+
+  const rows = getBlockResults(data, 'items', ['items']);
+  const itemsCount = getBlockCount(data, 'items', rows.length);
+  const lowStock = getBlockResults(data, 'low_stock', ['low_stock']);
+  const lowStockCount = getSummaryValue(data, ['low_stock_count'], getBlockCount(data, 'low_stock', lowStock.length));
   const warehouses = toList(warehousesData);
   const totalValue = getSummaryValue(
     data,
     ['total_value_cost'],
     rows.reduce((sum, item) => sum + toNumber(getItemValue(item, ['value_cost'], 0)), 0)
-  );
-  const lowStockCount = getSummaryValue(
-    data,
-    ['low_stock_count'],
-    lowStock.length
   );
 
   useEffect(() => {
@@ -32,6 +71,29 @@ const StockReportPage = () => {
       message.error('Ошибка при загрузке отчета по остаткам');
     }
   }, [error]);
+
+  const applyFilters = () => {
+    setPage(1);
+    setFilters(draftFilters);
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportReport({
+        reportType: 'stock',
+        ...cleanParams({
+          warehouse: filters.warehouse,
+          product: filters.product,
+          search: filters.search,
+          low_stock_only: filters.low_stock_only,
+        }),
+      }).unwrap();
+      downloadBlob(blob, `stock-report-${today()}.xlsx`);
+    } catch (exportError) {
+      console.error('Export stock report error:', exportError);
+      message.error('Не удалось выгрузить Excel');
+    }
+  };
 
   return (
     <div className={styles.container}>
@@ -53,11 +115,48 @@ const StockReportPage = () => {
             <Select
               allowClear
               placeholder="Все склады"
-              value={warehouse}
-              onChange={setWarehouse}
-              className={styles.warehouseFilter}
+              value={draftFilters.warehouse}
+              className={`${styles.filterControl} ${styles.warehouseFilter}`}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, warehouse: value }))}
               options={warehouses.map((item) => ({ value: item.id, label: item.name }))}
             />
+            <Select
+              allowClear
+              placeholder="Товар"
+              value={draftFilters.product}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, product: value }))}
+              options={(productsData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+            />
+            <Select
+              allowClear
+              placeholder="Низкий остаток"
+              value={draftFilters.low_stock_only}
+              className={styles.filterControl}
+              onChange={(value) =>
+                setDraftFilters((prev) => ({ ...prev, low_stock_only: value }))
+              }
+              options={lowStockOptions}
+            />
+            <Input
+              placeholder="Поиск по товару или SKU"
+              value={draftFilters.search}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, search: event.target.value }))
+              }
+            />
+          </div>
+          <div className={styles.filterActions}>
+            <Button variant="outline" onClick={applyFilters}>
+              Применить
+            </Button>
+            <Button variant="outline" onClick={handleExport} loading={isExporting}>
+              <FileSpreadsheet size={16} />
+              Excel
+            </Button>
           </div>
         </div>
 
@@ -68,11 +167,15 @@ const StockReportPage = () => {
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Позиций</span>
-            <span className={styles.summaryValue}>{getSummaryValue(data, ['positions_count'], rows.length)}</span>
+            <span className={styles.summaryValue}>
+              {getSummaryValue(data, ['positions_count'], itemsCount)}
+            </span>
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Количество</span>
-            <span className={styles.summaryValue}>{getSummaryValue(data, ['total_quantity'], 0)}</span>
+            <span className={styles.summaryValue}>
+              {getSummaryValue(data, ['total_quantity'], 0)}
+            </span>
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Низкий остаток</span>
@@ -84,45 +187,96 @@ const StockReportPage = () => {
           <div style={{ textAlign: 'center', padding: '50px' }}>
             <Spin size="large" />
           </div>
+        ) : rows.length === 0 ? (
+          <div className={styles.emptyState}>Нет данных по выбранным фильтрам</div>
         ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Товар</th>
-                  <th>Артикул</th>
-                  <th>Склад</th>
-                  <th>Количество</th>
-                  <th>Резерв</th>
-                  <th>Доступно</th>
-                  <th>Мин. остаток</th>
-                  <th>Стоимость</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((item) => {
-                  const quantity = toNumber(getItemValue(item, ['quantity'], 0));
-                  const minStock = toNumber(getItemValue(item, ['min_stock', 'minStock'], 0));
-                  return (
-                    <tr key={getItemValue(item, ['id', 'product', 'product_id'])}>
+          <>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Артикул</th>
+                    <th>Склад</th>
+                    <th>Количество</th>
+                    <th>Резерв</th>
+                    <th>Доступно</th>
+                    <th>Мин. остаток</th>
+                    <th>Стоимость</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((item) => {
+                    const quantity = toNumber(getItemValue(item, ['quantity'], 0));
+                    const minStock = toNumber(getItemValue(item, ['min_stock', 'minStock'], 0));
+
+                    return (
+                      <tr key={getItemValue(item, ['id', 'product', 'product_id'])}>
+                        <td>{getItemValue(item, ['product_name', 'product'])}</td>
+                        <td className={styles.sku}>{getItemValue(item, ['sku', 'product_sku'])}</td>
+                        <td>{getItemValue(item, ['warehouse_name', 'warehouse'])}</td>
+                        <td>
+                          <span
+                            className={`${styles.quantity} ${quantity <= minStock ? styles.lowStock : ''}`}
+                          >
+                            {quantity}
+                          </span>
+                        </td>
+                        <td>{getItemValue(item, ['reserved'], 0)}</td>
+                        <td>{getItemValue(item, ['available'], 0)}</td>
+                        <td>{minStock}</td>
+                        <td className={styles.totalValue}>
+                          {formatMoney(getItemValue(item, ['value_cost'], 0))}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.paginationRow}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={itemsCount}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {lowStock.length > 0 && (
+          <>
+            <h2 className={styles.sectionTitle}>Проблемные остатки</h2>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Артикул</th>
+                    <th>Склад</th>
+                    <th>Количество</th>
+                    <th>Мин. остаток</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lowStock.map((item) => (
+                    <tr key={`low-${getItemValue(item, ['id', 'product_id', 'product'])}`}>
                       <td>{getItemValue(item, ['product_name', 'product'])}</td>
                       <td className={styles.sku}>{getItemValue(item, ['sku', 'product_sku'])}</td>
                       <td>{getItemValue(item, ['warehouse_name', 'warehouse'])}</td>
-                      <td>
-                        <span className={`${styles.quantity} ${quantity <= minStock ? styles.lowStock : ''}`}>
-                          {quantity}
-                        </span>
-                      </td>
-                      <td>{getItemValue(item, ['reserved'], 0)}</td>
-                      <td>{getItemValue(item, ['available'], 0)}</td>
-                      <td>{minStock}</td>
-                      <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['value_cost'], 0))}</td>
+                      <td className={styles.totalValue}>{getItemValue(item, ['quantity'], 0)}</td>
+                      <td>{getItemValue(item, ['min_stock', 'minStock'], 0)}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
     </div>

@@ -1,65 +1,56 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, CardContent } from '@/components/ui';
+import { useSelector } from 'react-redux';
+import { Pagination, Select, Spin, message } from 'antd';
 import {
-  ArrowRight,
   CalendarDays,
   ClipboardList,
   MapPin,
   Navigation,
-  Route,
   Truck,
   UserRound,
   Warehouse,
 } from 'lucide-react';
-import { Spin, message } from 'antd';
+import { Button, Card, CardContent, Input } from '@/components/ui';
 import {
-  useGetMySaleDeliveriesQuery,
-  useMarkSaleDeliveredMutation,
-  useStartSaleDeliveryMutation,
-} from '@/api/saleApi';
+  useArrivePurchaseDeliveryMutation,
+  useGetMyPurchaseDeliveriesQuery,
+  useStartPurchaseDeliveryMutation,
+} from '@/api/purchaseApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
+import { getRows, getTotal } from '@/utils/apiList';
+import { getPurchaseDeliveryDriverName } from './purchaseWorkflow';
 import styles from './PurchaseListPage.module.scss';
 
-const DELIVERY_STATUS_LABELS = {
-  draft: 'Черновик',
-  pending: 'Ожидает',
-  assigned: 'Назначен водителю',
-  in_transit: 'В пути',
-  delivered: 'Доставлен',
-  completed: 'Завершен',
-  cancelled: 'Отменен',
-};
+const statusOptions = [
+  { value: 'assigned', label: 'Назначен' },
+  { value: 'in_transit', label: 'В пути' },
+  { value: 'arrived', label: 'Прибыл' },
+];
 
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
-const getStatusLabel = (status) => DELIVERY_STATUS_LABELS[status] || status || '-';
-
-const getStatusClass = (styles, status) => {
-  switch (status) {
-    case 'assigned':
-      return styles.statusConfirmed;
-    case 'in_transit':
-      return styles.statusDraft;
-    case 'delivered':
-    case 'completed':
-      return styles.statusCompleted;
-    case 'cancelled':
-      return styles.statusCancelled;
-    default:
-      return '';
-  }
-};
-
-const getLocationDetails = (location) => location?.address || location?.city || location?.phone || '';
-const getWarehouseName = (sale) => sale.warehouse_name || sale.warehouse?.name || '-';
-const getWarehouseDetails = (sale) => sale.warehouse_address || getLocationDetails(sale.warehouse);
-const getCustomerName = (sale) => sale.customer_name || sale.customer?.name || 'Розничный покупатель';
-const getCustomerDetails = (sale) => sale.customer_address || getLocationDetails(sale.customer);
+const deliveryTypeOptions = [
+  { value: 'internal', label: 'Наши водители' },
+  { value: 'supplier', label: 'Водитель поставщика' },
+];
 
 const DriverDeliveriesPage = () => {
+  const currentUser = useSelector(selectCurrentUser);
+  const isAdmin = ['super_admin', 'company_admin', 'manager'].includes(currentUser?.role);
   const [notes, setNotes] = useState({});
-  const { data, isLoading, error } = useGetMySaleDeliveriesQuery();
-  const [startSaleDelivery, { isLoading: isStarting }] = useStartSaleDeliveryMutation();
-  const [markSaleDelivered, { isLoading: isMarkingDelivered }] = useMarkSaleDeliveredMutation();
-  const deliveries = toList(data);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [status, setStatus] = useState(undefined);
+  const [deliveryType, setDeliveryType] = useState(undefined);
+
+  const { data, isLoading, error } = useGetMyPurchaseDeliveriesQuery({
+    page,
+    page_size: pageSize,
+    ...(status ? { status } : {}),
+    ...(deliveryType ? { delivery_type: deliveryType } : {}),
+  });
+  const [startPurchaseDelivery, { isLoading: isStarting }] = useStartPurchaseDeliveryMutation();
+  const [arrivePurchaseDelivery, { isLoading: isArriving }] = useArrivePurchaseDeliveryMutation();
+  const deliveries = getRows(data);
+  const totalDeliveries = getTotal(data);
 
   const setNote = (id, value) => {
     setNotes((prev) => ({ ...prev, [id]: value }));
@@ -67,29 +58,35 @@ const DriverDeliveriesPage = () => {
 
   const handleStart = async (delivery) => {
     try {
-      await startSaleDelivery({ id: delivery.id, note: notes[delivery.id] || '' }).unwrap();
-      message.success('Заказ принят водителем');
+      await startPurchaseDelivery({
+        id: delivery.id,
+        note: notes[delivery.id] || 'Водитель выехал',
+      }).unwrap();
+      message.success('Доставка начата');
       setNote(delivery.id, '');
-    } catch (err) {
-      console.error('Start sale delivery error:', err);
-      message.error('Не удалось принять заказ');
+    } catch (startError) {
+      console.error('Start purchase delivery error:', startError);
+      message.error(startError?.data?.detail || 'Не удалось начать доставку');
     }
   };
 
-  const handleDelivered = async (delivery) => {
+  const handleArrive = async (delivery) => {
     try {
-      await markSaleDelivered({ id: delivery.id, note: notes[delivery.id] || '' }).unwrap();
-      message.success('Заказ доставлен');
+      await arrivePurchaseDelivery({
+        id: delivery.id,
+        note: notes[delivery.id] || 'Товар прибыл на склад',
+      }).unwrap();
+      message.success('Прибытие отмечено');
       setNote(delivery.id, '');
-    } catch (err) {
-      console.error('Mark sale delivered error:', err);
-      message.error('Не удалось завершить доставку');
+    } catch (arriveError) {
+      console.error('Arrive purchase delivery error:', arriveError);
+      message.error(arriveError?.data?.detail || 'Не удалось отметить прибытие');
     }
   };
 
   useEffect(() => {
     if (error) {
-      message.error('Ошибка при загрузке заказов водителя');
+      message.error('Ошибка при загрузке доставок закупок');
     }
   }, [error]);
 
@@ -99,17 +96,48 @@ const DriverDeliveriesPage = () => {
         <div>
           <div className={styles.titleSection}>
             <Truck className={styles.icon} />
-            <h1 className={styles.title}>Заказы водителя</h1>
+            <h1 className={styles.title}>
+              {isAdmin ? 'Доставки закупок' : 'Мои доставки закупок'}
+            </h1>
           </div>
           <p className={styles.cargoSubtitle}>
-            Водитель может принять заказ, отметить выезд и подтвердить доставку клиенту.
+            Отслеживание доставки закупок нашими водителями и водителями поставщика.
           </p>
         </div>
         <div className={styles.cargoSummary}>
-          <span>{deliveries.length}</span>
-          <small>активных заказов</small>
+          <span>{totalDeliveries}</span>
+          <small>активных доставок</small>
         </div>
       </div>
+
+      <Card>
+        <CardContent>
+          <div className={styles.filterBar}>
+            <Select
+              placeholder="Статус"
+              value={status}
+              allowClear
+              options={statusOptions}
+              onChange={(value) => {
+                setPage(1);
+                setStatus(value);
+              }}
+            />
+            {isAdmin && (
+              <Select
+                placeholder="Тип доставки"
+                value={deliveryType}
+                allowClear
+                options={deliveryTypeOptions}
+                onChange={(value) => {
+                  setPage(1);
+                  setDeliveryType(value);
+                }}
+              />
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {isLoading ? (
         <div style={{ textAlign: 'center', padding: '50px' }}>
@@ -119,116 +147,147 @@ const DriverDeliveriesPage = () => {
         <Card>
           <CardContent>
             <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-              Для водителя пока нет заказов
+              Доставок закупок пока нет
             </div>
           </CardContent>
         </Card>
       ) : (
-        <div className={styles.cargoGrid}>
-          {deliveries.map((delivery) => (
-            <Card key={delivery.id} className={styles.cargoCard}>
-              <CardContent>
-                <div className={styles.cargoCardBody}>
-                  <div className={styles.cargoCardHeader}>
-                    <div>
-                      <span className={`${styles.directionBadge} ${styles.directionOutbound}`}>
-                        Доставка клиенту
+        <>
+          <div className={styles.cargoGrid}>
+            {deliveries.map((delivery) => (
+              <Card key={delivery.id} className={styles.cargoCard}>
+                <CardContent>
+                  <div className={styles.cargoCardBody}>
+                    <div className={styles.cargoCardHeader}>
+                      <div>
+                        <span className={styles.cargoLabel}>Закупка</span>
+                        <strong className={styles.number}>{delivery.number}</strong>
+                      </div>
+                      <span className={`${styles.statusBadge} ${styles[getStatusKey(delivery.status)] || ''}`}>
+                        {delivery.status_display || delivery.status}
                       </span>
-                      <span className={styles.cargoLabel}>Заказ</span>
-                      <strong className={styles.number}>{delivery.number}</strong>
                     </div>
-                    <span className={`${styles.statusBadge} ${getStatusClass(styles, delivery.status)}`}>
-                      {getStatusLabel(delivery.status)}
-                    </span>
-                  </div>
 
-                  <div className={styles.carrierPanel}>
-                    <div className={styles.cargoIconBox}>
-                      <UserRound size={18} />
-                    </div>
-                    <div>
-                      <span className={styles.cargoLabel}>Клиент</span>
-                      <strong>{getCustomerName(delivery)}</strong>
-                    </div>
-                  </div>
-
-                  <div className={styles.routePanel}>
-                    <div className={styles.routePoint}>
-                      <div className={styles.routeIcon}>
-                        <Warehouse size={18} />
+                    <div className={styles.carrierPanel}>
+                      <div className={styles.cargoIconBox}>
+                        <UserRound size={18} />
                       </div>
                       <div>
-                        <span className={styles.cargoLabel}>Откуда забрать</span>
-                        <strong>{getWarehouseName(delivery)}</strong>
-                        <small>{getWarehouseDetails(delivery) || 'Адрес склада не указан'}</small>
+                        <span className={styles.cargoLabel}>Водитель</span>
+                        <strong>{getPurchaseDeliveryDriverName(delivery)}</strong>
                       </div>
                     </div>
 
-                    <div className={styles.routeDivider}>
-                      <span />
-                      <ArrowRight size={18} />
-                      <span />
+                    <div className={styles.routePanel}>
+                      <div className={styles.routePoint}>
+                        <div className={styles.routeIcon}>
+                          <UserRound size={18} />
+                        </div>
+                        <div>
+                          <span className={styles.cargoLabel}>Поставщик</span>
+                          <strong>{delivery.supplier_name || '-'}</strong>
+                        </div>
+                      </div>
+
+                      <div className={styles.routeDivider}>
+                        <span />
+                        <Navigation size={18} />
+                        <span />
+                      </div>
+
+                      <div className={styles.routePoint}>
+                        <div className={styles.routeIcon}>
+                          <Warehouse size={18} />
+                        </div>
+                        <div>
+                          <span className={styles.cargoLabel}>Склад</span>
+                          <strong>{delivery.warehouse_name || '-'}</strong>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className={styles.routePoint}>
-                      <div className={styles.routeIcon}>
-                        <MapPin size={18} />
+                    <div className={styles.cargoFacts}>
+                      <div>
+                        <CalendarDays size={16} />
+                        <span>{new Date(delivery.date).toLocaleDateString('ru-RU')}</span>
                       </div>
                       <div>
-                        <span className={styles.cargoLabel}>Куда доставить</span>
-                        <strong>{getCustomerName(delivery)}</strong>
-                        <small>{getCustomerDetails(delivery) || 'Адрес клиента не указан'}</small>
+                        <ClipboardList size={16} />
+                        <span>{Number(delivery.total_amount || 0).toLocaleString('ru-RU')} KGS</span>
                       </div>
-                    </div>
-                  </div>
-
-                  <div className={styles.cargoFacts}>
-                    <div>
-                      <CalendarDays size={16} />
-                      <span>{new Date(delivery.date).toLocaleDateString('ru-RU')}</span>
-                    </div>
-                    <div>
-                      <ClipboardList size={16} />
-                      <span>{Number(delivery.total_amount || 0).toLocaleString('ru-RU')} KGS</span>
-                    </div>
-                    <div>
-                      <Route size={16} />
-                      <span>{delivery.note || 'Без комментария'}</span>
-                    </div>
-                  </div>
-
-                  <textarea
-                    className={styles.workflowNote}
-                    placeholder="Комментарий водителя"
-                    value={notes[delivery.id] || ''}
-                    onChange={(event) => setNote(delivery.id, event.target.value)}
-                  />
-
-                  <div className={styles.cargoActions}>
-                    {delivery.status === 'assigned' && (
-                      <Button loading={isStarting} onClick={() => handleStart(delivery)}>
-                        <Navigation size={16} />
-                        Принять заказ
-                      </Button>
-                    )}
-                    {delivery.status === 'in_transit' && (
-                      <Button loading={isMarkingDelivered} onClick={() => handleDelivered(delivery)}>
+                      <div>
                         <MapPin size={16} />
-                        Доставлено
-                      </Button>
-                    )}
-                    {!['assigned', 'in_transit'].includes(delivery.status) && (
-                      <span className={styles.cargoDone}>Ожидает следующего этапа</span>
-                    )}
+                        <span>{delivery.arrived_at ? new Date(delivery.arrived_at).toLocaleString('ru-RU') : 'Еще не прибыл'}</span>
+                      </div>
+                    </div>
+
+                    <Input.TextArea
+                      className={styles.workflowNote}
+                      label="Комментарий"
+                      placeholder="Комментарий по доставке"
+                      value={notes[delivery.id] || ''}
+                      onChange={(event) => setNote(delivery.id, event.target.value)}
+                      rows={3}
+                    />
+
+                    <div className={styles.cargoActions}>
+                      {delivery.status === 'assigned' && (
+                        <Button loading={isStarting} onClick={() => handleStart(delivery)}>
+                          <Navigation size={16} />
+                          Начать доставку
+                        </Button>
+                      )}
+                      {delivery.status === 'in_transit' && (
+                        <Button loading={isArriving} onClick={() => handleArrive(delivery)}>
+                          <MapPin size={16} />
+                          Прибыл на склад
+                        </Button>
+                      )}
+                      {!['assigned', 'in_transit'].includes(delivery.status) && (
+                        <span className={styles.cargoDone}>Ожидает следующего этапа</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <Pagination
+              current={page}
+              pageSize={pageSize}
+              total={totalDeliveries}
+              showSizeChanger
+              onChange={(nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              }}
+            />
+          </div>
+        </>
       )}
     </div>
   );
+};
+
+const getStatusKey = (status) => {
+  switch (status) {
+    case 'confirmed':
+      return 'statusConfirmed';
+    case 'assigned':
+      return 'statusAssigned';
+    case 'in_transit':
+      return 'statusTransit';
+    case 'arrived':
+      return 'statusArrived';
+    case 'received':
+    case 'completed':
+      return 'statusCompleted';
+    case 'cancelled':
+      return 'statusCancelled';
+    default:
+      return 'statusDraft';
+  }
 };
 
 export default DriverDeliveriesPage;

@@ -1,10 +1,11 @@
 export const PURCHASE_STATUS_LABELS = {
   draft: 'Черновик',
   confirmed: 'Подтверждена',
-  assigned: 'Назначен водитель',
+  assigned: 'Назначен водителю',
   in_transit: 'В пути',
   arrived: 'Прибыла на склад',
   received: 'Принята',
+  completed: 'Завершена',
   cancelled: 'Отменена',
 };
 
@@ -23,6 +24,7 @@ export const getPurchaseStatusClass = (styles, status) => {
     case 'arrived':
       return styles.statusArrived;
     case 'received':
+    case 'completed':
       return styles.statusCompleted;
     case 'cancelled':
       return styles.statusCancelled;
@@ -38,3 +40,9 @@ export const getPurchaseSupplierName = (purchase) =>
 
 export const getPurchaseWarehouseName = (purchase) =>
   purchase.warehouse_name || purchase.warehouse?.name || '-';
+
+export const getPurchaseDeliveryDriverName = (purchase) =>
+  purchase.delivery_driver_name ||
+  purchase.assigned_driver_name ||
+  purchase.supplier_driver_name ||
+  '-';

@@ -33,6 +33,9 @@ import SaleCreatePage from '@pages/sales/SaleCreatePage';
 import SaleEditPage from '@pages/sales/SaleEditPage';
 import SalePosPage from '@pages/sales/SalePosPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
+import SaleDeliveriesPage from '@pages/sales/SaleDeliveriesPage';
+import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
+import SalePaymentReviewPage from '@pages/sales/SalePaymentReviewPage';
 
 import PurchaseListPage from '@pages/purchases/PurchaseListPage';
 import PurchaseCreatePage from '@pages/purchases/PurchaseCreatePage';
@@ -130,7 +133,9 @@ export const router = createBrowserRouter([
           { path: 'create', element: <SaleCreatePage /> },
           { path: 'pos', element: <SalePosPage /> },
           { path: 'returns', element: <SaleReturnListPage /> },
-          { path: 'deliveries', element: <DriverDeliveriesPage /> },
+          { path: 'deliveries', element: <SaleDeliveriesPage /> },
+          { path: 'warehouse-queue', element: <SaleWarehouseQueuePage /> },
+          { path: 'payment-review', element: <SalePaymentReviewPage /> },
           { path: 'edit/:id', element: <SaleEditPage /> },
         ],
       },
@@ -140,6 +145,7 @@ export const router = createBrowserRouter([
           { index: true, element: <PurchaseListPage /> },
           { path: 'create', element: <PurchaseCreatePage /> },
           { path: 'edit/:id', element: <PurchaseEditPage /> },
+          { path: 'deliveries', element: <DriverDeliveriesPage /> },
           { path: 'receiving', element: <WarehouseReceivingPage /> },
         ],
       },
@@ -155,12 +161,54 @@ export const router = createBrowserRouter([
       {
         path: 'reports',
         children: [
-          { index: true, element: <ReportsPage /> },
-          { path: 'stock', element: <StockReportPage /> },
-          { path: 'sales', element: <SalesReportPage /> },
-          { path: 'purchases', element: <PurchasesReportPage /> },
-          { path: 'profit', element: <ProfitReportPage /> },
-          { path: 'debts', element: <DebtsReportPage /> },
+          {
+            index: true,
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <ReportsPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'stock',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <StockReportPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'sales',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <SalesReportPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'purchases',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <PurchasesReportPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'profit',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <ProfitReportPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'debts',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <DebtsReportPage />
+              </ProtectedRoute>
+            ),
+          },
         ],
       },
     ],

@@ -1,53 +1,100 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '@/components/ui';
-import { ShoppingBag, Plus, Eye, Trash2, CheckCircle2, Printer, Truck } from 'lucide-react';
-import { Form, Modal, Select, Spin, message } from 'antd';
+import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import {
+  CheckCircle2,
+  Eye,
+  Plus,
+  Printer,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  UserRound,
+} from 'lucide-react';
+import { Button, Card, Input } from '@/components/ui';
+import {
+  useArrivePurchaseDeliveryMutation,
   useAssignPurchaseDriverMutation,
   useConfirmPurchaseMutation,
   useDeletePurchaseMutation,
   useGetPurchasesQuery,
   useLazyGetPurchaseInvoiceQuery,
+  useStartPurchaseDeliveryMutation,
 } from '@/api/purchaseApi';
 import { useGetUsersQuery } from '@/api/userApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
 import { openInvoicePrintWindow, printInvoice } from '@/utils/invoicePrint';
+import { getRows, getTotal } from '@/utils/apiList';
 import {
+  getPurchaseDeliveryDriverName,
   getPurchaseStatusClass,
   getPurchaseStatusLabel,
   getPurchaseSupplierName,
   getPurchaseWarehouseName,
-  toList,
 } from './purchaseWorkflow';
+import { canCreatePurchaseRequest, isAdminPurchaseRole } from './purchaseWorkflowPermissions';
 import styles from './PurchaseListPage.module.scss';
+
+const DRIVER_ASSIGN_MODES = [
+  { value: 'internal', label: 'Наш водитель' },
+  { value: 'supplier', label: 'Водитель поставщика' },
+];
 
 const PurchaseListPage = () => {
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [assigningPurchase, setAssigningPurchase] = useState(null);
+  const [assignMode, setAssignMode] = useState('internal');
   const [assignForm] = Form.useForm();
-  const params = {};
 
-  if (onCreditFilter !== undefined) {
-    params.on_credit = onCreditFilter;
-  }
+  const canAccessPurchasesList = ['super_admin', 'company_admin', 'manager'].includes(
+    currentUser?.role
+  );
 
-  const { data, isLoading, error } = useGetPurchasesQuery(params);
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ role: 'driver', page_size: 100 });
+  const params = {
+    page,
+    page_size: pageSize,
+    ...(onCreditFilter !== undefined ? { on_credit: onCreditFilter } : {}),
+  };
+
+  const { data, isLoading, error } = useGetPurchasesQuery(params, {
+    skip: !canAccessPurchasesList,
+  });
+  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
+    {
+      role: 'driver',
+      page_size: 200,
+    },
+    { skip: !canAccessPurchasesList }
+  );
   const [deletePurchase] = useDeletePurchaseMutation();
   const [confirmPurchase, { isLoading: isConfirming }] = useConfirmPurchaseMutation();
   const [assignPurchaseDriver, { isLoading: isAssigning }] = useAssignPurchaseDriverMutation();
+  const [startPurchaseDelivery, { isLoading: isStartingDelivery }] =
+    useStartPurchaseDeliveryMutation();
+  const [arrivePurchaseDelivery, { isLoading: isArrivingDelivery }] =
+    useArrivePurchaseDeliveryMutation();
   const [getPurchaseInvoice, { isFetching: isInvoiceLoading }] = useLazyGetPurchaseInvoiceQuery();
-  const purchases = toList(data);
-  const drivers = toList(usersData).filter((user) => user.role === 'driver' && user.is_active !== false);
+
+  const purchases = getRows(data);
+  const totalPurchases = getTotal(data);
+  const drivers = getRows(usersData).filter(
+    (user) => user.role === 'driver' && user.is_active !== false
+  );
+  const isAdmin = isAdminPurchaseRole(currentUser?.role);
+  const canCreateRequest = canCreatePurchaseRequest(currentUser?.role);
 
   const handleDelete = async (id) => {
     try {
       await deletePurchase(id).unwrap();
       message.success('Закупка удалена');
-    } catch (err) {
-      console.error('Delete purchase error:', err);
+    } catch (deleteError) {
+      console.error('Delete purchase error:', deleteError);
       message.error('Ошибка при удалении закупки');
     }
   };
@@ -60,9 +107,9 @@ const PurchaseListPage = () => {
       printWindow = openInvoicePrintWindow();
       const invoice = await getPurchaseInvoice(id).unwrap();
       printInvoice(invoice, printWindow);
-    } catch (err) {
+    } catch (printError) {
       printWindow?.close();
-      console.error('Print purchase invoice error:', err);
+      console.error('Print purchase invoice error:', printError);
       message.error('Не удалось сформировать накладную');
     } finally {
       setPrintingInvoiceId(null);
@@ -72,40 +119,82 @@ const PurchaseListPage = () => {
   const handleConfirm = async (id) => {
     try {
       await confirmPurchase(id).unwrap();
-      message.success('Закупка подтверждена и ждет приемки на склад');
-    } catch (err) {
-      console.error('Confirm purchase error:', err);
+      message.success('Закупка подтверждена');
+    } catch (confirmError) {
+      console.error('Confirm purchase error:', confirmError);
       message.error('Ошибка при подтверждении закупки');
     }
   };
 
   const openAssignModal = (purchase) => {
+    const supplierMode =
+      !purchase.assigned_driver && Boolean(purchase.supplier_driver_name);
+    setAssignMode(supplierMode ? 'supplier' : 'internal');
     setAssigningPurchase(purchase);
     assignForm.setFieldsValue({
       driver_id: purchase.assigned_driver || undefined,
+      supplier_driver_name: purchase.supplier_driver_name || '',
+      supplier_driver_phone: purchase.supplier_driver_phone || '',
       note: purchase.driver_note || '',
     });
   };
 
   const handleAssignDriver = async (values) => {
+    const body =
+      assignMode === 'supplier'
+        ? {
+            supplier_driver_name: values.supplier_driver_name,
+            supplier_driver_phone: values.supplier_driver_phone || '',
+            note: values.note || '',
+          }
+        : {
+            driver_id: values.driver_id,
+            note: values.note || '',
+          };
+
     try {
       await assignPurchaseDriver({
         id: assigningPurchase.id,
-        driver_id: values.driver_id,
-        note: values.note || '',
+        ...body,
       }).unwrap();
       message.success('Водитель назначен');
       setAssigningPurchase(null);
       assignForm.resetFields();
-    } catch (err) {
-      console.error('Assign purchase driver error:', err);
-      if (err?.data) {
-        Object.entries(err.data).forEach(([field, errors]) => {
+    } catch (assignError) {
+      console.error('Assign purchase driver error:', assignError);
+      if (assignError?.data) {
+        Object.entries(assignError.data).forEach(([field, errors]) => {
           message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
         });
       } else {
         message.error('Ошибка при назначении водителя');
       }
+    }
+  };
+
+  const handleStartDelivery = async (purchase) => {
+    try {
+      await startPurchaseDelivery({
+        id: purchase.id,
+        note: purchase.driver_note || '',
+      }).unwrap();
+      message.success('Доставка начата');
+    } catch (startError) {
+      console.error('Start purchase delivery error:', startError);
+      message.error(startError?.data?.detail || 'Не удалось начать доставку');
+    }
+  };
+
+  const handleArrive = async (purchase) => {
+    try {
+      await arrivePurchaseDelivery({
+        id: purchase.id,
+        note: purchase.driver_note || '',
+      }).unwrap();
+      message.success('Прибытие на склад отмечено');
+    } catch (arriveError) {
+      console.error('Arrive purchase delivery error:', arriveError);
+      message.error(arriveError?.data?.detail || 'Не удалось отметить прибытие');
     }
   };
 
@@ -115,6 +204,18 @@ const PurchaseListPage = () => {
     }
   }, [error]);
 
+  if (!canAccessPurchasesList) {
+    return (
+      <div className={styles.container}>
+        <Card>
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            Общий список закупок недоступен для вашей роли.
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -122,19 +223,30 @@ const PurchaseListPage = () => {
           <ShoppingBag className={styles.icon} />
           <h1 className={styles.title}>Закупки</h1>
         </div>
-        <Button onClick={() => navigate('/purchases/create')}>
-          <Plus size={20} />
-          Создать закупку
-        </Button>
+        <div className={styles.actions}>
+          <Button variant="outline" onClick={() => navigate('/purchases/deliveries')}>
+            <Truck size={16} />
+            Доставки закупок
+          </Button>
+          {canCreateRequest && (
+            <Button onClick={() => navigate('/purchases/create')}>
+              <Plus size={20} />
+              {isAdmin ? 'Создать закупку' : 'Запрос на закупку'}
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>
         <div className={styles.filterBar}>
           <label>Фильтр:</label>
           <Select
-            placeholder="Товар в долг"
+            placeholder="Закупка в долг"
             value={onCreditFilter}
-            onChange={setOnCreditFilter}
+            onChange={(value) => {
+              setPage(1);
+              setOnCreditFilter(value);
+            }}
             allowClear
             options={[
               { value: true, label: 'В долг' },
@@ -152,89 +264,142 @@ const PurchaseListPage = () => {
             Список закупок пуст
           </div>
         ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Номер</th>
-                  <th>Дата</th>
-                  <th>Поставщик</th>
-                  <th>Склад</th>
-                  <th>Водитель</th>
-                  <th>Сумма</th>
-                  <th>Статус</th>
-                  <th>Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchases.map((purchase) => (
-                  <tr key={purchase.id}>
-                    <td className={styles.number}>{purchase.number}</td>
-                    <td>{new Date(purchase.date).toLocaleDateString('ru-RU')}</td>
-                    <td>{getPurchaseSupplierName(purchase)}</td>
-                    <td>{getPurchaseWarehouseName(purchase)}</td>
-                    <td>{purchase.assigned_driver_name || '-'}</td>
-                    <td className={styles.total}>
-                      {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS
-                    </td>
-                    <td>
-                      <span className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}>
-                        {getPurchaseStatusLabel(purchase.status)}
-                      </span>
-                    </td>
-                    <td>
-                      <div className={styles.actions}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => navigate(`/purchases/edit/${purchase.id}`)}
+          <div>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Номер</th>
+                    <th>Дата</th>
+                    <th>Поставщик</th>
+                    <th>Склад</th>
+                    <th>Водитель</th>
+                    <th>Сумма</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {purchases.map((purchase) => (
+                    <tr key={purchase.id}>
+                      <td className={styles.number}>{purchase.number}</td>
+                      <td>{new Date(purchase.date).toLocaleDateString('ru-RU')}</td>
+                      <td>{getPurchaseSupplierName(purchase)}</td>
+                      <td>{getPurchaseWarehouseName(purchase)}</td>
+                      <td>{getPurchaseDeliveryDriverName(purchase)}</td>
+                      <td className={styles.total}>
+                        {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS
+                      </td>
+                      <td>
+                        <span
+                          className={`${styles.statusBadge} ${getPurchaseStatusClass(
+                            styles,
+                            purchase.status
+                          )}`}
                         >
-                          <Eye size={18} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          loading={isInvoiceLoading && printingInvoiceId === purchase.id}
-                          onClick={() => handlePrintInvoice(purchase.id)}
-                        >
-                          <Printer size={18} />
-                        </Button>
-                        {purchase.status === 'draft' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            loading={isConfirming}
-                            onClick={() => handleConfirm(purchase.id)}
-                          >
-                            <CheckCircle2 size={16} />
-                            Подтвердить
-                          </Button>
-                        )}
-                        {['confirmed', 'assigned'].includes(purchase.status) && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openAssignModal(purchase)}
-                          >
-                            <Truck size={16} />
-                            {purchase.status === 'assigned' ? 'Сменить водителя' : 'Назначить водителя'}
-                          </Button>
-                        )}
-                        {['draft', 'cancelled'].includes(purchase.status) && (
+                          {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className={styles.actions}>
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleDelete(purchase.id)}
+                            onClick={() => navigate(`/purchases/edit/${purchase.id}`)}
                           >
-                            <Trash2 size={18} />
+                            <Eye size={18} />
                           </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            loading={isInvoiceLoading && printingInvoiceId === purchase.id}
+                            onClick={() => handlePrintInvoice(purchase.id)}
+                          >
+                            <Printer size={18} />
+                          </Button>
+                          {isAdmin && purchase.status === 'draft' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              loading={isConfirming}
+                              onClick={() => handleConfirm(purchase.id)}
+                            >
+                              <CheckCircle2 size={16} />
+                              Подтвердить
+                            </Button>
+                          )}
+                          {isAdmin && ['confirmed', 'assigned'].includes(purchase.status) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openAssignModal(purchase)}
+                            >
+                              <UserRound size={16} />
+                              {purchase.status === 'assigned'
+                                ? 'Сменить водителя'
+                                : 'Назначить водителя'}
+                            </Button>
+                          )}
+                          {isAdmin && purchase.status === 'assigned' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              loading={isStartingDelivery}
+                              onClick={() => handleStartDelivery(purchase)}
+                            >
+                              <Truck size={16} />
+                              Начать доставку
+                            </Button>
+                          )}
+                          {isAdmin && purchase.status === 'in_transit' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              loading={isArrivingDelivery}
+                              onClick={() => handleArrive(purchase)}
+                            >
+                              <Truck size={16} />
+                              Отметить прибытие
+                            </Button>
+                          )}
+                          {isAdmin && purchase.status === 'arrived' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => navigate('/purchases/receiving')}
+                            >
+                              <CheckCircle2 size={16} />
+                              К приемке
+                            </Button>
+                          )}
+                          {isAdmin && ['draft', 'cancelled'].includes(purchase.status) && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(purchase.id)}
+                            >
+                              <Trash2 size={18} />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={totalPurchases}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
           </div>
         )}
       </Card>
@@ -247,27 +412,55 @@ const PurchaseListPage = () => {
         destroyOnClose
       >
         <Form form={assignForm} layout="vertical" onFinish={handleAssignDriver}>
-          <Form.Item name="driver_id" label="Водитель" rules={[{ required: true, message: 'Выберите водителя' }]}>
+          <Form.Item label="Режим доставки">
             <Select
-              showSearch
-              optionFilterProp="label"
-              loading={isLoadingUsers}
+              value={assignMode}
+              onChange={setAssignMode}
+              options={DRIVER_ASSIGN_MODES}
               disabled={isAssigning}
-              options={drivers.map((driver) => ({
-                value: driver.id,
-                label:
-                  driver.full_name ||
-                  `${driver.first_name || ''} ${driver.last_name || ''}`.trim() ||
-                  driver.email,
-              }))}
             />
           </Form.Item>
-          <Form.Item name="note" label="Комментарий водителю">
-            <textarea
+
+          {assignMode === 'internal' ? (
+            <Form.Item
+              name="driver_id"
+              label="Наш водитель"
+              rules={[{ required: true, message: 'Выберите водителя' }]}
+            >
+              <Select
+                showSearch
+                optionFilterProp="label"
+                loading={isLoadingUsers}
+                disabled={isAssigning}
+                options={drivers.map((driver) => ({
+                  value: driver.id,
+                  label:
+                    driver.full_name ||
+                    `${driver.first_name || ''} ${driver.last_name || ''}`.trim() ||
+                    driver.email,
+                }))}
+              />
+            </Form.Item>
+          ) : (
+            <>
+              <Form.Item
+                name="supplier_driver_name"
+                label="Водитель поставщика"
+                rules={[{ required: true, message: 'Введите имя водителя поставщика' }]}
+              >
+                <Input disabled={isAssigning} placeholder="Имя водителя" />
+              </Form.Item>
+              <Form.Item name="supplier_driver_phone" label="Телефон водителя">
+                <Input disabled={isAssigning} placeholder="+996700000001" />
+              </Form.Item>
+            </>
+          )}
+
+          <Form.Item name="note" label="Комментарий">
+            <Input.TextArea
               rows={3}
-              style={{ width: '100%', resize: 'vertical' }}
               disabled={isAssigning}
-              placeholder="Например: забрать товар у поставщика утром"
+              placeholder="Например: забрать товар утром"
             />
           </Form.Item>
           <Button htmlType="submit" loading={isAssigning}>

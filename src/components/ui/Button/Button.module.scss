@@ -4,10 +4,13 @@
   display: inline-flex;
   align-items: center;
   justify-center: center;
-  white-space: nowrap;
+  gap: 8px;
+  white-space: normal;
   border-radius: $border-radius;
   font-size: $font-sm;
   font-weight: $font-medium;
+  line-height: 1.2;
+  text-align: center;
   transition: $transition;
   cursor: pointer;
   border: none;
@@ -106,4 +109,12 @@
   height: 40px;
   width: 40px;
   padding: 0;
+}
+
+@media (max-width: 767px) {
+  .default,
+  .sm,
+  .lg {
+    min-height: 42px;
+  }
 }

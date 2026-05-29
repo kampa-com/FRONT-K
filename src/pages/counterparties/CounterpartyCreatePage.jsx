@@ -6,10 +6,9 @@ import { Users, ArrowLeft } from 'lucide-react';
 import { useCreateCustomerMutation } from '@/api/customerApi';
 import { useCreateSupplierMutation } from '@/api/supplierApi';
 import { useGetUsersQuery } from '@/api/userApi';
+import { getRows } from '@/utils/apiList';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from './CounterpartyCreatePage.module.scss';
-
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 const getEmptyForm = (type) => ({
   type,
@@ -54,10 +53,10 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
   const [createCustomer, { isLoading: isCreatingCustomer }] = useCreateCustomerMutation();
   const [createSupplier, { isLoading: isCreatingSupplier }] = useCreateSupplierMutation();
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
-    { role: 'agent', page_size: 100 },
+    { role: 'agent', page_size: 200 },
     { skip: partyType === 'supplier' }
   );
-  const agents = toList(usersData).filter((user) => user.role === 'agent');
+  const agents = getRows(usersData).filter((user) => user.role === 'agent');
   const isLoading = isCreatingCustomer || isCreatingSupplier;
 
   const handleChange = (event) => {

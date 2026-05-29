@@ -1,6 +1,7 @@
 import { apiSlice } from './apiSlice';
 
 export const warehouseApi = apiSlice.injectEndpoints({
+  overrideExisting: true,
   endpoints: (builder) => ({
     // ===== Склады =====
 

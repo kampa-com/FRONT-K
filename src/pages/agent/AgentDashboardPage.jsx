@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, Button } from '@/components/ui';
-import { CheckCircle2, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
 import { Spin, message } from 'antd';
+import { CheckCircle2, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
+import { Card, CardContent, Button } from '@/components/ui';
 import { useGetMyCustomersQuery, useGetMyReturnsQuery, useGetMySalesQuery } from '@/api/userApi';
 import { useMarkSalePaidMutation, useUpdateSaleDeliveryStatusMutation } from '@/api/saleApi';
+import { getRows, getTotal } from '@/utils/apiList';
+import { useGetStocksQuery } from '@/api/warehouseApi';
+import { createStockMap, isLowStock, resolveStockFromMap } from '@/utils/productStock';
 import styles from './AgentDashboardPage.module.scss';
 
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
+const getSaleItems = (sale) => (Array.isArray(sale?.items) ? sale.items : []);
+const getItemLabel = (item, index) =>
+  item.product_name || item.product?.name || item.name || `Товар #${item.product || index + 1}`;
 
 const deliveryLabels = {
   pending: 'Ожидает',
@@ -27,23 +32,39 @@ const getDeliveryClass = (status) =>
 const AgentDashboardPage = () => {
   const navigate = useNavigate();
   const [notes, setNotes] = useState({});
-  const { data: customersData, isLoading: isLoadingCustomers, error: customersError } = useGetMyCustomersQuery();
-  const { data: salesData, isLoading: isLoadingSales, error: salesError } = useGetMySalesQuery();
-  const { data: returnsData, isLoading: isLoadingReturns, error: returnsError } = useGetMyReturnsQuery();
-  const [updateDeliveryStatus, { isLoading: isUpdatingDelivery }] = useUpdateSaleDeliveryStatusMutation();
+  const {
+    data: customersData,
+    isLoading: isLoadingCustomers,
+    error: customersError,
+  } = useGetMyCustomersQuery({ page_size: 10 });
+  const {
+    data: salesData,
+    isLoading: isLoadingSales,
+    error: salesError,
+  } = useGetMySalesQuery({ page_size: 10 });
+  const { data: pendingSalesData } = useGetMySalesQuery({ page_size: 1, delivery_status: 'pending' });
+  const {
+    data: returnsData,
+    isLoading: isLoadingReturns,
+    error: returnsError,
+  } = useGetMyReturnsQuery({ page_size: 10 });
+  const { data: stocksData } = useGetStocksQuery({ page_size: 1000 });
+  const [updateDeliveryStatus, { isLoading: isUpdatingDelivery }] =
+    useUpdateSaleDeliveryStatusMutation();
   const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
 
-  const customers = toList(customersData);
-  const sales = toList(salesData);
-  const returns = toList(returnsData);
+  const customers = getRows(customersData);
+  const sales = getRows(salesData);
+  const returns = getRows(returnsData);
+  const stockMap = useMemo(() => createStockMap(getRows(stocksData)), [stocksData]);
 
   const summary = useMemo(
     () => ({
-      customers: customers.length,
-      pendingSales: sales.filter((sale) => sale.delivery_status === 'pending').length,
-      returns: returns.length,
+      customers: getTotal(customersData),
+      pendingSales: getTotal(pendingSalesData),
+      returns: getTotal(returnsData),
     }),
-    [customers, sales, returns]
+    [customersData, pendingSalesData, returnsData]
   );
 
   useEffect(() => {
@@ -152,7 +173,9 @@ const AgentDashboardPage = () => {
                           <strong>{customer.name}</strong>
                           <span className={styles.muted}>{formatAmount(customer.balance)}</span>
                         </div>
-                        <div className={styles.muted}>{customer.phone || customer.email || 'Контакты не указаны'}</div>
+                        <div className={styles.muted}>
+                          {customer.phone || customer.email || 'Контакты не указаны'}
+                        </div>
                         <div className={styles.muted}>{customer.address || 'Адрес не указан'}</div>
                       </div>
                     ))}
@@ -180,10 +203,30 @@ const AgentDashboardPage = () => {
                             </div>
                           </div>
                           <span className={`${styles.statusBadge} ${getDeliveryClass(sale.delivery_status)}`}>
-                            {sale.delivery_status_display || deliveryLabels[sale.delivery_status] || sale.delivery_status}
+                            {sale.delivery_status_display ||
+                              deliveryLabels[sale.delivery_status] ||
+                              sale.delivery_status}
                           </span>
                         </div>
                         <div className={styles.muted}>Сумма: {formatAmount(sale.total_amount)}</div>
+
+                        {getSaleItems(sale).length > 0 && (
+                          <div className={styles.itemList}>
+                            {getSaleItems(sale).map((item, index) => {
+                              const stock = resolveStockFromMap(stockMap, item);
+
+                              return (
+                                <span
+                                  key={item.id || `${sale.id}-${index}`}
+                                  className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
+                                >
+                                  {getItemLabel(item, index)} · остаток: {stock ?? '-'}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+
                         <textarea
                           className={styles.note}
                           placeholder="Комментарий по доставке"

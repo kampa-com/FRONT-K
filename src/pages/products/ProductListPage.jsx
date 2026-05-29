@@ -1,39 +1,56 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { Pagination, Select, Spin, message } from 'antd';
+import { Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
-import { Package, Plus, Pencil, Trash2, Search } from 'lucide-react';
-import { useGetProductsQuery, useDeleteProductMutation } from '@/api/productApi';
-import { message, Select, Spin } from 'antd';
+import { useDeleteProductMutation, useGetProductsQuery } from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
+import { getRows, getTotal } from '@/utils/apiList';
+import { getProductStock, isLowStock } from '@/utils/productStock';
 import styles from './ProductListPage.module.scss';
 
 const ProductListPage = () => {
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
   const [searchText, setSearchText] = useState('');
   const [warehouseFilter, setWarehouseFilter] = useState(undefined);
-  const page = 1;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const canManageProducts = ['super_admin', 'company_admin', 'manager'].includes(currentUser?.role);
+  const canAccessProducts = Boolean(currentUser?.role) && currentUser?.role !== 'driver';
+  const isReadOnly = !canManageProducts;
 
-  // Получение списка товаров
-  const { data, isLoading, error } = useGetProductsQuery({
-    page,
-    page_size: 20,
-    search: searchText,
-    ...(warehouseFilter ? { warehouse: warehouseFilter } : {}),
+  const { data, isLoading, error } = useGetProductsQuery(
+    {
+      page,
+      page_size: pageSize,
+      search: searchText,
+      ...(warehouseFilter ? { warehouse: warehouseFilter } : {}),
+    },
+    { skip: !canAccessProducts }
+  );
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery(undefined, {
+    skip: !canAccessProducts,
   });
-  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
 
   const [deleteProduct] = useDeleteProductMutation();
-  const warehouses = warehousesData?.results || warehousesData || [];
+  const warehouses = getRows(warehousesData);
+  const products = getRows(data);
+  const totalProducts = getTotal(data);
 
   const handleDelete = async (id) => {
-    if (window.confirm('Вы уверены, что хотите удалить этот товар?')) {
-      try {
-        await deleteProduct(id).unwrap();
-        message.success('Товар успешно удален');
-      } catch (error) {
-        console.error('Delete error:', error);
-        message.error('Ошибка при удалении товара');
-      }
+    if (!window.confirm('Вы уверены, что хотите удалить этот товар?')) {
+      return;
+    }
+
+    try {
+      await deleteProduct(id).unwrap();
+      message.success('Товар успешно удалён');
+    } catch (deleteError) {
+      console.error('Delete error:', deleteError);
+      message.error('Ошибка при удалении товара');
     }
   };
 
@@ -43,7 +60,19 @@ const ProductListPage = () => {
     }
   }, [error]);
 
-  const products = data?.results || [];
+  if (!canAccessProducts) {
+    return (
+      <div className={styles.container}>
+        <Card>
+          <CardContent>
+            <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+              Каталог товаров недоступен для вашей роли.
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
@@ -52,15 +81,17 @@ const ProductListPage = () => {
           <Package className={styles.icon} />
           <h1 className={styles.title}>Товары</h1>
         </div>
-        <div className={styles.headerActions}>
-          <Button variant="outline" onClick={() => navigate('/products/categories')}>
-            Категории
-          </Button>
-          <Button onClick={() => navigate('/products/create')}>
-            <Plus size={20} />
-            Добавить товар
-          </Button>
-        </div>
+        {!isReadOnly && (
+          <div className={styles.headerActions}>
+            <Button variant="outline" onClick={() => navigate('/products/categories')}>
+              Категории
+            </Button>
+            <Button onClick={() => navigate('/products/create')}>
+              <Plus size={20} />
+              Добавить товар
+            </Button>
+          </div>
+        )}
       </div>
 
       <Card>
@@ -73,7 +104,10 @@ const ProductListPage = () => {
                 placeholder="Поиск по названию или артикулу..."
                 className={styles.searchInput}
                 value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
+                onChange={(event) => {
+                  setPage(1);
+                  setSearchText(event.target.value);
+                }}
               />
             </div>
             <Select
@@ -81,7 +115,10 @@ const ProductListPage = () => {
               allowClear
               value={warehouseFilter}
               loading={isLoadingWarehouses}
-              onChange={setWarehouseFilter}
+              onChange={(value) => {
+                setPage(1);
+                setWarehouseFilter(value);
+              }}
               className={styles.warehouseFilter}
               options={warehouses.map((warehouse) => ({
                 value: warehouse.id,
@@ -95,71 +132,108 @@ const ProductListPage = () => {
               <Spin size="large" />
             </div>
           ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Название</th>
-                    <th>Артикул</th>
-                    <th>Категория</th>
-                    <th>Склад</th>
-                    <th>Ед. изм.</th>
-                    <th>Стандарт</th>
-                    <th>Регион</th>
-                    <th>VIP</th>
-                    <th>Действия</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.length === 0 ? (
+            <>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
                     <tr>
-                      <td colSpan="9" style={{ textAlign: 'center', padding: '40px' }}>
-                        Товары не найдены
-                      </td>
+                      <th>Название</th>
+                      <th>Артикул</th>
+                      <th>Категория</th>
+                      <th>Склад</th>
+                      <th>Остаток</th>
+                      <th>Ед. изм.</th>
+                      <th>Стандарт</th>
+                      <th>Регион</th>
+                      <th>VIP</th>
+                      {!isReadOnly && <th>Действия</th>}
                     </tr>
-                  ) : (
-                    products.map((product) => (
-                      <tr key={product.id}>
-                        <td>{product.name}</td>
-                        <td>
-                          <span className={styles.sku}>{product.sku}</span>
-                        </td>
-                        <td>{product.category?.name || '-'}</td>
-                        <td>{product.warehouse_name || product.warehouse?.name || '-'}</td>
-                        <td>{product.unit}</td>
-                        <td className={styles.price}>
-                          {parseFloat(product.selling_price).toLocaleString('ru-RU')} ₽
-                        </td>
-                        <td className={styles.price}>
-                          {parseFloat(product.regional_price || product.selling_price || 0).toLocaleString('ru-RU')} ₽
-                        </td>
-                        <td className={styles.price}>
-                          {parseFloat(product.vip_price || product.selling_price || 0).toLocaleString('ru-RU')} ₽
-                        </td>
-                        <td>
-                          <div className={styles.actions}>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => navigate(`/products/edit/${product.id}`)}
-                            >
-                              <Pencil size={18} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDelete(product.id)}
-                            >
-                              <Trash2 size={18} />
-                            </Button>
-                          </div>
+                  </thead>
+                  <tbody>
+                    {products.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={isReadOnly ? 9 : 10}
+                          style={{ textAlign: 'center', padding: '40px' }}
+                        >
+                          Товары не найдены
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ) : (
+                      products.map((product) => {
+                        const stock = getProductStock(product);
+
+                        return (
+                          <tr key={product.id}>
+                            <td>{product.name}</td>
+                            <td>
+                              <span className={styles.sku}>{product.sku}</span>
+                            </td>
+                            <td>{product.category?.name || product.category_name || '-'}</td>
+                            <td>{product.warehouse_name || product.warehouse?.name || '-'}</td>
+                            <td>
+                              <span
+                                className={`${styles.stock} ${isLowStock(stock) ? styles.lowStock : ''}`}
+                              >
+                                {stock ?? '-'}
+                              </span>
+                            </td>
+                            <td>{product.unit_display || product.unit}</td>
+                            <td className={styles.price}>
+                              {parseFloat(product.selling_price || 0).toLocaleString('ru-RU')} KGS
+                            </td>
+                            <td className={styles.price}>
+                              {parseFloat(
+                                product.regional_price || product.selling_price || 0
+                              ).toLocaleString('ru-RU')}{' '}
+                              KGS
+                            </td>
+                            <td className={styles.price}>
+                              {parseFloat(product.vip_price || product.selling_price || 0).toLocaleString(
+                                'ru-RU'
+                              )}{' '}
+                              KGS
+                            </td>
+                            {!isReadOnly && (
+                              <td>
+                                <div className={styles.actions}>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => navigate(`/products/edit/${product.id}`)}
+                                  >
+                                    <Pencil size={18} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleDelete(product.id)}
+                                  >
+                                    <Trash2 size={18} />
+                                  </Button>
+                                </div>
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Pagination
+                  current={page}
+                  pageSize={pageSize}
+                  total={totalProducts}
+                  showSizeChanger
+                  onChange={(nextPage, nextPageSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextPageSize);
+                  }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

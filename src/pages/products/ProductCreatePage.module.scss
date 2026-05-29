@@ -9,12 +9,18 @@
 .header {
   display: flex;
   align-items: center;
+  gap: $spacing-md;
 }
 
 .titleSection {
   display: flex;
   align-items: center;
   gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 .icon {
@@ -39,11 +45,30 @@
   gap: $spacing-md;
 }
 
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .sectionTitle {
   font-size: $font-lg;
   font-weight: 600;
   margin: 0;
   color: $text-primary;
+}
+
+.sectionHint {
+  margin: $spacing-xs 0 0;
+  color: $text-secondary;
+  font-size: $font-sm;
+  line-height: 1.5;
 }
 
 .grid {
@@ -64,6 +89,10 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
+
+  :global(.ant-select) {
+    width: 100%;
+  }
 }
 
 .label {
@@ -108,4 +137,96 @@
   gap: $spacing-md;
   padding-top: $spacing-md;
   border-top: 1px solid $border;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+  }
+
+  > * {
+    @media (max-width: 640px) {
+      width: 100%;
+    }
+  }
+}
+
+.stockInfo {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background: $bg-muted;
+
+  @media (max-width: 640px) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.stockLabel {
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.stockMeta {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.stockValue {
+  font-size: $font-lg;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.lowStock {
+  color: $destructive;
+}
+
+.packageList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.packageCard {
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background: white;
+}
+
+.packageCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+
+  h4 {
+    margin: 0;
+    font-size: $font-md;
+    font-weight: 600;
+    color: $text-primary;
+  }
+}
+
+.packageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.packageSwitch {
+  :global(.ant-form-item-control-input) {
+    min-height: 40px;
+  }
 }

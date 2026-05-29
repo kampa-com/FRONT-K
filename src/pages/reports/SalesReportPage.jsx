@@ -1,28 +1,70 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Pagination, Select, Spin, message } from 'antd';
+import { ArrowLeft, FileSpreadsheet, ShoppingCart } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
-import { ShoppingCart, ArrowLeft } from 'lucide-react';
-import { Spin, message } from 'antd';
-import { useGetSalesReportQuery } from '@/api/reportApi';
+import { useGetCustomersQuery } from '@/api/customerApi';
+import { useExportReportMutation, useGetSalesReportQuery } from '@/api/reportApi';
+import { useGetUsersQuery } from '@/api/userApi';
+import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import {
+  cleanParams,
+  downloadBlob,
   formatMoney,
+  getBlockCount,
+  getBlockResults,
   getItemValue,
   getPeriodParams,
   getSummaryValue,
   monthStart,
-  toList,
   toNumber,
   today,
 } from './reportUtils';
+import { SALE_STATUS_OPTIONS, DELIVERY_STATUS_OPTIONS } from '../sales/saleWorkflow';
 import styles from './StockReportPage.module.scss';
 
 const SalesReportPage = () => {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState({ start_date: monthStart(), end_date: today() });
+  const [filters, setFilters] = useState({
+    start_date: monthStart(),
+    end_date: today(),
+    customer: undefined,
+    warehouse: undefined,
+    status: undefined,
+    delivery_status: undefined,
+    assigned_agent: undefined,
+    search: '',
+  });
   const [draftFilters, setDraftFilters] = useState(filters);
-  const { data, isLoading, error } = useGetSalesReportQuery(getPeriodParams(filters));
-  const rows = data?.documents || toList(data);
-  const topProducts = data?.top_products || [];
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  const params = useMemo(
+    () =>
+      cleanParams({
+        ...getPeriodParams(filters),
+        customer: filters.customer,
+        warehouse: filters.warehouse,
+        status: filters.status,
+        delivery_status: filters.delivery_status,
+        assigned_agent: filters.assigned_agent,
+        search: filters.search,
+        page,
+        page_size: pageSize,
+      }),
+    [filters, page, pageSize]
+  );
+
+  const { data, isLoading, error } = useGetSalesReportQuery(params);
+  const { data: customersData } = useGetCustomersQuery({ page_size: 200 });
+  const { data: warehousesData } = useGetWarehousesQuery({ page_size: 200 });
+  const { data: usersData } = useGetUsersQuery({ role: 'agent', page_size: 200 });
+  const [exportReport, { isLoading: isExporting }] = useExportReportMutation();
+
+  const rows = getBlockResults(data, 'documents', ['documents']);
+  const documentsCount = getBlockCount(data, 'documents', rows.length);
+  const topProducts = getBlockResults(data, 'top_products', ['top_products']);
+  const topProductsCount = getBlockCount(data, 'top_products', topProducts.length);
   const totalSales = getSummaryValue(
     data,
     ['total_amount', 'total_sales', 'revenue'],
@@ -39,6 +81,32 @@ const SalesReportPage = () => {
       message.error('Ошибка при загрузке отчета по продажам');
     }
   }, [error]);
+
+  const applyFilters = () => {
+    setPage(1);
+    setFilters(draftFilters);
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportReport({
+        reportType: 'sales',
+        ...cleanParams({
+          ...getPeriodParams(filters),
+          customer: filters.customer,
+          warehouse: filters.warehouse,
+          status: filters.status,
+          delivery_status: filters.delivery_status,
+          assigned_agent: filters.assigned_agent,
+          search: filters.search,
+        }),
+      }).unwrap();
+      downloadBlob(blob, `sales-report-${today()}.xlsx`);
+    } catch (exportError) {
+      console.error('Export sales report error:', exportError);
+      message.error('Не удалось выгрузить Excel');
+    }
+  };
 
   return (
     <div className={styles.container}>
@@ -57,9 +125,89 @@ const SalesReportPage = () => {
       <Card>
         <div className={styles.filters}>
           <div className={styles.filterGroup}>
-            <Input type="date" value={draftFilters.start_date} onChange={(event) => setDraftFilters((prev) => ({ ...prev, start_date: event.target.value }))} />
-            <Input type="date" value={draftFilters.end_date} onChange={(event) => setDraftFilters((prev) => ({ ...prev, end_date: event.target.value }))} />
-            <Button variant="outline" onClick={() => setFilters(draftFilters)}>Применить</Button>
+            <Input
+              type="date"
+              value={draftFilters.start_date}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, start_date: event.target.value }))
+              }
+            />
+            <Input
+              type="date"
+              value={draftFilters.end_date}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, end_date: event.target.value }))
+              }
+            />
+            <Select
+              allowClear
+              placeholder="Клиент"
+              value={draftFilters.customer}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, customer: value }))}
+              options={(customersData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+            />
+            <Select
+              allowClear
+              placeholder="Склад"
+              value={draftFilters.warehouse}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, warehouse: value }))}
+              options={(warehousesData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+            />
+            <Select
+              allowClear
+              placeholder="Статус продажи"
+              value={draftFilters.status}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
+              options={SALE_STATUS_OPTIONS}
+            />
+            <Select
+              allowClear
+              placeholder="Статус доставки"
+              value={draftFilters.delivery_status}
+              className={styles.filterControl}
+              onChange={(value) =>
+                setDraftFilters((prev) => ({ ...prev, delivery_status: value }))
+              }
+              options={DELIVERY_STATUS_OPTIONS}
+            />
+            <Select
+              allowClear
+              placeholder="Агент"
+              value={draftFilters.assigned_agent}
+              className={styles.filterControl}
+              onChange={(value) =>
+                setDraftFilters((prev) => ({ ...prev, assigned_agent: value }))
+              }
+              options={(usersData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.full_name || item.email,
+              }))}
+            />
+            <Input
+              placeholder="Поиск по номеру, клиенту, товару"
+              value={draftFilters.search}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, search: event.target.value }))
+              }
+            />
+          </div>
+          <div className={styles.filterActions}>
+            <Button variant="outline" onClick={applyFilters}>
+              Применить
+            </Button>
+            <Button variant="outline" onClick={handleExport} loading={isExporting}>
+              <FileSpreadsheet size={16} />
+              Excel
+            </Button>
           </div>
         </div>
 
@@ -74,11 +222,15 @@ const SalesReportPage = () => {
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Количество продаж</span>
-            <span className={styles.summaryValue}>{getSummaryValue(data, ['documents_count'], rows.length)}</span>
+            <span className={styles.summaryValue}>
+              {getSummaryValue(data, ['documents_count'], documentsCount)}
+            </span>
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Долг клиентов</span>
-            <span className={styles.summaryValue}>{formatMoney(getSummaryValue(data, ['balance'], 0))}</span>
+            <span className={styles.summaryValue}>
+              {formatMoney(getSummaryValue(data, ['balance'], 0))}
+            </span>
           </div>
         </div>
 
@@ -86,58 +238,94 @@ const SalesReportPage = () => {
           <div style={{ textAlign: 'center', padding: '50px' }}>
             <Spin size="large" />
           </div>
+        ) : rows.length === 0 ? (
+          <div className={styles.emptyState}>Нет данных по выбранным фильтрам</div>
         ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Дата</th>
-                  <th>Номер</th>
-                  <th>Клиент</th>
-                  <th>Статус</th>
-                  <th>Сумма</th>
-                  <th>Оплачено</th>
-                  <th>Долг</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((item) => (
-                  <tr key={getItemValue(item, ['id', 'number'])}>
-                    <td>{new Date(getItemValue(item, ['date'])).toLocaleDateString('ru-RU')}</td>
-                    <td className={styles.sku}>{getItemValue(item, ['number'])}</td>
-                    <td>{getItemValue(item, ['customer_name', 'customer.name', 'client'])}</td>
-                    <td>{getItemValue(item, ['status_display', 'status'])}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['total_amount', 'total'], 0))}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['paid_amount'], 0))}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['balance'], 0))}</td>
+          <>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Номер</th>
+                    <th>Клиент</th>
+                    <th>Статус</th>
+                    <th>Сумма</th>
+                    <th>Оплачено</th>
+                    <th>Долг</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((item) => (
+                    <tr key={getItemValue(item, ['id', 'number'])}>
+                      <td>{new Date(getItemValue(item, ['date'])).toLocaleDateString('ru-RU')}</td>
+                      <td className={styles.sku}>{getItemValue(item, ['number'])}</td>
+                      <td>{getItemValue(item, ['customer_name', 'customer.name', 'client'])}</td>
+                      <td>{getItemValue(item, ['status_display', 'status'])}</td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['total_amount', 'total'], 0))}
+                      </td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['paid_amount'], 0))}
+                      </td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['balance'], 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.paginationRow}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={documentsCount}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
+          </>
         )}
 
         {topProducts.length > 0 && (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Топ товар</th>
-                  <th>Продано</th>
-                  <th>Выручка</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topProducts.map((item) => (
-                  <tr key={item.product_id}>
-                    <td>{item.product_name}</td>
-                    <td>{item.quantity_sold}</td>
-                    <td className={styles.totalValue}>{formatMoney(item.revenue)}</td>
+          <>
+            <h2 className={styles.sectionTitle}>Топ товаров</h2>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Продано</th>
+                    <th>Выручка</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {topProducts.map((item) => (
+                    <tr key={item.product_id || item.product_name}>
+                      <td>{item.product_name}</td>
+                      <td>{item.quantity_sold}</td>
+                      <td className={styles.totalValue}>{formatMoney(item.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {topProductsCount > pageSize && (
+              <div className={styles.paginationRow}>
+                <Pagination
+                  current={page}
+                  pageSize={pageSize}
+                  total={topProductsCount}
+                  showSizeChanger={false}
+                  onChange={(nextPage) => setPage(nextPage)}
+                />
+              </div>
+            )}
+          </>
         )}
       </Card>
     </div>

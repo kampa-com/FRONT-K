@@ -1,16 +1,16 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Select, message } from 'antd';
-import { Button, Input, Card } from '@/components/ui';
-import { ShoppingBag, ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Button, Card, Input } from '@/components/ui';
 import { useCreatePaymentMutation, useGetCashboxesQuery } from '@/api/financeApi';
 import { useGetProductsQuery } from '@/api/productApi';
-import {
-  useConfirmPurchaseMutation,
-  useCreatePurchaseMutation,
-} from '@/api/purchaseApi';
+import { useConfirmPurchaseMutation, useCreatePurchaseMutation } from '@/api/purchaseApi';
 import { useGetSuppliersQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
+import { isAdminPurchaseRole } from './purchaseWorkflowPermissions';
 import styles from '../sales/SaleCreatePage.module.scss';
 
 const newPurchaseItem = () => ({
@@ -23,8 +23,17 @@ const newPurchaseItem = () => ({
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
+const SelectField = ({ label, ...props }) => (
+  <div className={styles.inputGroup}>
+    <label className={styles.label}>{label}</label>
+    <Select {...props} />
+  </div>
+);
+
 const PurchaseCreatePage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUser = useSelector(selectCurrentUser);
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     supplier: undefined,
@@ -36,11 +45,22 @@ const PurchaseCreatePage = () => {
     on_credit: false,
   });
   const [items, setItems] = useState([newPurchaseItem()]);
+  const canAccessPurchaseCreate = isAdminPurchaseRole(currentUser?.role);
 
-  const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery();
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
-  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
-  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
+  const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery(undefined, {
+    skip: !canAccessPurchaseCreate,
+  });
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery(undefined, {
+    skip: !canAccessPurchaseCreate,
+  });
+  const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery(
+    { page_size: 200 },
+    { skip: !canAccessPurchaseCreate }
+  );
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery(
+    { page_size: 200 },
+    { skip: !canAccessPurchaseCreate }
+  );
   const [createPurchase, { isLoading: isCreating }] = useCreatePurchaseMutation();
   const [confirmPurchase, { isLoading: isConfirming }] = useConfirmPurchaseMutation();
   const [createPayment, { isLoading: isCreatingPayment }] = useCreatePaymentMutation();
@@ -50,6 +70,31 @@ const PurchaseCreatePage = () => {
   const warehouses = toList(warehousesData);
   const products = toList(productsData);
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
+  const canConfirmPurchase = isAdminPurchaseRole(currentUser?.role);
+
+  useEffect(() => {
+    if (!location.state?.prefillSupplierId) {
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      supplier: prev.supplier ?? location.state.prefillSupplierId,
+      on_credit: true,
+    }));
+  }, [location.state]);
+
+  if (!canAccessPurchaseCreate) {
+    return (
+      <div className={styles.container}>
+        <Card>
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            Создание закупки недоступно для вашей роли.
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -61,14 +106,8 @@ const PurchaseCreatePage = () => {
     );
   };
 
-  const addItem = () => {
-    setItems((prev) => [...prev, newPurchaseItem()]);
-  };
-
-  const removeItem = (id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
+  const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);
+  const removeItem = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
   const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
@@ -77,9 +116,9 @@ const PurchaseCreatePage = () => {
       Object.entries(error.data).forEach(([field, errors]) => {
         message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
       });
-    } else {
-      message.error(fallback);
+      return;
     }
+    message.error(fallback);
   };
 
   const buildPayload = () => ({
@@ -98,7 +137,6 @@ const PurchaseCreatePage = () => {
 
   const createInitialPayment = (purchase) => {
     const paymentAmount = Number(formData.paymentAmount || 0);
-
     if (paymentAmount <= 0) {
       return null;
     }
@@ -116,7 +154,7 @@ const PurchaseCreatePage = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const shouldConfirm = event.nativeEvent.submitter?.value === 'confirm';
+    const shouldConfirm = canConfirmPurchase && event.nativeEvent.submitter?.value === 'confirm';
 
     if (!formData.date || !formData.supplier || !formData.warehouse) {
       message.error('Заполните дату, поставщика и склад');
@@ -128,7 +166,7 @@ const PurchaseCreatePage = () => {
     );
 
     if (hasInvalidItem) {
-      message.error('В каждом товаре выберите товар, количество и цену');
+      message.error('Проверьте товары, количество и цену');
       return;
     }
 
@@ -141,7 +179,7 @@ const PurchaseCreatePage = () => {
     }
 
     if (paymentAmount > total) {
-      message.error('Сумма оплаты не может быть больше итога закупки');
+      message.error('Сумма оплаты не может быть больше суммы закупки');
       return;
     }
 
@@ -159,16 +197,10 @@ const PurchaseCreatePage = () => {
 
       await createInitialPayment(purchase);
 
-      const balance = total - paymentAmount;
-
-      if (paymentAmount > 0 && balance > 0) {
-        message.success(`Закупка создана. Оплачено ${toMoney(paymentAmount)}, долг поставщику ${toMoney(balance)}`);
-      } else if (paymentAmount >= total && total > 0) {
-        message.success('Закупка создана и полностью оплачена');
-      } else if (shouldConfirm) {
-        message.success('Закупка создана и подтверждена. Оплаты нет, сумма ушла в долг поставщику');
+      if (shouldConfirm) {
+        message.success('Закупка создана и подтверждена');
       } else {
-        message.success('Закупка создана. Оплаты нет, сумма ушла в долг поставщику');
+        message.success('Закупка создана как черновик');
       }
 
       navigate('/purchases');
@@ -191,7 +223,9 @@ const PurchaseCreatePage = () => {
         title={
           <div className={styles.titleSection}>
             <ShoppingBag className={styles.icon} />
-            <h2 className={styles.title}>Создание закупки</h2>
+            <h2 className={styles.title}>
+              {canConfirmPurchase ? 'Создание закупки' : 'Запрос на закупку'}
+            </h2>
           </div>
         }
       >
@@ -202,14 +236,15 @@ const PurchaseCreatePage = () => {
               <Input
                 name="date"
                 type="date"
+                label="Дата"
                 value={formData.date}
                 onChange={(event) => handleChange('date', event.target.value)}
                 disabled={isSubmitting}
                 required
               />
 
-              <Select
-                placeholder="Поставщик"
+              <SelectField
+                label="Поставщик"
                 value={formData.supplier}
                 onChange={(value) => handleChange('supplier', value)}
                 loading={isLoadingSuppliers}
@@ -220,8 +255,8 @@ const PurchaseCreatePage = () => {
                 }))}
               />
 
-              <Select
-                placeholder="Склад"
+              <SelectField
+                label="Склад"
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
@@ -231,28 +266,27 @@ const PurchaseCreatePage = () => {
                   label: warehouse.name,
                 }))}
               />
-
             </div>
           </div>
 
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Оплата при создании</h3>
             <div className={styles.paymentHint}>
-              Если поставщику не платили сейчас, оставьте сумму 0. Долг будет равен итогу закупки.
+              Если поставщику не платили сейчас, оставьте сумму 0.
             </div>
             <div className={styles.grid}>
               <Input
                 type="number"
                 min="0"
                 step="0.01"
+                label="Оплачено сейчас"
                 value={formData.paymentAmount}
                 onChange={(event) => handleChange('paymentAmount', event.target.value)}
                 disabled={isSubmitting}
-                placeholder="Оплачено сейчас"
               />
 
-              <Select
-                placeholder="Касса"
+              <SelectField
+                label="Касса"
                 value={formData.paymentCashbox}
                 onChange={(value) => handleChange('paymentCashbox', value)}
                 loading={isLoadingCashboxes}
@@ -263,8 +297,8 @@ const PurchaseCreatePage = () => {
                 }))}
               />
 
-              <Select
-                placeholder="Метод оплаты"
+              <SelectField
+                label="Метод оплаты"
                 value={formData.paymentMethod}
                 onChange={(value) => handleChange('paymentMethod', value)}
                 disabled={isSubmitting || Number(formData.paymentAmount || 0) <= 0}
@@ -282,17 +316,6 @@ const PurchaseCreatePage = () => {
                   {Math.max(calculateTotal() - Number(formData.paymentAmount || 0), 0).toLocaleString('ru-RU')} KGS
                 </strong>
               </div>
-
-              <Select
-                placeholder="Товар в долг"
-                value={formData.on_credit}
-                onChange={(value) => handleChange('on_credit', value)}
-                disabled={isSubmitting}
-                options={[
-                  { value: false, label: 'Нет' },
-                  { value: true, label: 'Да' },
-                ]}
-              />
             </div>
           </div>
 
@@ -313,7 +336,7 @@ const PurchaseCreatePage = () => {
                     <th style={{ width: '120px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th style={{ width: '140px' }}>Сумма</th>
-                    <th style={{ width: '50px' }}></th>
+                    <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
                 <tbody>
@@ -391,8 +414,9 @@ const PurchaseCreatePage = () => {
 
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Примечание</h3>
-            <textarea
+            <Input.TextArea
               name="note"
+              label="Примечание"
               placeholder="Дополнительная информация"
               value={formData.note}
               onChange={(event) => handleChange('note', event.target.value)}
@@ -406,9 +430,11 @@ const PurchaseCreatePage = () => {
             <Button type="primary" htmlType="submit" loading={isSubmitting}>
               Сохранить черновик
             </Button>
-            <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
-              Создать и подтвердить
-            </Button>
+            {canConfirmPurchase && (
+              <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
+                Создать и подтвердить
+              </Button>
+            )}
             <Button htmlType="button" variant="outline" onClick={() => navigate('/purchases')} disabled={isSubmitting}>
               Отмена
             </Button>

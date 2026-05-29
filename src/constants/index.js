@@ -98,11 +98,14 @@ export const ROUTES = {
   SALE_EDIT: '/sales/edit',
   SALE_POS: '/sales/pos',
   SALE_DELIVERIES: '/sales/deliveries',
+  SALE_WAREHOUSE_QUEUE: '/sales/warehouse-queue',
+  SALE_PAYMENT_REVIEW: '/sales/payment-review',
   SALE_RETURNS: '/sales/returns',
 
   PURCHASES: '/purchases',
   PURCHASE_CREATE: '/purchases/create',
   PURCHASE_EDIT: '/purchases/edit',
+  PURCHASE_DELIVERIES: '/purchases/deliveries',
   PURCHASE_RECEIVING: '/purchases/receiving',
 
   FINANCE: '/finance',

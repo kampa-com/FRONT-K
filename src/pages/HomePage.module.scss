@@ -321,7 +321,7 @@
 
 @media (max-width: 767px) {
   .container {
-    padding: 16px;
+    padding: 12px;
   }
 
   .hero {
@@ -342,5 +342,10 @@
   .taskMeta {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .queueCard {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

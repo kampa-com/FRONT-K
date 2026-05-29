@@ -9,6 +9,7 @@
 .header {
   display: flex;
   align-items: center;
+  gap: $spacing-md;
 
   @media (max-width: 767px) {
     align-items: flex-start;
@@ -19,6 +20,11 @@
   display: flex;
   align-items: center;
   gap: $spacing-md;
+
+  @media (max-width: 640px) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 .icon {
@@ -75,6 +81,10 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
+
+  :global(.ant-select) {
+    width: 100%;
+  }
 }
 
 .label {
@@ -100,11 +110,13 @@
 
 .itemsTable {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid $border;
   border-radius: $border-radius;
 
   table {
     width: 100%;
+    min-width: 640px;
     border-collapse: collapse;
 
     th,
@@ -130,6 +142,18 @@
 .itemTotal {
   font-weight: 600;
   text-align: right;
+}
+
+.itemCellStack {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.itemMeta {
+  color: $text-secondary;
+  font-size: $font-xs;
+  line-height: 1.4;
 }
 
 .totalSection {
@@ -165,13 +189,16 @@
   background-color: #eff6ff;
   color: $text-secondary;
   font-size: $font-sm;
+  line-height: 1.5;
 }
 
 .debtPreview {
   display: flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $border-radius;
+  background-color: $bg-muted;
   color: $text-secondary;
   font-size: $font-sm;
 
@@ -204,5 +231,11 @@
 
   @media (max-width: 640px) {
     flex-direction: column;
+  }
+
+  > * {
+    @media (max-width: 640px) {
+      width: 100%;
+    }
   }
 }

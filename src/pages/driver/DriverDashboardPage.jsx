@@ -12,9 +12,8 @@ import {
   useMarkSalePaidMutation,
   useUpdateSaleDeliveryStatusMutation,
 } from '@/api/saleApi';
+import { getRows, getTotal } from '@/utils/apiList';
 import styles from './DriverDashboardPage.module.scss';
-
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 
@@ -36,18 +35,19 @@ const getErrorMessage = (error, fallback) => {
 
 const DriverDashboardPage = () => {
   const [notes, setNotes] = useState({});
-  const { data, isLoading, error } = useGetMyPurchaseDeliveriesQuery();
+  const { data, isLoading, error } = useGetMyPurchaseDeliveriesQuery({ page_size: 8 });
   const {
     data: salesData,
     isLoading: isLoadingSales,
     error: salesError,
-  } = useGetMySaleDeliveriesQuery();
+  } = useGetMySaleDeliveriesQuery({ page_size: 8 });
   const [startDelivery, { isLoading: isStarting }] = useStartPurchaseDeliveryMutation();
   const [arriveDelivery, { isLoading: isArriving }] = useArrivePurchaseDeliveryMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingSaleDelivery }] = useUpdateSaleDeliveryStatusMutation();
   const [markSalePaid, { isLoading: isMarkingSalePaid }] = useMarkSalePaidMutation();
-  const deliveries = toList(data);
-  const saleDeliveries = toList(salesData);
+  const deliveries = getRows(data);
+  const saleDeliveries = getRows(salesData);
+  const totalDeliveries = getTotal(data);
 
   useEffect(() => {
     if (error) {
@@ -120,7 +120,7 @@ const DriverDashboardPage = () => {
           <p className={styles.muted}>Закупки, назначенные вам для доставки от поставщика на склад.</p>
         </div>
         <div className={styles.counter}>
-          <strong>{deliveries.length}</strong>
+          <strong>{totalDeliveries}</strong>
           <span>закупок в доставке</span>
         </div>
       </div>

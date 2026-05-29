@@ -1,28 +1,69 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Pagination, Select, Spin, message } from 'antd';
+import { ArrowLeft, FileSpreadsheet, ShoppingBag } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
-import { ShoppingBag, ArrowLeft } from 'lucide-react';
-import { Spin, message } from 'antd';
-import { useGetPurchasesReportQuery } from '@/api/reportApi';
+import { useGetPurchasesReportQuery, useExportReportMutation } from '@/api/reportApi';
+import { useGetSuppliersQuery } from '@/api/supplierApi';
+import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import {
+  cleanParams,
+  downloadBlob,
   formatMoney,
+  getBlockCount,
+  getBlockResults,
   getItemValue,
   getPeriodParams,
   getSummaryValue,
   monthStart,
-  toList,
   toNumber,
   today,
 } from './reportUtils';
+import { PURCHASE_STATUS_LABELS } from '../purchases/purchaseWorkflow';
 import styles from './StockReportPage.module.scss';
+
+const purchaseStatusOptions = Object.entries(PURCHASE_STATUS_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 const PurchasesReportPage = () => {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState({ start_date: monthStart(), end_date: today() });
+  const [filters, setFilters] = useState({
+    start_date: monthStart(),
+    end_date: today(),
+    supplier: undefined,
+    warehouse: undefined,
+    status: undefined,
+    search: '',
+  });
   const [draftFilters, setDraftFilters] = useState(filters);
-  const { data, isLoading, error } = useGetPurchasesReportQuery(getPeriodParams(filters));
-  const rows = data?.documents || toList(data);
-  const topProducts = data?.top_products || [];
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  const params = useMemo(
+    () =>
+      cleanParams({
+        ...getPeriodParams(filters),
+        supplier: filters.supplier,
+        warehouse: filters.warehouse,
+        status: filters.status,
+        search: filters.search,
+        page,
+        page_size: pageSize,
+      }),
+    [filters, page, pageSize]
+  );
+
+  const { data, isLoading, error } = useGetPurchasesReportQuery(params);
+  const { data: suppliersData } = useGetSuppliersQuery({ page_size: 200 });
+  const { data: warehousesData } = useGetWarehousesQuery({ page_size: 200 });
+  const [exportReport, { isLoading: isExporting }] = useExportReportMutation();
+
+  const rows = getBlockResults(data, 'documents', ['documents']);
+  const documentsCount = getBlockCount(data, 'documents', rows.length);
+  const topProducts = getBlockResults(data, 'top_products', ['top_products']);
+  const topProductsCount = getBlockCount(data, 'top_products', topProducts.length);
   const totalPurchases = getSummaryValue(
     data,
     ['total_purchases', 'total_amount'],
@@ -39,6 +80,30 @@ const PurchasesReportPage = () => {
       message.error('Ошибка при загрузке отчета по закупкам');
     }
   }, [error]);
+
+  const applyFilters = () => {
+    setPage(1);
+    setFilters(draftFilters);
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportReport({
+        reportType: 'purchases',
+        ...cleanParams({
+          ...getPeriodParams(filters),
+          supplier: filters.supplier,
+          warehouse: filters.warehouse,
+          status: filters.status,
+          search: filters.search,
+        }),
+      }).unwrap();
+      downloadBlob(blob, `purchases-report-${today()}.xlsx`);
+    } catch (exportError) {
+      console.error('Export purchases report error:', exportError);
+      message.error('Не удалось выгрузить Excel');
+    }
+  };
 
   return (
     <div className={styles.container}>
@@ -57,9 +122,66 @@ const PurchasesReportPage = () => {
       <Card>
         <div className={styles.filters}>
           <div className={styles.filterGroup}>
-            <Input type="date" value={draftFilters.start_date} onChange={(event) => setDraftFilters((prev) => ({ ...prev, start_date: event.target.value }))} />
-            <Input type="date" value={draftFilters.end_date} onChange={(event) => setDraftFilters((prev) => ({ ...prev, end_date: event.target.value }))} />
-            <Button variant="outline" onClick={() => setFilters(draftFilters)}>Применить</Button>
+            <Input
+              type="date"
+              value={draftFilters.start_date}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, start_date: event.target.value }))
+              }
+            />
+            <Input
+              type="date"
+              value={draftFilters.end_date}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, end_date: event.target.value }))
+              }
+            />
+            <Select
+              allowClear
+              placeholder="Поставщик"
+              value={draftFilters.supplier}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, supplier: value }))}
+              options={(suppliersData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+            />
+            <Select
+              allowClear
+              placeholder="Склад"
+              value={draftFilters.warehouse}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, warehouse: value }))}
+              options={(warehousesData?.results || []).map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
+            />
+            <Select
+              allowClear
+              placeholder="Статус"
+              value={draftFilters.status}
+              className={styles.filterControl}
+              onChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
+              options={purchaseStatusOptions}
+            />
+            <Input
+              placeholder="Поиск по номеру, поставщику, товару"
+              value={draftFilters.search}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, search: event.target.value }))
+              }
+            />
+          </div>
+          <div className={styles.filterActions}>
+            <Button variant="outline" onClick={applyFilters}>
+              Применить
+            </Button>
+            <Button variant="outline" onClick={handleExport} loading={isExporting}>
+              <FileSpreadsheet size={16} />
+              Excel
+            </Button>
           </div>
         </div>
 
@@ -74,11 +196,15 @@ const PurchasesReportPage = () => {
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Количество закупок</span>
-            <span className={styles.summaryValue}>{getSummaryValue(data, ['documents_count'], rows.length)}</span>
+            <span className={styles.summaryValue}>
+              {getSummaryValue(data, ['documents_count'], documentsCount)}
+            </span>
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Долг поставщикам</span>
-            <span className={styles.summaryValue}>{formatMoney(getSummaryValue(data, ['balance'], 0))}</span>
+            <span className={styles.summaryValue}>
+              {formatMoney(getSummaryValue(data, ['balance'], 0))}
+            </span>
           </div>
         </div>
 
@@ -86,58 +212,94 @@ const PurchasesReportPage = () => {
           <div style={{ textAlign: 'center', padding: '50px' }}>
             <Spin size="large" />
           </div>
+        ) : rows.length === 0 ? (
+          <div className={styles.emptyState}>Нет данных по выбранным фильтрам</div>
         ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Дата</th>
-                  <th>Номер</th>
-                  <th>Поставщик</th>
-                  <th>Статус</th>
-                  <th>Сумма</th>
-                  <th>Оплачено</th>
-                  <th>Долг</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((item) => (
-                  <tr key={getItemValue(item, ['id', 'number'])}>
-                    <td>{new Date(getItemValue(item, ['date'])).toLocaleDateString('ru-RU')}</td>
-                    <td className={styles.sku}>{getItemValue(item, ['number'])}</td>
-                    <td>{getItemValue(item, ['supplier_name', 'supplier'])}</td>
-                    <td>{getItemValue(item, ['status_display', 'status'])}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['total_amount', 'total'], 0))}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['paid_amount'], 0))}</td>
-                    <td className={styles.totalValue}>{formatMoney(getItemValue(item, ['balance'], 0))}</td>
+          <>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Номер</th>
+                    <th>Поставщик</th>
+                    <th>Статус</th>
+                    <th>Сумма</th>
+                    <th>Оплачено</th>
+                    <th>Долг</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((item) => (
+                    <tr key={getItemValue(item, ['id', 'number'])}>
+                      <td>{new Date(getItemValue(item, ['date'])).toLocaleDateString('ru-RU')}</td>
+                      <td className={styles.sku}>{getItemValue(item, ['number'])}</td>
+                      <td>{getItemValue(item, ['supplier_name', 'supplier'])}</td>
+                      <td>{getItemValue(item, ['status_display', 'status'])}</td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['total_amount', 'total'], 0))}
+                      </td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['paid_amount'], 0))}
+                      </td>
+                      <td className={styles.totalValue}>
+                        {formatMoney(getItemValue(item, ['balance'], 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.paginationRow}>
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={documentsCount}
+                showSizeChanger
+                onChange={(nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                }}
+              />
+            </div>
+          </>
         )}
 
         {topProducts.length > 0 && (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Топ товар</th>
-                  <th>Закуплено</th>
-                  <th>Сумма</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topProducts.map((item) => (
-                  <tr key={item.product_id}>
-                    <td>{item.product_name}</td>
-                    <td>{item.quantity_purchased}</td>
-                    <td className={styles.totalValue}>{formatMoney(item.total_cost)}</td>
+          <>
+            <h2 className={styles.sectionTitle}>Топ товаров</h2>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Товар</th>
+                    <th>Закуплено</th>
+                    <th>Сумма</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {topProducts.map((item) => (
+                    <tr key={item.product_id || item.product_name}>
+                      <td>{item.product_name}</td>
+                      <td>{item.quantity_purchased}</td>
+                      <td className={styles.totalValue}>{formatMoney(item.total_cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {topProductsCount > pageSize && (
+              <div className={styles.paginationRow}>
+                <Pagination
+                  current={page}
+                  pageSize={pageSize}
+                  total={topProductsCount}
+                  showSizeChanger={false}
+                  onChange={(nextPage) => setPage(nextPage)}
+                />
+              </div>
+            )}
+          </>
         )}
       </Card>
     </div>
