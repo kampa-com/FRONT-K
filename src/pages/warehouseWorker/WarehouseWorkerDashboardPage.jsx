@@ -56,8 +56,20 @@ const normalizeAmount = (value, fallback = 0) => {
 const getItemLabel = (item, index) =>
   item.product_name || item.product?.name || item.name || `Товар #${item.product || index + 1}`;
 
+const getItemUnitLabel = (item) => item.unit_display || item.unit || 'ед.';
+
+const getAcceptedDraftValue = (drafts, purchaseId, item) =>
+  drafts[purchaseId]?.[item.id] ?? String(item.accepted_quantity ?? item.quantity ?? '0');
+
+const getReturnedDisplayValue = (acceptedQuantity, item) => {
+  const ordered = Number(item.quantity || 0);
+  const accepted = Number(acceptedQuantity || 0);
+  return Math.max(ordered - accepted, 0).toFixed(2);
+};
+
 const WarehouseWorkerDashboardPage = () => {
   const [notes, setNotes] = useState({});
+  const [acceptedDrafts, setAcceptedDrafts] = useState({});
   const [selectedWarehouse, setSelectedWarehouse] = useState(undefined);
   const [adjustForm] = Form.useForm();
   const [adjustingStock, setAdjustingStock] = useState(null);
@@ -163,11 +175,37 @@ const WarehouseWorkerDashboardPage = () => {
     setNotes((prev) => ({ ...prev, [id]: value }));
   };
 
+  const setAcceptedQuantity = (purchaseId, itemId, value) => {
+    setAcceptedDrafts((prev) => ({
+      ...prev,
+      [purchaseId]: {
+        ...prev[purchaseId],
+        [itemId]: value,
+      },
+    }));
+  };
+
   const handleReceive = async (purchase) => {
     try {
-      await receivePurchase({ id: purchase.id, note: notes[purchase.id] || 'Товар принят полностью' }).unwrap();
+      await receivePurchase({
+        id: purchase.id,
+        note: notes[purchase.id] || 'Товар принят полностью',
+        items: getPurchaseItems(purchase)
+          .filter((item) => item?.id)
+          .map((item) => ({
+            item_id: item.id,
+            accepted_quantity: String(
+              acceptedDrafts[purchase.id]?.[item.id] ?? item.accepted_quantity ?? item.quantity ?? '0'
+            ),
+          })),
+      }).unwrap();
       message.success('Закупка принята на склад');
       setNote(purchase.id, '');
+      setAcceptedDrafts((prev) => {
+        const next = { ...prev };
+        delete next[purchase.id];
+        return next;
+      });
     } catch (error) {
       console.error('Receive purchase error:', error);
       if (error?.data) {
@@ -408,14 +446,37 @@ const WarehouseWorkerDashboardPage = () => {
                         {getPurchaseItems(purchase).length > 0 ? (
                           getPurchaseItems(purchase).map((item, index) => {
                             const stock = resolveStockFromMap(stockMap, item);
+                            const acceptedValue = getAcceptedDraftValue(acceptedDrafts, purchase.id, item);
 
                             return (
-                              <span
-                                key={item.id || `${purchase.id}-${index}`}
-                                className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
-                              >
-                                {getItemLabel(item, index)}: {item.quantity} · остаток: {stock ?? '-'}
-                              </span>
+                              <div key={item.id || `${purchase.id}-${index}`} className={styles.itemEditorRow}>
+                                <div className={styles.itemEditorMain}>
+                                  <strong>{getItemLabel(item, index)}</strong>
+                                  <span>
+                                    Заказано: {item.quantity} {getItemUnitLabel(item)}
+                                  </span>
+                                  <span>
+                                    Остаток: {stock ?? '-'} {getItemUnitLabel(item)}
+                                  </span>
+                                  <span>
+                                    Возврат поставщику: {getReturnedDisplayValue(acceptedValue, item)}{' '}
+                                    {getItemUnitLabel(item)}
+                                  </span>
+                                </div>
+                                <label className={styles.itemEditorField}>
+                                  <span>Принять</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={item.quantity || undefined}
+                                    step="0.01"
+                                    value={acceptedValue}
+                                    onChange={(event) =>
+                                      setAcceptedQuantity(purchase.id, item.id, event.target.value)
+                                    }
+                                  />
+                                </label>
+                              </div>
                             );
                           })
                         ) : (

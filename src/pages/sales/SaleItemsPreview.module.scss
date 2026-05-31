@@ -1,0 +1,141 @@
+@import '../../assets/styles/variables.scss';
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-md;
+  color: $text-secondary;
+}
+
+.number {
+  color: $primary;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-sm;
+    border-bottom: 1px solid $border;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background-color: $bg-muted;
+    color: $text-secondary;
+    font-size: $font-xs;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}
+
+.itemName {
+  margin: 0;
+  color: $text-primary;
+  font-weight: 700;
+}
+
+.itemMeta {
+  margin-top: 4px;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.quantity {
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.quantitySub {
+  margin-top: 4px;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.money {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.mobileList {
+  display: none;
+}
+
+.mobileCard {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: #fff;
+}
+
+.mobileHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-sm;
+}
+
+.mobileIndex {
+  color: $text-secondary;
+  font-size: $font-sm;
+  font-weight: 700;
+}
+
+.mobileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm $spacing-md;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: $text-secondary;
+  font-size: $font-xs;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.value {
+  color: $text-primary;
+  font-weight: 600;
+}
+
+.empty {
+  padding: $spacing-lg;
+  color: $text-secondary;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .tableWrapper {
+    display: none;
+  }
+
+  .mobileList {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+  }
+
+  .mobileGrid {
+    grid-template-columns: 1fr;
+  }
+}

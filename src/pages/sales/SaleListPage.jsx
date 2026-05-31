@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Eye,
   PackageCheck,
+  Pencil,
   Plus,
   Printer,
   ShoppingCart,
@@ -44,6 +45,7 @@ import {
   getSaleStatusTone,
   showApiErrors,
 } from './saleWorkflow';
+import SaleItemsPreview from './SaleItemsPreview';
 import styles from './SaleListPage.module.scss';
 
 const SaleListPage = () => {
@@ -58,6 +60,7 @@ const SaleListPage = () => {
   const [rejectNote, setRejectNote] = useState('');
   const [deliveryAction, setDeliveryAction] = useState(null);
   const [deliveryNote, setDeliveryNote] = useState('');
+  const [selectedSale, setSelectedSale] = useState(null);
   const canAccessSalesList = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
     currentUser?.role
   );
@@ -360,10 +363,19 @@ const SaleListPage = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => navigate(`/sales/edit/${sale.id}`)}
+                            onClick={() => setSelectedSale(sale)}
                           >
                             <Eye size={18} />
                           </Button>
+                          {actions.edit && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => navigate(`/sales/edit/${sale.id}`)}
+                            >
+                              <Pencil size={18} />
+                            </Button>
+                          )}
                           {actions.confirm && (
                             <Button
                               variant="ghost"
@@ -534,6 +546,8 @@ const SaleListPage = () => {
           placeholder="Причина отклонения"
         />
       </Modal>
+
+      <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
     </div>
   );
 };

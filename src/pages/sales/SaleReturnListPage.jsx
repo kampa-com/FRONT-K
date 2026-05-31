@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Drawer, Input as AntInput, Modal, Pagination, Popconfirm, Select, Spin, message } from 'antd';
+import { Drawer, Grid, Input as AntInput, Modal, Pagination, Select, Spin, message } from 'antd';
 import { ArrowLeftRight, Edit3, Eye, Plus, RotateCcw, Trash2, CheckCircle2, XCircle } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetSalesQuery, useGetSaleByIdQuery } from '@/api/saleApi';
@@ -58,6 +58,23 @@ const getStatusClass = (status) =>
 
 const formatDate = (date) => (date ? new Date(date).toLocaleDateString('ru-RU') : '-');
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const normalizeStatus = (status) => String(status || '').trim().toLowerCase();
+const isDraftReturn = (saleReturn) => normalizeStatus(saleReturn?.status) === 'draft';
+const buildSaleItemOption = (saleItem) => {
+  const productId = getEntityId(saleItem.product);
+  const productName = saleItem.product_name || saleItem.product?.name || `Товар #${productId}`;
+  const sku = saleItem.sku || saleItem.product_sku || saleItem.product?.sku || '';
+  const barcode = saleItem.barcode || saleItem.product_barcode || saleItem.product?.barcode || '';
+  const quantity = saleItem.quantity || '';
+
+  return {
+    value: productId,
+    label: `${productName} - продано ${quantity}`,
+    searchText: `${productName} ${sku} ${barcode} ${quantity}`.toLowerCase(),
+  };
+};
+const filterSaleItemOption = (input, option) =>
+  option?.searchText?.includes(input.trim().toLowerCase());
 
 const showApiErrors = (error, fallback) => {
   if (error?.data) {
@@ -71,6 +88,8 @@ const showApiErrors = (error, fallback) => {
 };
 
 const SaleReturnListPage = () => {
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.md;
   const [filters, setFilters] = useState({
     search: '',
     status: undefined,
@@ -103,13 +122,14 @@ const SaleReturnListPage = () => {
     [filters, page, pageSize]
   );
 
-  const { data: returnsData, isLoading, error } = useGetSaleReturnsQuery(queryParams, {
+  const { data: returnsData, isLoading, error, refetch: refetchReturns } = useGetSaleReturnsQuery(queryParams, {
     skip: isAgent,
   });
   const {
     data: myReturnsData,
     isLoading: isLoadingMyReturns,
     error: myReturnsError,
+    refetch: refetchMyReturns,
   } = useGetMyReturnsQuery(queryParams, { skip: !isAgent });
   const { data: salesData, isLoading: isLoadingSales } = useGetSalesQuery(
     { page_size: 100 },
@@ -140,7 +160,8 @@ const SaleReturnListPage = () => {
   const suppliers = getRows(suppliersData);
   const saleItems = getRows(saleData?.items);
   const isSubmitting = isCreating || isUpdating;
-  const canEditModal = !editingReturn || editingReturn.status === 'draft';
+  const canEditModal = !editingReturn || isDraftReturn(editingReturn);
+  const refreshReturns = () => (isAgent ? refetchMyReturns() : refetchReturns());
 
   useEffect(() => {
     if (error || myReturnsError) {
@@ -259,7 +280,6 @@ const SaleReturnListPage = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const shouldConfirm = event.nativeEvent.submitter?.value === 'confirm';
 
     if (!validateForm()) {
       return;
@@ -270,13 +290,13 @@ const SaleReturnListPage = () => {
         ? await updateSaleReturn({ id: editingReturn.id, ...buildPayload() }).unwrap()
         : await createSaleReturn(buildPayload()).unwrap();
 
-      if (shouldConfirm) {
-        await confirmSaleReturn(savedReturn.id).unwrap();
-        message.success('Возврат создан и подтвержден');
+      if (editingReturn) {
+        message.success('Возврат обновлен');
       } else {
-        message.success(editingReturn ? 'Возврат обновлен' : 'Возврат создан');
+        message.success('Возврат создан как черновик');
       }
 
+      await refreshReturns();
       closeModal();
     } catch (submitError) {
       console.error('Save sale return error:', submitError);
@@ -287,6 +307,7 @@ const SaleReturnListPage = () => {
   const handleConfirm = async (id) => {
     try {
       await confirmSaleReturn(id).unwrap();
+      await refreshReturns();
       message.success('Возврат подтвержден');
     } catch (confirmError) {
       console.error('Confirm sale return error:', confirmError);
@@ -297,11 +318,36 @@ const SaleReturnListPage = () => {
   const handleCancel = async (id) => {
     try {
       await cancelSaleReturn(id).unwrap();
+      await refreshReturns();
+      if (selectedReturnId === id) {
+        setSelectedReturnId(null);
+      }
       message.success('Возврат отменен');
     } catch (cancelError) {
       console.error('Cancel sale return error:', cancelError);
       showApiErrors(cancelError, 'Ошибка при отмене возврата');
     }
+  };
+
+  const requestConfirm = (saleReturn) => {
+    Modal.confirm({
+      title: `Подтвердить возврат ${saleReturn.number}?`,
+      content: 'После подтверждения возврат будет проведен по складу и его нельзя будет редактировать как черновик.',
+      okText: 'Подтвердить',
+      cancelText: 'Отмена',
+      onOk: () => handleConfirm(saleReturn.id),
+    });
+  };
+
+  const requestCancel = (saleReturn) => {
+    Modal.confirm({
+      title: `Отменить возврат ${saleReturn.number}?`,
+      content: 'Отменить можно только черновик. После отмены документ перестанет участвовать в расчетах.',
+      okText: 'Отменить возврат',
+      okButtonProps: { danger: true },
+      cancelText: 'Назад',
+      onOk: () => handleCancel(saleReturn.id),
+    });
   };
 
   const selectedReturn = selectedReturnData || returns.find((item) => item.id === selectedReturnId);
@@ -404,72 +450,59 @@ const SaleReturnListPage = () => {
               <tbody>
                 {returns.map((saleReturn) => (
                   <tr key={saleReturn.id}>
-                    <td className={styles.number}>{saleReturn.number}</td>
-                    <td>{formatDate(saleReturn.date)}</td>
-                    <td>
+                    <td data-label="Номер" className={styles.number}>{saleReturn.number}</td>
+                    <td data-label="Дата">{formatDate(saleReturn.date)}</td>
+                    <td data-label="Продажа">
                       <div>{saleReturn.sale_number || saleReturn.sale || '-'}</div>
                       <div className={styles.muted}>{saleReturn.warehouse_name || '-'}</div>
                     </td>
-                    <td>{saleReturn.customer_name || '-'}</td>
-                    <td>
+                    <td data-label="Клиент">{saleReturn.customer_name || '-'}</td>
+                    <td data-label="Решение">
                       <span className={styles.resolutionBadge}>
                         {saleReturn.resolution_display ||
                           resolutionOptions.find((item) => item.value === saleReturn.resolution)?.label ||
                           saleReturn.resolution}
                       </span>
                     </td>
-                    <td>{formatAmount(saleReturn.total_amount)}</td>
-                    <td>
+                    <td data-label="Сумма">{formatAmount(saleReturn.total_amount)}</td>
+                    <td data-label="Статус">
                       <span className={`${styles.statusBadge} ${getStatusClass(saleReturn.status)}`}>
                         {getStatusLabel(saleReturn.status, saleReturn.status_display)}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Действия">
                       <div className={styles.actions}>
                         <Button variant="ghost" size="icon" onClick={() => setSelectedReturnId(saleReturn.id)}>
                           <Eye size={18} />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={saleReturn.status !== 'draft'}
-                          onClick={() => openEditModal(saleReturn)}
-                        >
-                          <Edit3 size={18} />
-                        </Button>
-                        <Popconfirm
-                          title="Подтвердить возврат?"
-                          okText="Подтвердить"
-                          cancelText="Отмена"
-                          disabled={saleReturn.status !== 'draft'}
-                          onConfirm={() => handleConfirm(saleReturn.id)}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            loading={isConfirming}
-                            disabled={saleReturn.status !== 'draft'}
-                          >
-                            <CheckCircle2 size={18} />
-                          </Button>
-                        </Popconfirm>
-                        <Popconfirm
-                          title="Отменить возврат?"
-                          okText="Отменить"
-                          cancelText="Назад"
-                          disabled={saleReturn.status !== 'draft'}
-                          onConfirm={() => handleCancel(saleReturn.id)}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            danger
-                            loading={isCancelling}
-                            disabled={saleReturn.status !== 'draft'}
-                          >
-                            <XCircle size={18} />
-                          </Button>
-                        </Popconfirm>
+                        {isDraftReturn(saleReturn) && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => openEditModal(saleReturn)}
+                            >
+                              <Edit3 size={18} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              loading={isConfirming}
+                              onClick={() => requestConfirm(saleReturn)}
+                            >
+                              <CheckCircle2 size={18} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              danger
+                              loading={isCancelling}
+                              onClick={() => requestCancel(saleReturn)}
+                            >
+                              <XCircle size={18} />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -498,7 +531,8 @@ const SaleReturnListPage = () => {
         open={isModalOpen}
         onCancel={closeModal}
         footer={null}
-        width={1000}
+        width={isMobile ? '100%' : 1000}
+        style={isMobile ? { top: 12, paddingBottom: 12 } : undefined}
         destroyOnClose
       >
         <form onSubmit={handleSubmit} className={styles.form}>
@@ -575,27 +609,25 @@ const SaleReturnListPage = () => {
                 <tbody>
                   {items.map((item) => (
                     <tr key={item.id}>
-                      <td>
+                      <td data-label="Товар">
                         <Select
                           placeholder={formData.sale ? 'Выберите товар' : 'Сначала выберите продажу'}
                           value={item.product}
                           loading={isFetchingSale}
                           disabled={!canEditModal || isSubmitting || !formData.sale}
                           style={{ width: '100%' }}
-                          optionFilterProp="label"
                           showSearch
+                          optionFilterProp="label"
+                          filterOption={filterSaleItemOption}
                           onChange={(value) => {
                             const saleItem = saleItems.find((current) => getEntityId(current.product) === value);
                             handleItemChange(item.id, 'product', value);
                             handleItemChange(item.id, 'price', toMoney(saleItem?.price ?? saleItem?.selling_price ?? item.price));
                           }}
-                          options={saleItems.map((saleItem) => ({
-                            value: getEntityId(saleItem.product),
-                            label: `${saleItem.product_name || saleItem.product?.name || `Товар #${getEntityId(saleItem.product)}`} - продано ${saleItem.quantity}`,
-                          }))}
+                          options={saleItems.map(buildSaleItemOption)}
                         />
                       </td>
-                      <td>
+                      <td data-label="Количество">
                         <Input
                           type="number"
                           min="0.01"
@@ -605,7 +637,7 @@ const SaleReturnListPage = () => {
                           onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
                         />
                       </td>
-                      <td>
+                      <td data-label="Цена">
                         <Input
                           type="number"
                           min="0"
@@ -615,7 +647,7 @@ const SaleReturnListPage = () => {
                           onChange={(event) => handleItemChange(item.id, 'price', event.target.value)}
                         />
                       </td>
-                      <td>
+                      <td data-label="Причина">
                         <Input
                           value={item.reason}
                           placeholder="Например: брак"
@@ -623,8 +655,8 @@ const SaleReturnListPage = () => {
                           onChange={(event) => handleItemChange(item.id, 'reason', event.target.value)}
                         />
                       </td>
-                      <td className={styles.itemTotal}>{formatAmount(calculateItemTotal(item))}</td>
-                      <td>
+                      <td data-label="Сумма" className={styles.itemTotal}>{formatAmount(calculateItemTotal(item))}</td>
+                      <td data-label="Действие">
                         {items.length > 1 && (
                           <Button
                             htmlType="button"
@@ -662,10 +694,7 @@ const SaleReturnListPage = () => {
 
           <div className={styles.actions}>
             <Button htmlType="submit" loading={isSubmitting} disabled={!canEditModal}>
-              {editingReturn ? 'Сохранить изменения' : 'Сохранить черновик'}
-            </Button>
-            <Button htmlType="submit" value="confirm" loading={isSubmitting} disabled={!canEditModal}>
-              {editingReturn ? 'Сохранить и подтвердить' : 'Создать и подтвердить'}
+              {editingReturn ? 'Сохранить изменения' : 'Создать черновик'}
             </Button>
             <Button htmlType="button" variant="outline" disabled={isSubmitting} onClick={closeModal}>
               Отмена
@@ -678,7 +707,7 @@ const SaleReturnListPage = () => {
         title="Возврат"
         open={Boolean(selectedReturnId)}
         onClose={() => setSelectedReturnId(null)}
-        width={720}
+        width={isMobile ? '100%' : 720}
       >
         {isFetchingReturn && !selectedReturn ? (
           <div style={{ textAlign: 'center', padding: '50px' }}>
@@ -737,11 +766,11 @@ const SaleReturnListPage = () => {
               <tbody>
                 {getRows(selectedReturn.items).map((item) => (
                   <tr key={item.id}>
-                    <td>{item.product_name || item.product}</td>
-                    <td>{item.quantity}</td>
-                    <td>{formatAmount(item.price)}</td>
-                    <td>{item.reason || '-'}</td>
-                    <td>{formatAmount(item.total)}</td>
+                    <td data-label="Товар">{item.product_name || item.product}</td>
+                    <td data-label="Количество">{item.quantity}</td>
+                    <td data-label="Цена">{formatAmount(item.price)}</td>
+                    <td data-label="Причина">{item.reason || '-'}</td>
+                    <td data-label="Сумма">{formatAmount(item.total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -754,47 +783,43 @@ const SaleReturnListPage = () => {
               </div>
             )}
 
+            {!isDraftReturn(selectedReturn) && (
+              <div className={styles.muted}>
+                Этот возврат уже подтвержден или отменен. Доступен только просмотр.
+              </div>
+            )}
+
             <div className={styles.actions}>
-              <Button
-                variant="outline"
-                disabled={selectedReturn.status !== 'draft'}
-                onClick={() => {
-                  openEditModal(selectedReturn);
-                  setSelectedReturnId(null);
-                }}
-              >
-                <Edit3 size={16} />
-                Редактировать
-              </Button>
-              <Popconfirm
-                title="Подтвердить возврат?"
-                okText="Подтвердить"
-                cancelText="Отмена"
-                disabled={selectedReturn.status !== 'draft'}
-                onConfirm={() => handleConfirm(selectedReturn.id)}
-              >
-                <Button disabled={selectedReturn.status !== 'draft'} loading={isConfirming}>
-                  <CheckCircle2 size={16} />
-                  Подтвердить
-                </Button>
-              </Popconfirm>
-              <Popconfirm
-                title="Отменить возврат?"
-                okText="Отменить"
-                cancelText="Назад"
-                disabled={selectedReturn.status !== 'draft'}
-                onConfirm={() => handleCancel(selectedReturn.id)}
-              >
-                <Button
-                  variant="outline"
-                  danger
-                  disabled={selectedReturn.status !== 'draft'}
-                  loading={isCancelling}
-                >
-                  <ArrowLeftRight size={16} />
-                  Отменить
-                </Button>
-              </Popconfirm>
+              {isDraftReturn(selectedReturn) && (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      openEditModal(selectedReturn);
+                      setSelectedReturnId(null);
+                    }}
+                  >
+                    <Edit3 size={16} />
+                    Редактировать
+                  </Button>
+                  <Button
+                    loading={isConfirming}
+                    onClick={() => requestConfirm(selectedReturn)}
+                  >
+                    <CheckCircle2 size={16} />
+                    Подтвердить
+                  </Button>
+                  <Button
+                    variant="outline"
+                    danger
+                    loading={isCancelling}
+                    onClick={() => requestCancel(selectedReturn)}
+                  >
+                    <ArrowLeftRight size={16} />
+                    Отменить
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         ) : null}

@@ -16,8 +16,25 @@ import {
 } from './purchaseWorkflow';
 import styles from './PurchaseListPage.module.scss';
 
+const getPurchaseItems = (purchase) => (Array.isArray(purchase?.items) ? purchase.items : []);
+
+const getItemName = (item, index) =>
+  item.product_name || item.product?.name || item.name || `Товар #${index + 1}`;
+
+const getItemUnit = (item) => item.unit_display || item.unit || 'ед.';
+
+const getAcceptedInputValue = (drafts, purchaseId, item) =>
+  drafts[purchaseId]?.[item.id] ?? String(item.accepted_quantity ?? item.quantity ?? '0');
+
+const getReturnedDisplayValue = (acceptedQuantity, item) => {
+  const ordered = Number(item.quantity || 0);
+  const accepted = Number(acceptedQuantity || 0);
+  return Math.max(ordered - accepted, 0).toFixed(2);
+};
+
 const WarehouseReceivingPage = () => {
   const [notes, setNotes] = useState({});
+  const [acceptedDrafts, setAcceptedDrafts] = useState({});
   const { data, isLoading, error } = useGetPurchasesReadyForReceivingQuery({
     page_size: 50,
   });
@@ -28,16 +45,49 @@ const WarehouseReceivingPage = () => {
     setNotes((prev) => ({ ...prev, [id]: value }));
   };
 
+  const setAcceptedQuantity = (purchaseId, itemId, value) => {
+    setAcceptedDrafts((prev) => ({
+      ...prev,
+      [purchaseId]: {
+        ...prev[purchaseId],
+        [itemId]: value,
+      },
+    }));
+  };
+
+  const buildReceiveItemsPayload = (purchase) =>
+    getPurchaseItems(purchase)
+      .filter((item) => item?.id)
+      .map((item) => ({
+        item_id: item.id,
+        accepted_quantity: String(
+          acceptedDrafts[purchase.id]?.[item.id] ?? item.accepted_quantity ?? item.quantity ?? '0'
+        ),
+      }));
+
   const handleReceive = async (purchase) => {
     try {
       await receivePurchase({
         id: purchase.id,
-        note: notes[purchase.id] || 'Принято на склад',
+        note: notes[purchase.id] || 'Приняли на склад',
+        items: buildReceiveItemsPayload(purchase),
       }).unwrap();
-      message.success('Товар принят на склад');
+      message.success('Закупка принята на склад');
       setNote(purchase.id, '');
+      setAcceptedDrafts((prev) => {
+        const next = { ...prev };
+        delete next[purchase.id];
+        return next;
+      });
     } catch (receiveError) {
       console.error('Receive purchase error:', receiveError);
+      if (receiveError?.data && typeof receiveError.data === 'object' && !receiveError.data.detail) {
+        Object.entries(receiveError.data).forEach(([field, value]) => {
+          message.error(`${field}: ${Array.isArray(value) ? value[0] : value}`);
+        });
+        return;
+      }
+
       message.error(receiveError?.data?.detail || 'Не удалось принять закупку');
     }
   };
@@ -77,7 +127,9 @@ const WarehouseReceivingPage = () => {
                 <div className={styles.workflowCard}>
                   <div className={styles.header}>
                     <strong className={styles.number}>{purchase.number}</strong>
-                    <span className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}>
+                    <span
+                      className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}
+                    >
                       {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
                     </span>
                   </div>
@@ -85,11 +137,51 @@ const WarehouseReceivingPage = () => {
                     <span>Поставщик: {getPurchaseSupplierName(purchase)}</span>
                     <span>Склад: {getPurchaseWarehouseName(purchase)}</span>
                     <span>Водитель: {getPurchaseDeliveryDriverName(purchase)}</span>
-                    <span>Сумма: {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS</span>
+                    <span>Сумма: {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} сом</span>
                     <span>
-                      Прибыл: {purchase.arrived_at ? new Date(purchase.arrived_at).toLocaleString('ru-RU') : '-'}
+                      Прибыл:{' '}
+                      {purchase.arrived_at ? new Date(purchase.arrived_at).toLocaleString('ru-RU') : '-'}
                     </span>
                   </div>
+
+                  <div className={styles.itemEditorList}>
+                    {getPurchaseItems(purchase).length > 0 ? (
+                      getPurchaseItems(purchase).map((item, index) => {
+                        const acceptedValue = getAcceptedInputValue(acceptedDrafts, purchase.id, item);
+
+                        return (
+                          <div key={item.id || `${purchase.id}-${index}`} className={styles.itemEditorRow}>
+                            <div className={styles.itemEditorMain}>
+                              <strong>{getItemName(item, index)}</strong>
+                              <span>
+                                Заказано: {item.quantity || 0} {getItemUnit(item)}
+                              </span>
+                              <span>
+                                Возврат поставщику:{' '}
+                                {getReturnedDisplayValue(acceptedValue, item)} {getItemUnit(item)}
+                              </span>
+                            </div>
+                            <label className={styles.itemEditorField}>
+                              <span>Принять на склад</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max={item.quantity || undefined}
+                                step="0.01"
+                                value={acceptedValue}
+                                onChange={(event) =>
+                                  setAcceptedQuantity(purchase.id, item.id, event.target.value)
+                                }
+                              />
+                            </label>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className={styles.empty}>Позиции закупки не найдены</div>
+                    )}
+                  </div>
+
                   <Input.TextArea
                     className={styles.workflowNote}
                     label="Комментарий по приемке"

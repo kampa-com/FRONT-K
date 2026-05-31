@@ -73,8 +73,17 @@ export const getDeliveryResponsibleLabel = (sale) => {
   return sale.assigned_agent_name || 'Агент не назначен';
 };
 
-export const canEditSaleDraft = (sale, user) =>
-  sale?.status === 'draft' && (isAdminSaleRole(user?.role) || user?.role === ROLES.AGENT);
+export const canEditSale = (sale, user) => {
+  if (!sale || !user) {
+    return false;
+  }
+
+  if (isAdminSaleRole(user.role)) {
+    return sale.status !== 'cancelled';
+  }
+
+  return sale.status === 'draft' && user.role === ROLES.AGENT;
+};
 
 export const canDeleteSaleDraft = (sale, user) =>
   sale?.status === 'draft' && (isAdminSaleRole(user?.role) || user?.role === ROLES.AGENT);
@@ -125,7 +134,7 @@ export const getAvailableSaleActions = (sale, user) => {
       canMarkPaidRole && ['delivered', 'payment_rejected'].includes(sale.status),
     approvePayment: paymentReviewer && sale.status === 'payment_pending',
     rejectPayment: paymentReviewer && sale.status === 'payment_pending',
-    edit: canEditSaleDraft(sale, user),
+    edit: canEditSale(sale, user),
     delete: canDeleteSaleDraft(sale, user),
   };
 };

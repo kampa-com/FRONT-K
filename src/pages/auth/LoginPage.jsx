@@ -1,10 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { Form, message } from 'antd';
 import { setCredentials } from '@store/slices/authSlice';
 import { useLoginMutation } from '@/api/authApi';
 import { useLazyGetCurrentUserQuery } from '@/api/userApi';
 import { Button, Input, Card } from '@/components/ui';
-import { Form, message } from 'antd';
 import styles from './LoginPage.module.scss';
 
 const LoginPage = () => {
@@ -53,7 +53,7 @@ const LoginPage = () => {
         console.warn('Current user loading failed:', userError);
       }
 
-      message.success('Успешный вход!');
+      message.success('Успешный вход');
       navigate(from, { replace: true });
     } catch (error) {
       console.error('Login error:', error);
@@ -78,24 +78,24 @@ const LoginPage = () => {
         <Form onFinish={onFinish} className={styles.form} layout="vertical">
           <Form.Item
             name="email"
-            label="Email"
+            label="Почта"
             rules={[
-              { required: true, message: 'Пожалуйста, введите ваш email!' },
-              { type: 'email', message: 'Введите корректный email!' },
+              { required: true, message: 'Пожалуйста, введите вашу почту' },
+              { type: 'email', message: 'Введите корректную почту' },
             ]}
           >
-            <Input type="email" placeholder="Email" disabled={isSubmitting} />
+            <Input type="email" disabled={isSubmitting} />
           </Form.Item>
 
           <Form.Item
             name="password"
             label="Пароль"
-            rules={[{ required: true, message: 'Пожалуйста, введите ваш пароль!' }]}
+            rules={[{ required: true, message: 'Пожалуйста, введите ваш пароль' }]}
           >
-            <Input type="password" placeholder="Пароль" disabled={isSubmitting} />
+            <Input.Password disabled={isSubmitting} />
           </Form.Item>
 
-          <Form.Item>
+          <Form.Item className={styles.submit}>
             <Button type="primary" htmlType="submit" block loading={isSubmitting}>
               {isSubmitting ? 'Вход...' : 'Войти'}
             </Button>

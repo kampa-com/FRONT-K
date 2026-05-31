@@ -49,6 +49,12 @@ const menuItems = [
   { icon: RotateCcw, label: 'Возвраты клиентов', to: ROUTES.SALE_RETURNS },
   { icon: ShoppingBag, label: 'Закупки', to: ROUTES.PURCHASES },
   {
+    icon: RotateCcw,
+    label: 'Возвраты поставщику',
+    to: ROUTES.SUPPLIER_RETURNS,
+    roles: ['super_admin', 'company_admin', 'manager'],
+  },
+  {
     icon: Truck,
     label: 'Доставки закупок',
     to: ROUTES.PURCHASE_DELIVERIES,

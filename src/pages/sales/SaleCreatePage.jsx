@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Select, message } from 'antd';
 import { Button, Input, Card } from '@/components/ui';
@@ -17,7 +18,9 @@ import {
   PACKAGE_SALE_MODE,
   UNIT_SALE_MODE,
 } from '@/utils/productPackages';
+import { getProductStock, isLowStock } from '@/utils/productStock';
 import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
+import { selectCurrentUser } from '@/store/slices/authSlice';
 import styles from './SaleCreatePage.module.scss';
 
 const newSaleItem = () => ({
@@ -36,6 +39,13 @@ const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
+const buildProductOption = (product) => ({
+  value: product.id,
+  label: product.name,
+  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+});
+const filterProductOption = (input, option) =>
+  option?.searchText?.includes(input.trim().toLowerCase());
 
 const syncItemPricing = (item, product, priceType) => {
   if (!product || item.manualPrice) {
@@ -55,6 +65,8 @@ const syncItemPricing = (item, product, priceType) => {
 
 const SaleCreatePage = () => {
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
+  const isAgent = currentUser?.role === 'agent';
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     customer: undefined,
@@ -73,7 +85,10 @@ const SaleCreatePage = () => {
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
-  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
+    page_size: 100,
+    ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
+  });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
   const [createSale, { isLoading: isCreating }] = useCreateSaleMutation();
   const [confirmSale, { isLoading: isConfirming }] = useConfirmSaleMutation();
@@ -213,7 +228,7 @@ const SaleCreatePage = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const shouldConfirm = event.nativeEvent.submitter?.value === 'confirm';
+    const shouldConfirm = !isAgent && event.nativeEvent.submitter?.value === 'confirm';
 
     if (!formData.date || !formData.customer || !formData.warehouse) {
       message.error('Заполните дату, клиента и склад');
@@ -281,6 +296,8 @@ const SaleCreatePage = () => {
         message.success(`Продажа создана. Оплачено ${toMoney(paymentAmount)}, долг ${toMoney(balance)}`);
       } else if (paymentAmount >= total && total > 0) {
         message.success('Продажа создана и полностью оплачена');
+      } else if (isAgent) {
+        message.success('Заявка сохранена как черновик и отправлена админу');
       } else if (shouldConfirm) {
         message.success('Продажа создана и подтверждена. Оплаты нет, сумма ушла в долг');
       } else {
@@ -474,10 +491,11 @@ const SaleCreatePage = () => {
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getSaleItemBaseQuantity(product, item);
                     const unitLabel = product?.unit_display || product?.unit || 'ед.';
+                    const productStock = getProductStock(product);
 
                     return (
                       <tr key={item.id}>
-                        <td>
+                        <td data-label="Товар">
                           <Select
                             placeholder="Выберите товар"
                             value={item.product}
@@ -507,14 +525,25 @@ const SaleCreatePage = () => {
                             loading={isLoadingProducts}
                             disabled={isSubmitting}
                             style={{ width: '100%' }}
-                            options={products.map((currentProduct) => ({
-                              value: currentProduct.id,
-                              label: currentProduct.name,
-                            }))}
+                            showSearch
+                            optionFilterProp="label"
+                            filterOption={filterProductOption}
+                            options={products.map(buildProductOption)}
                           />
-                          {product?.sku && <div className={styles.itemMeta}>SKU: {product.sku}</div>}
+                          {(product?.sku || productStock !== null) && (
+                            <div className={styles.itemMetaStack}>
+                              {product?.sku && <div className={styles.itemMeta}>SKU: {product.sku}</div>}
+                              {productStock !== null && (
+                                <div
+                                  className={`${styles.itemMeta} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
+                                >
+                                  Остаток на складе: {productStock.toLocaleString('ru-RU')} {unitLabel}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </td>
-                        <td>
+                        <td data-label="Режим">
                           <div className={styles.itemCellStack}>
                             <Select
                               value={item.mode}
@@ -591,7 +620,7 @@ const SaleCreatePage = () => {
                             )}
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Количество">
                           <div className={styles.itemCellStack}>
                             <Input
                               type="number"
@@ -612,7 +641,7 @@ const SaleCreatePage = () => {
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Цена">
                           <Input
                             type="number"
                             min="0"
@@ -625,10 +654,10 @@ const SaleCreatePage = () => {
                             disabled={isSubmitting}
                           />
                         </td>
-                        <td className={styles.itemTotal}>
+                        <td data-label="Сумма" className={styles.itemTotal}>
                           {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
                         </td>
-                        <td>
+                        <td data-label="Действие">
                           {items.length > 1 && (
                             <Button
                               htmlType="button"
@@ -669,11 +698,13 @@ const SaleCreatePage = () => {
 
           <div className={styles.actions}>
             <Button type="primary" htmlType="submit" loading={isSubmitting}>
-              Сохранить как черновик
+              {isAgent ? 'Отправить заявку админу' : 'Сохранить как черновик'}
             </Button>
-            <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
-              Создать и списать товар
-            </Button>
+            {!isAgent && (
+              <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
+                Создать и списать товар
+              </Button>
+            )}
             <Button htmlType="button" variant="outline" onClick={() => navigate('/sales')} disabled={isSubmitting}>
               Отмена
             </Button>

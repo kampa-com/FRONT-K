@@ -35,12 +35,14 @@ import SalePosPage from '@pages/sales/SalePosPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
 import SaleDeliveriesPage from '@pages/sales/SaleDeliveriesPage';
 import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
+import SaleWarehouseViewPage from '@pages/sales/SaleWarehouseViewPage';
 import SalePaymentReviewPage from '@pages/sales/SalePaymentReviewPage';
 
 import PurchaseListPage from '@pages/purchases/PurchaseListPage';
 import PurchaseCreatePage from '@pages/purchases/PurchaseCreatePage';
 import PurchaseEditPage from '@pages/purchases/PurchaseEditPage';
 import DriverDeliveriesPage from '@pages/purchases/DriverDeliveriesPage';
+import SupplierReturnListPage from '@pages/purchases/SupplierReturnListPage';
 import WarehouseReceivingPage from '@pages/purchases/WarehouseReceivingPage';
 
 import PaymentListPage from '@pages/finance/PaymentListPage.jsx';
@@ -135,6 +137,14 @@ export const router = createBrowserRouter([
           { path: 'returns', element: <SaleReturnListPage /> },
           { path: 'deliveries', element: <SaleDeliveriesPage /> },
           { path: 'warehouse-queue', element: <SaleWarehouseQueuePage /> },
+          {
+            path: 'warehouse-queue/view/:id',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper']}>
+                <SaleWarehouseViewPage />
+              </ProtectedRoute>
+            ),
+          },
           { path: 'payment-review', element: <SalePaymentReviewPage /> },
           { path: 'edit/:id', element: <SaleEditPage /> },
         ],
@@ -147,6 +157,14 @@ export const router = createBrowserRouter([
           { path: 'edit/:id', element: <PurchaseEditPage /> },
           { path: 'deliveries', element: <DriverDeliveriesPage /> },
           { path: 'receiving', element: <WarehouseReceivingPage /> },
+          {
+            path: 'supplier-returns',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager']}>
+                <SupplierReturnListPage />
+              </ProtectedRoute>
+            ),
+          },
         ],
       },
       {

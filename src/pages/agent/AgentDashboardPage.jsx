@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Spin, message } from 'antd';
-import { CheckCircle2, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
 import { Card, CardContent, Button } from '@/components/ui';
 import { useGetMyCustomersQuery, useGetMyReturnsQuery, useGetMySalesQuery } from '@/api/userApi';
 import { useMarkSalePaidMutation, useUpdateSaleDeliveryStatusMutation } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import { useGetStocksQuery } from '@/api/warehouseApi';
 import { createStockMap, isLowStock, resolveStockFromMap } from '@/utils/productStock';
+import SaleItemsPreview from '@/pages/sales/SaleItemsPreview';
 import styles from './AgentDashboardPage.module.scss';
 
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -32,6 +33,7 @@ const getDeliveryClass = (status) =>
 const AgentDashboardPage = () => {
   const navigate = useNavigate();
   const [notes, setNotes] = useState({});
+  const [selectedSale, setSelectedSale] = useState(null);
   const {
     data: customersData,
     isLoading: isLoadingCustomers,
@@ -212,7 +214,7 @@ const AgentDashboardPage = () => {
 
                         {getSaleItems(sale).length > 0 && (
                           <div className={styles.itemList}>
-                            {getSaleItems(sale).map((item, index) => {
+                            {getSaleItems(sale).slice(0, 2).map((item, index) => {
                               const stock = resolveStockFromMap(stockMap, item);
 
                               return (
@@ -224,6 +226,9 @@ const AgentDashboardPage = () => {
                                 </span>
                               );
                             })}
+                            {getSaleItems(sale).length > 2 && (
+                              <span className={styles.itemPill}>ещё {getSaleItems(sale).length - 2}</span>
+                            )}
                           </div>
                         )}
 
@@ -234,6 +239,10 @@ const AgentDashboardPage = () => {
                           onChange={(event) => setNote(sale.id, event.target.value)}
                         />
                         <div className={styles.actions}>
+                          <Button size="sm" variant="outline" onClick={() => setSelectedSale(sale)}>
+                            <Eye size={16} />
+                            Товары
+                          </Button>
                           {sale.status === 'shipped' && (
                             <>
                               <Button
@@ -307,6 +316,8 @@ const AgentDashboardPage = () => {
           </Card>
         </div>
       )}
+
+      <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
     </div>
   );
 };

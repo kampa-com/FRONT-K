@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Form, Modal, Popconfirm, Select, Spin, message } from 'antd';
 import { Button, Input, Card } from '@/components/ui';
-import { ShoppingCart, ArrowLeft, Plus, Trash2, WalletCards } from 'lucide-react';
+import {
+  ShoppingCart,
+  ArrowLeft,
+  Plus,
+  Trash2,
+  WalletCards,
+  CheckCircle2,
+  Ban,
+  PackageCheck,
+  Truck,
+  XCircle,
+} from 'lucide-react';
 import { useGetCustomersQuery } from '@/api/customerApi';
 import {
   useCreateSaleExpenseMutation,
@@ -11,7 +23,17 @@ import {
   useGetSaleExpensesBySaleQuery,
 } from '@/api/financeApi';
 import { useGetProductsQuery } from '@/api/productApi';
-import { useGetSaleByIdQuery, useUpdateSaleMutation } from '@/api/saleApi';
+import {
+  useApproveSalePaymentMutation,
+  useCancelSaleMutation,
+  useConfirmSaleMutation,
+  useGetSaleByIdQuery,
+  useMarkSalePaidMutation,
+  useRejectSalePaymentMutation,
+  useUnloadSaleMutation,
+  useUpdateSaleDeliveryStatusMutation,
+  useUpdateSaleMutation,
+} from '@/api/saleApi';
 import { useGetUsersQuery } from '@/api/userApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import {
@@ -23,6 +45,14 @@ import {
   UNIT_SALE_MODE,
 } from '@/utils/productPackages';
 import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
+import { selectCurrentUser } from '@/store/slices/authSlice';
+import {
+  canEditSale,
+  getAvailableSaleActions,
+  getDeliveryStatusLabel,
+  getSaleStatusLabel,
+  isAdminSaleRole,
+} from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 
 const newSaleItem = () => ({
@@ -45,6 +75,13 @@ const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
+const buildProductOption = (product) => ({
+  value: product.id,
+  label: product.name,
+  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+});
+const filterProductOption = (input, option) =>
+  option?.searchText?.includes(input.trim().toLowerCase());
 
 const syncItemPricing = (item, product, priceType) => {
   if (!product || item.manualPrice) {
@@ -78,8 +115,12 @@ const paymentMethodOptions = [
 ];
 
 const SaleEditPage = () => {
+  const location = useLocation();
   const navigate = useNavigate();
   const { id } = useParams();
+  const currentUser = useSelector(selectCurrentUser);
+  const isWarehouseRole = ['warehouse_worker', 'warehouse_keeper'].includes(currentUser?.role);
+  const backPath = location.state?.from || (isWarehouseRole ? '/sales/warehouse-queue' : '/sales');
   const [formData, setFormData] = useState({
     date: '',
     customer: undefined,
@@ -93,7 +134,11 @@ const SaleEditPage = () => {
   });
   const [items, setItems] = useState([newSaleItem()]);
 
-  const { data: saleData, isLoading: isLoadingSale } = useGetSaleByIdQuery(id);
+  const {
+    data: saleData,
+    isLoading: isLoadingSale,
+    refetch: refetchSale,
+  } = useGetSaleByIdQuery(id);
   const { data: expensesData, isLoading: isLoadingExpenses } = useGetSaleExpensesBySaleQuery(id);
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
@@ -101,10 +146,24 @@ const SaleEditPage = () => {
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
   const [updateSale, { isLoading: isUpdating }] = useUpdateSaleMutation();
+  const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
+  const [cancelSale, { isLoading: isCancellingSale }] = useCancelSaleMutation();
+  const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
+  const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] =
+    useUpdateSaleDeliveryStatusMutation();
+  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
+  const [approveSalePayment, { isLoading: isApprovingPayment }] =
+    useApproveSalePaymentMutation();
+  const [rejectSalePayment, { isLoading: isRejectingPayment }] =
+    useRejectSalePaymentMutation();
   const [createSaleExpense, { isLoading: isCreatingExpense }] = useCreateSaleExpenseMutation();
   const [deleteSaleExpense, { isLoading: isDeletingExpense }] = useDeleteSaleExpenseMutation();
   const [expenseForm] = Form.useForm();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [deliveryAction, setDeliveryAction] = useState(null);
+  const [deliveryNote, setDeliveryNote] = useState('');
+  const [rejectPaymentOpen, setRejectPaymentOpen] = useState(false);
+  const [rejectNote, setRejectNote] = useState('');
 
   const customers = toList(customersData);
   const warehouses = toList(warehousesData);
@@ -114,6 +173,9 @@ const SaleEditPage = () => {
   const expenses = toList(expensesData);
   const cashboxes = toList(cashboxesData);
   const isDraft = saleData?.status === 'draft';
+  const isAdmin = isAdminSaleRole(currentUser?.role);
+  const saleActions = saleData ? getAvailableSaleActions(saleData, currentUser) : {};
+  const canEditCurrentSale = saleData ? canEditSale(saleData, currentUser) : false;
   const isSubmitting = isUpdating;
 
   useEffect(() => {
@@ -263,7 +325,7 @@ const SaleEditPage = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!isDraft) {
+    if (!canEditCurrentSale) {
       message.warning('Редактирование доступно только для черновиков');
       return;
     }
@@ -304,7 +366,7 @@ const SaleEditPage = () => {
     try {
       await updateSale({ id, ...buildPayload() }).unwrap();
       message.success('Продажа обновлена');
-      navigate('/sales');
+      navigate(backPath);
     } catch (error) {
       console.error('Update sale error:', error);
       showApiErrors(error);
@@ -353,6 +415,190 @@ const SaleEditPage = () => {
     }
   };
 
+  const refreshAfterAction = async (successMessage) => {
+    await refetchSale();
+    if (successMessage) {
+      message.success(successMessage);
+    }
+  };
+
+  const handleConfirmSale = async () => {
+    try {
+      await confirmSale(id).unwrap();
+      await refreshAfterAction('Продажа подтверждена');
+    } catch (error) {
+      console.error('Confirm sale error:', error);
+      showApiErrors(error, 'Не удалось подтвердить продажу');
+    }
+  };
+
+  const handleCancelSale = async () => {
+    Modal.confirm({
+      title: `Отменить продажу ${saleData?.number || ''}?`,
+      content:
+        'Продажа будет полностью отменена: товары вернутся на склад, а связанные платежи и расходы будут пересчитаны.',
+      okText: 'Отменить продажу',
+      okType: 'danger',
+      cancelText: 'Назад',
+      onOk: async () => {
+        try {
+          await cancelSale(id).unwrap();
+          await refreshAfterAction('Продажа отменена');
+        } catch (error) {
+          console.error('Cancel sale error:', error);
+          showApiErrors(error, 'Не удалось отменить продажу');
+          throw error;
+        }
+      },
+    });
+  };
+
+  const handleUnloadSale = async () => {
+    try {
+      await unloadSale({ id }).unwrap();
+      await refreshAfterAction('Продажа отгружена со склада');
+    } catch (error) {
+      console.error('Unload sale error:', error);
+      showApiErrors(error, 'Не удалось отгрузить продажу');
+    }
+  };
+
+  const handleMarkPaid = async () => {
+    try {
+      await markSalePaid({ id }).unwrap();
+      await refreshAfterAction('Оплата отправлена на проверку');
+    } catch (error) {
+      console.error('Mark sale paid error:', error);
+      showApiErrors(error, 'Не удалось отметить оплату');
+    }
+  };
+
+  const handleApprovePayment = async () => {
+    try {
+      await approveSalePayment(id).unwrap();
+      await refreshAfterAction('Оплата подтверждена');
+    } catch (error) {
+      console.error('Approve sale payment error:', error);
+      showApiErrors(error, 'Не удалось подтвердить оплату');
+    }
+  };
+
+  const handleDeliveryUpdate = async () => {
+    if (!deliveryAction?.status) {
+      return;
+    }
+
+    try {
+      await updateSaleDeliveryStatus({
+        id,
+        delivery_status: deliveryAction.status,
+        note: deliveryNote,
+      }).unwrap();
+      setDeliveryAction(null);
+      setDeliveryNote('');
+      await refreshAfterAction(
+        deliveryAction.status === 'delivered'
+          ? 'Доставка отмечена как выполненная'
+          : 'Доставка отмечена как невыполненная'
+      );
+    } catch (error) {
+      console.error('Update delivery status error:', error);
+      showApiErrors(error, 'Не удалось обновить статус доставки');
+    }
+  };
+
+  const handleRejectPayment = async () => {
+    try {
+      await rejectSalePayment({ id, note: rejectNote }).unwrap();
+      setRejectPaymentOpen(false);
+      setRejectNote('');
+      await refreshAfterAction('Оплата отклонена');
+    } catch (error) {
+      console.error('Reject sale payment error:', error);
+      showApiErrors(error, 'Не удалось отклонить оплату');
+    }
+  };
+
+  const saleStatusOptions = [
+    { value: saleData?.status, label: getSaleStatusLabel(saleData?.status, saleData?.status_display) },
+    ...(saleActions.confirm ? [{ value: 'confirmed', label: getSaleStatusLabel('confirmed') }] : []),
+    ...(saleActions.unload ? [{ value: 'shipped', label: getSaleStatusLabel('shipped') }] : []),
+    ...(saleActions.markPaid
+      ? [{ value: 'payment_pending', label: getSaleStatusLabel('payment_pending') }]
+      : []),
+    ...(saleActions.approvePayment
+      ? [{ value: 'completed', label: getSaleStatusLabel('completed') }]
+      : []),
+    ...(saleActions.rejectPayment
+      ? [{ value: 'payment_rejected', label: getSaleStatusLabel('payment_rejected') }]
+      : []),
+    ...(saleActions.cancel ? [{ value: 'cancelled', label: getSaleStatusLabel('cancelled') }] : []),
+  ].filter(
+    (option, index, array) =>
+      option.value && array.findIndex((item) => item.value === option.value) === index
+  );
+
+  const deliveryStatusOptions = [
+    {
+      value: saleData?.delivery_status,
+      label: getDeliveryStatusLabel(saleData?.delivery_status, saleData?.delivery_status_display),
+    },
+    ...(saleActions.markDelivered ? [{ value: 'delivered', label: 'Доставлено' }] : []),
+    ...(saleActions.markNotDelivered ? [{ value: 'not_delivered', label: 'Не доставлено' }] : []),
+  ].filter(
+    (option, index, array) =>
+      option.value && array.findIndex((item) => item.value === option.value) === index
+  );
+
+  const isStatusActionLoading =
+    isConfirmingSale ||
+    isCancellingSale ||
+    isUnloadingSale ||
+    isUpdatingDelivery ||
+    isMarkingPaid ||
+    isApprovingPayment ||
+    isRejectingPayment;
+
+  const handleAdminSaleStatusChange = async (nextStatus) => {
+    if (!nextStatus || nextStatus === saleData?.status) {
+      return;
+    }
+
+    switch (nextStatus) {
+      case 'confirmed':
+        await handleConfirmSale();
+        break;
+      case 'shipped':
+        await handleUnloadSale();
+        break;
+      case 'payment_pending':
+        await handleMarkPaid();
+        break;
+      case 'completed':
+        await handleApprovePayment();
+        break;
+      case 'payment_rejected':
+        setRejectPaymentOpen(true);
+        setRejectNote('');
+        break;
+      case 'cancelled':
+        await handleCancelSale();
+        break;
+      default:
+        message.info('Для этого статуса нет отдельного действия');
+        break;
+    }
+  };
+
+  const handleAdminDeliveryStatusChange = (nextStatus) => {
+    if (!nextStatus || nextStatus === saleData?.delivery_status) {
+      return;
+    }
+
+    setDeliveryAction({ status: nextStatus });
+    setDeliveryNote(saleData?.delivery_note || '');
+  };
+
   if (isLoadingSale) {
     return (
       <div className={styles.container}>
@@ -366,7 +612,7 @@ const SaleEditPage = () => {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/sales')}>
+        <Button variant="ghost" onClick={() => navigate(backPath)}>
           <ArrowLeft size={20} />
           Назад
         </Button>
@@ -381,10 +627,155 @@ const SaleEditPage = () => {
         }
       >
         <form onSubmit={handleSubmit} className={styles.form}>
-          {!isDraft && (
+          {!canEditCurrentSale && (
             <div className={styles.paymentHint}>
               Продажа в статусе {saleData?.status_display || saleData?.status}. После подтверждения
               редактирование на фронте заблокировано.
+            </div>
+          )}
+
+          {isAdmin && (
+            <div className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <h3 className={styles.sectionTitle}>Управление статусом</h3>
+              </div>
+              <div className={styles.totalSection}>
+                <span>
+                  Статус продажи:{' '}
+                  <strong>{getSaleStatusLabel(saleData?.status, saleData?.status_display)}</strong>
+                </span>
+                <span>
+                  Доставка:{' '}
+                  <strong>
+                    {getDeliveryStatusLabel(
+                      saleData?.delivery_status,
+                      saleData?.delivery_status_display
+                    )}
+                  </strong>
+                </span>
+              </div>
+              <div className={styles.grid}>
+                <Select
+                  value={saleData?.status}
+                  onChange={handleAdminSaleStatusChange}
+                  disabled={isStatusActionLoading || saleStatusOptions.length <= 1}
+                  options={saleStatusOptions}
+                  placeholder="Статус продажи"
+                />
+                <Select
+                  value={saleData?.delivery_status}
+                  onChange={handleAdminDeliveryStatusChange}
+                  disabled={isStatusActionLoading || deliveryStatusOptions.length <= 1}
+                  options={deliveryStatusOptions}
+                  placeholder="Статус доставки"
+                />
+              </div>
+              <div className={styles.actions}>
+                {saleActions.edit && (
+                  <Button htmlType="submit" loading={isSubmitting} disabled={!canEditCurrentSale}>
+                    Сохранить изменения
+                  </Button>
+                )}
+                {saleActions.confirm && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    loading={isConfirmingSale}
+                    onClick={handleConfirmSale}
+                  >
+                    <CheckCircle2 size={16} />
+                    Подтвердить
+                  </Button>
+                )}
+                {saleActions.unload && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    loading={isUnloadingSale}
+                    onClick={handleUnloadSale}
+                  >
+                    <PackageCheck size={16} />
+                    Отгрузить
+                  </Button>
+                )}
+                {saleActions.markDelivered && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    loading={isUpdatingDelivery}
+                    onClick={() => {
+                      setDeliveryAction({ status: 'delivered' });
+                      setDeliveryNote(saleData?.delivery_note || '');
+                    }}
+                  >
+                    <Truck size={16} />
+                    Доставлено
+                  </Button>
+                )}
+                {saleActions.markNotDelivered && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    danger
+                    loading={isUpdatingDelivery}
+                    onClick={() => {
+                      setDeliveryAction({ status: 'not_delivered' });
+                      setDeliveryNote(saleData?.delivery_note || '');
+                    }}
+                  >
+                    <XCircle size={16} />
+                    Не доставлено
+                  </Button>
+                )}
+                {saleActions.markPaid && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    loading={isMarkingPaid}
+                    onClick={handleMarkPaid}
+                  >
+                    <WalletCards size={16} />
+                    Оплата
+                  </Button>
+                )}
+                {saleActions.approvePayment && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    loading={isApprovingPayment}
+                    onClick={handleApprovePayment}
+                  >
+                    <CheckCircle2 size={16} />
+                    Подтвердить оплату
+                  </Button>
+                )}
+                {saleActions.rejectPayment && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    danger
+                    onClick={() => {
+                      setRejectPaymentOpen(true);
+                      setRejectNote('');
+                    }}
+                  >
+                    <XCircle size={16} />
+                    Отклонить оплату
+                  </Button>
+                )}
+                {saleActions.cancel && (
+                  <Button
+                    htmlType="button"
+                    variant="outline"
+                    danger
+                    loading={isCancellingSale}
+                    onClick={handleCancelSale}
+                  >
+                    <Ban size={16} />
+                    Отменить продажу
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 
@@ -395,7 +786,7 @@ const SaleEditPage = () => {
                 type="date"
                 value={formData.date}
                 onChange={(event) => handleChange('date', event.target.value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
               />
 
               <Select
@@ -404,7 +795,7 @@ const SaleEditPage = () => {
                 onChange={(value) => handleChange('customer', value)}
                 allowClear
                 loading={isLoadingCustomers}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={customers.map((customer) => ({
                   value: customer.id,
                   label: customer.name,
@@ -415,7 +806,7 @@ const SaleEditPage = () => {
                 placeholder="Тип цены"
                 value={formData.price_type}
                 onChange={(value) => handleChange('price_type', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={PRICE_TYPE_OPTIONS}
               />
 
@@ -424,7 +815,7 @@ const SaleEditPage = () => {
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={warehouses.map((warehouse) => ({
                   value: warehouse.id,
                   label: warehouse.name,
@@ -435,7 +826,7 @@ const SaleEditPage = () => {
                 placeholder="Ответственный за доставку"
                 value={formData.delivery_responsible_type}
                 onChange={(value) => handleChange('delivery_responsible_type', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={[
                   { value: 'agent', label: 'Агент' },
                   { value: 'pickup', label: 'Самовывоз' },
@@ -448,7 +839,7 @@ const SaleEditPage = () => {
                   value={formData.assigned_agent}
                   onChange={(value) => handleChange('assigned_agent', value)}
                   loading={isLoadingUsers}
-                  disabled={!isDraft || isSubmitting}
+                  disabled={!canEditCurrentSale || isSubmitting}
                   options={agents.map((agent) => ({
                     value: agent.id,
                     label:
@@ -463,7 +854,7 @@ const SaleEditPage = () => {
                 placeholder="Тип оплаты"
                 value={formData.payment_type}
                 onChange={(value) => handleChange('payment_type', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={[
                   { value: 'cash', label: 'Наличные' },
                   { value: 'bank_transfer', label: 'Банковский перевод' },
@@ -476,7 +867,7 @@ const SaleEditPage = () => {
                 placeholder="Продажа в долг"
                 value={formData.on_credit}
                 onChange={(value) => handleChange('on_credit', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
                 options={[
                   { value: false, label: 'Нет' },
                   { value: true, label: 'Да' },
@@ -493,7 +884,7 @@ const SaleEditPage = () => {
                 variant="outline"
                 size="sm"
                 onClick={addItem}
-                disabled={!isDraft || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting}
               >
                 <Plus size={16} />
                 Добавить товар
@@ -549,12 +940,12 @@ const SaleEditPage = () => {
                               );
                             }}
                             loading={isLoadingProducts}
-                            disabled={!isDraft || isSubmitting}
+                            disabled={!canEditCurrentSale || isSubmitting}
                             style={{ width: '100%' }}
-                            options={products.map((currentProduct) => ({
-                              value: currentProduct.id,
-                              label: currentProduct.name,
-                            }))}
+                            showSearch
+                            optionFilterProp="label"
+                            filterOption={filterProductOption}
+                            options={products.map(buildProductOption)}
                           />
                           {product?.sku && <div className={styles.itemMeta}>SKU: {product.sku}</div>}
                         </td>
@@ -593,7 +984,7 @@ const SaleEditPage = () => {
                                   )
                                 );
                               }}
-                              disabled={!isDraft || isSubmitting || !product}
+                              disabled={!canEditCurrentSale || isSubmitting || !product}
                               options={[
                                 { value: UNIT_SALE_MODE, label: 'Поштучно' },
                                 {
@@ -626,7 +1017,7 @@ const SaleEditPage = () => {
                                     )
                                   );
                                 }}
-                                disabled={!isDraft || isSubmitting || !product}
+                                disabled={!canEditCurrentSale || isSubmitting || !product}
                                 options={packages.map((pkg) => ({
                                   value: pkg.id,
                                   label: `${pkg.name} (${pkg.units_count} ${unitLabel})`,
@@ -647,7 +1038,7 @@ const SaleEditPage = () => {
                                   item.mode === PACKAGE_SALE_MODE ? 'package_quantity' : 'quantity';
                                 handleItemChange(item.id, field, event.target.value);
                               }}
-                              disabled={!isDraft || isSubmitting}
+                              disabled={!canEditCurrentSale || isSubmitting}
                             />
                             <div className={styles.itemMeta}>
                               {item.mode === PACKAGE_SALE_MODE
@@ -666,7 +1057,7 @@ const SaleEditPage = () => {
                               handleItemChange(item.id, 'price', event.target.value);
                               handleItemChange(item.id, 'manualPrice', true);
                             }}
-                            disabled={!isDraft || isSubmitting}
+                            disabled={!canEditCurrentSale || isSubmitting}
                           />
                         </td>
                         <td className={styles.itemTotal}>
@@ -679,7 +1070,7 @@ const SaleEditPage = () => {
                               variant="ghost"
                               size="icon"
                               onClick={() => removeItem(item.id)}
-                              disabled={!isDraft || isSubmitting}
+                              disabled={!canEditCurrentSale || isSubmitting}
                             >
                               <Trash2 size={18} />
                             </Button>
@@ -706,7 +1097,7 @@ const SaleEditPage = () => {
               onChange={(event) => handleChange('note', event.target.value)}
               className={styles.textarea}
               rows={3}
-              disabled={!isDraft || isSubmitting}
+              disabled={!canEditCurrentSale || isSubmitting}
             />
           </div>
 
@@ -784,10 +1175,10 @@ const SaleEditPage = () => {
           </div>
 
           <div className={styles.actions}>
-            <Button htmlType="submit" loading={isSubmitting} disabled={!isDraft}>
+            <Button htmlType="submit" loading={isSubmitting} disabled={!canEditCurrentSale}>
               Сохранить изменения
             </Button>
-            <Button htmlType="button" variant="outline" onClick={() => navigate('/sales')} disabled={isSubmitting}>
+            <Button htmlType="button" variant="outline" onClick={() => navigate(backPath)} disabled={isSubmitting}>
               Отмена
             </Button>
           </div>
@@ -828,6 +1219,49 @@ const SaleEditPage = () => {
             Добавить расход
           </Button>
         </Form>
+      </Modal>
+      <Modal
+        title={
+          deliveryAction?.status === 'not_delivered'
+            ? 'Отметить как не доставлено'
+            : 'Отметить доставку'
+        }
+        open={Boolean(deliveryAction)}
+        onCancel={() => {
+          setDeliveryAction(null);
+          setDeliveryNote('');
+        }}
+        onOk={handleDeliveryUpdate}
+        confirmLoading={isUpdatingDelivery}
+        okText={deliveryAction?.status === 'not_delivered' ? 'Сохранить' : 'Подтвердить'}
+        cancelText="Отмена"
+      >
+        <Input.TextArea
+          rows={4}
+          value={deliveryNote}
+          onChange={(event) => setDeliveryNote(event.target.value)}
+          placeholder="Комментарий по доставке"
+        />
+      </Modal>
+
+      <Modal
+        title="Отклонить оплату"
+        open={rejectPaymentOpen}
+        onCancel={() => {
+          setRejectPaymentOpen(false);
+          setRejectNote('');
+        }}
+        onOk={handleRejectPayment}
+        confirmLoading={isRejectingPayment}
+        okText="Отклонить"
+        cancelText="Отмена"
+      >
+        <Input.TextArea
+          rows={3}
+          value={rejectNote}
+          onChange={(event) => setRejectNote(event.target.value)}
+          placeholder="Причина отклонения"
+        />
       </Modal>
     </div>
   );

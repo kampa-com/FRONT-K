@@ -235,6 +235,57 @@
   font-weight: 600;
 }
 
+.itemEditorRow {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  width: 100%;
+  padding: $spacing-sm;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: $bg-muted;
+
+  @media (max-width: 760px) {
+    flex-direction: column;
+  }
+}
+
+.itemEditorMain {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-width: 0;
+
+  strong {
+    color: $text-primary;
+  }
+
+  span {
+    color: $text-secondary;
+    font-size: $font-sm;
+  }
+}
+
+.itemEditorField {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-width: 140px;
+  color: $text-secondary;
+  font-size: $font-sm;
+
+  input {
+    width: 100%;
+    min-height: 38px;
+    padding: 0 $spacing-sm;
+    border: 1px solid $border;
+    border-radius: $border-radius;
+    background-color: #fff;
+    color: $text-primary;
+    font: inherit;
+  }
+}
+
 .lowStock {
   color: #991b1b;
   background-color: #fee2e2;
@@ -261,4 +312,40 @@
   padding: $spacing-xl;
   color: $text-secondary;
   text-align: center;
+}
+
+@media (max-width: 760px) {
+  .header,
+  .titleSection,
+  .taskHeader,
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .statusBadge {
+    align-self: flex-start;
+  }
+
+  .stockSummary {
+    flex-direction: column;
+    gap: $spacing-sm;
+  }
+
+  .taskCard {
+    padding: $spacing-sm;
+  }
+
+  .items {
+    flex-direction: column;
+  }
+
+  .itemPill {
+    width: 100%;
+    border-radius: $border-radius;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
 }

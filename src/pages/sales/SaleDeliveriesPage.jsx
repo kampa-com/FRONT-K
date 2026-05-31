@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Pagination, Select, Spin, message } from 'antd';
-import { CheckCircle2, ShoppingCart, Truck, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, ShoppingCart, Truck, XCircle } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
 import {
   useGetMySaleDeliveriesQuery,
@@ -20,6 +20,7 @@ import {
   getSaleStatusTone,
 } from './saleWorkflow';
 import { getRows, getTotal } from '@/utils/apiList';
+import SaleItemsPreview from './SaleItemsPreview';
 import styles from './SaleDeliveriesPage.module.scss';
 
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -30,6 +31,7 @@ const SaleDeliveriesPage = () => {
   const canAccessDeliveries = canUseDeliveryCabinet(currentUser?.role);
   const [notes, setNotes] = useState({});
   const [deliveryFilter, setDeliveryFilter] = useState(undefined);
+  const [selectedSale, setSelectedSale] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const queryParams = useMemo(
@@ -194,6 +196,10 @@ const SaleDeliveriesPage = () => {
                     />
 
                     <div className={styles.actions}>
+                      <Button variant="outline" onClick={() => setSelectedSale(sale)}>
+                        <Eye size={16} />
+                        Товары
+                      </Button>
                       {actions.markDelivered && (
                         <Button
                           loading={isUpdatingSaleDelivery}
@@ -240,6 +246,8 @@ const SaleDeliveriesPage = () => {
           </div>
         </>
       )}
+
+      <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
     </div>
   );
 };

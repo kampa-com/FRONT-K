@@ -164,3 +164,34 @@
   color: $text-secondary;
   text-align: center;
 }
+
+@media (max-width: 760px) {
+  .header,
+  .itemHeader,
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .titleSection {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .itemCard {
+    padding: $spacing-sm;
+  }
+
+  .statusBadge {
+    align-self: flex-start;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+
+  .itemPill {
+    width: 100%;
+    border-radius: $border-radius;
+  }
+}

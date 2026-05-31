@@ -4,6 +4,7 @@ import { Pagination, Spin, message } from 'antd';
 import { Eye, PackageCheck, Truck } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/saleApi';
+import { ROUTES } from '@/constants';
 import {
   getApiErrorMessage,
   getDeliveryResponsibleLabel,
@@ -11,6 +12,21 @@ import {
 } from './saleWorkflow';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleListPage.module.scss';
+
+const getSaleItems = (sale) => (Array.isArray(sale?.items) ? sale.items : []);
+
+const getSaleItemLabel = (item, index) => {
+  const quantity = item?.package_name && item?.package_quantity
+    ? `${item.package_quantity} ${item.package_name}`
+    : `${item.quantity || 0} ${item.unit_display || item.unit || 'ед.'}`;
+
+  const baseQuantity =
+    item?.package_name && item?.quantity
+      ? ` (${item.quantity} ${item.unit_display || item.unit || 'ед.'})`
+      : '';
+
+  return `${item.product_name || item.product?.name || `Товар #${index + 1}`}: ${quantity}${baseQuantity}`;
+};
 
 const SaleWarehouseQueuePage = () => {
   const navigate = useNavigate();
@@ -61,53 +77,68 @@ const SaleWarehouseQueuePage = () => {
         ) : (
           <div>
             <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Номер</th>
-                  <th>Дата</th>
-                  <th>Клиент</th>
-                  <th>Склад</th>
-                  <th>Доставка</th>
-                  <th>Статус</th>
-                  <th>Сумма</th>
-                  <th>Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map((sale) => (
-                  <tr key={sale.id}>
-                    <td className={styles.number}>{sale.number}</td>
-                    <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
-                    <td>{sale.customer_name || '-'}</td>
-                    <td>{sale.warehouse_name || '-'}</td>
-                    <td>{getDeliveryResponsibleLabel(sale)}</td>
-                    <td>{getSaleStatusLabel(sale.status, sale.status_display)}</td>
-                    <td className={styles.total}>
-                      {Number(sale.total_amount || 0).toLocaleString('ru-RU')} KGS
-                    </td>
-                    <td>
-                      <div className={styles.actions}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => navigate(`/sales/edit/${sale.id}`)}
-                        >
-                          <Eye size={18} />
-                        </Button>
-                        <Button
-                          loading={isUnloadingSale}
-                          onClick={() => handleUnloadSale(sale)}
-                        >
-                          <PackageCheck size={16} />
-                          Выгрузить
-                        </Button>
-                      </div>
-                    </td>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Номер</th>
+                    <th>Дата</th>
+                    <th>Клиент</th>
+                    <th>Склад</th>
+                    <th>Товары</th>
+                    <th>Доставка</th>
+                    <th>Статус</th>
+                    <th>Сумма</th>
+                    <th>Действия</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {sales.map((sale) => (
+                    <tr key={sale.id}>
+                      <td className={styles.number}>{sale.number}</td>
+                      <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
+                      <td>{sale.customer_name || '-'}</td>
+                      <td>{sale.warehouse_name || '-'}</td>
+                      <td>
+                        {getSaleItems(sale).length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {getSaleItems(sale).map((item, index) => (
+                              <span key={item.id || `${sale.id}-${index}`}>
+                                {getSaleItemLabel(item, index)}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                      <td>{getDeliveryResponsibleLabel(sale)}</td>
+                      <td>{getSaleStatusLabel(sale.status, sale.status_display)}</td>
+                      <td className={styles.total}>
+                        {Number(sale.total_amount || 0).toLocaleString('ru-RU')} сом
+                      </td>
+                      <td>
+                        <div className={styles.actions}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              navigate(`${ROUTES.SALE_WAREHOUSE_VIEW}/${sale.id}`, {
+                                state: { from: ROUTES.SALE_WAREHOUSE_QUEUE },
+                              })
+                            }
+                          >
+                            <Eye size={18} />
+                          </Button>
+                          <Button loading={isUnloadingSale} onClick={() => handleUnloadSale(sale)}>
+                            <PackageCheck size={16} />
+                            Выгрузить
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
               <Pagination

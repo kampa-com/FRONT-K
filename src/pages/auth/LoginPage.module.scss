@@ -6,11 +6,12 @@
   align-items: center;
   justify-content: center;
   background-color: $bg-body;
+  padding: $spacing-2xl $spacing-lg;
 }
 
 .card {
   width: 100%;
-  max-width: 400px;
+  max-width: 460px;
 }
 
 .title {
@@ -23,4 +24,28 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
+}
+
+.submit {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: $spacing-2xl $spacing-xl;
+    align-items: center;
+  }
+
+  .card {
+    max-width: 100%;
+  }
+
+  .title {
+    font-size: $font-3xl;
+    margin-bottom: $spacing-lg;
+  }
+
+  :global(.ant-card .ant-card-body) {
+    padding: $spacing-xl;
+  }
 }
