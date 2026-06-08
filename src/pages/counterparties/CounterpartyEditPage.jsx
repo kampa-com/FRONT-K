@@ -30,6 +30,10 @@ const emptyForm = {
   is_active: true,
 };
 
+const getPartyInn = (party) => party?.inn || party?.tin || party?.iin || party?.tax_id || '';
+const getPartyPhone = (party) =>
+  party?.phone || party?.phone_number || party?.phoneNumber || party?.contact_phone || '';
+
 const buildPayload = (formData, isSupplier) => {
   const payload = {
     name: formData.name,
@@ -82,9 +86,9 @@ const CounterpartyEditPage = ({ partyType }) => {
       setFormData({
         name: party.name || '',
         legal_name: party.legal_name || '',
-        inn: party.inn || '',
+        inn: getPartyInn(party),
         contact_person: party.contact_person || '',
-        phone: party.phone || '',
+        phone: getPartyPhone(party),
         email: party.email || '',
         address: party.address || '',
         agent: party.agent || undefined,

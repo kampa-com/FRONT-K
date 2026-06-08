@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import { Form, Modal, Pagination, Select, Spin, Switch, message } from 'antd';
 import { Wallet, Plus } from 'lucide-react';
@@ -13,8 +13,28 @@ const CashboxListPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const [filters, setFilters] = useState({
+    search: '',
+    type: undefined,
+    is_active: undefined,
+    ordering: '-created_at',
+  });
   const [form] = Form.useForm();
-  const { data, isLoading, error } = useGetCashboxesQuery({ page, page_size: pageSize });
+  const queryParams = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries({
+          page,
+          page_size: pageSize,
+          search: filters.search || undefined,
+          type: filters.type,
+          is_active: filters.is_active,
+          ordering: filters.ordering,
+        }).filter(([, value]) => value !== undefined && value !== '')
+      ),
+    [filters, page, pageSize]
+  );
+  const { data, isLoading, error } = useGetCashboxesQuery(queryParams);
   const [createCashbox, { isLoading: isCreating }] = useCreateCashboxMutation();
   const cashboxes = getRows(data);
   const totalCashboxes = getTotal(data);
@@ -70,6 +90,56 @@ const CashboxListPage = () => {
         </div>
       ) : (
         <div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+            <Input
+              placeholder="Поиск по названию или валюте"
+              value={filters.search}
+              onChange={(event) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, search: event.target.value }));
+              }}
+            />
+            <Select
+              allowClear
+              placeholder="Тип"
+              value={filters.type}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, type: value }));
+              }}
+              options={[
+                { value: 'cash', label: 'Наличные' },
+                { value: 'bank', label: 'Банковский счет' },
+              ]}
+            />
+            <Select
+              allowClear
+              placeholder="Статус"
+              value={filters.is_active}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, is_active: value }));
+              }}
+              options={[
+                { value: true, label: 'Активные' },
+                { value: false, label: 'Неактивные' },
+              ]}
+            />
+            <Select
+              value={filters.ordering}
+              onChange={(value) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, ordering: value }));
+              }}
+              options={[
+                { value: '-created_at', label: 'Сначала новые' },
+                { value: 'name', label: 'По названию А-Я' },
+                { value: '-name', label: 'По названию Я-А' },
+                { value: '-balance', label: 'Баланс по убыванию' },
+                { value: 'balance', label: 'Баланс по возрастанию' },
+              ]}
+            />
+          </div>
           <div className={styles.cashboxGrid}>
           {cashboxes.map((cashbox) => (
             <Card key={cashbox.id} className={styles.cashboxCard}>

@@ -96,7 +96,6 @@ export const ROUTES = {
   SALES: '/sales',
   SALE_CREATE: '/sales/create',
   SALE_EDIT: '/sales/edit',
-  SALE_POS: '/sales/pos',
   SALE_DELIVERIES: '/sales/deliveries',
   SALE_WAREHOUSE_QUEUE: '/sales/warehouse-queue',
   SALE_WAREHOUSE_VIEW: '/sales/warehouse-queue/view',

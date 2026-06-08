@@ -54,6 +54,9 @@ const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KG
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 const getHistoryRows = (data) => (Array.isArray(data) ? data : data?.results || data?.items || []);
 const today = () => dayjs().format('YYYY-MM-DD');
+const getPartyInn = (party) => party?.inn || party?.tin || party?.iin || party?.tax_id || '-';
+const getPartyPhone = (party) =>
+  party?.phone || party?.phone_number || party?.phoneNumber || party?.contact_phone || '-';
 
 const CounterpartyListPage = ({ partyType = 'all' }) => {
   const navigate = useNavigate();
@@ -440,8 +443,8 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                             {getTypeLabel(party.partyType)}
                           </span>
                         </td>
-                        <td className={styles.inn}>{party.inn || '-'}</td>
-                        <td>{party.phone || '-'}</td>
+                        <td className={styles.inn}>{getPartyInn(party)}</td>
+                        <td>{getPartyPhone(party)}</td>
                         <td>{party.email || '-'}</td>
                         {showCustomers && (
                           <td>{party.partyType === 'customer' ? party.agent_name || '-' : '-'}</td>

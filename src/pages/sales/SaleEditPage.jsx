@@ -123,7 +123,10 @@ const SaleEditPage = () => {
   const backPath = location.state?.from || (isWarehouseRole ? '/sales/warehouse-queue' : '/sales');
   const [formData, setFormData] = useState({
     date: '',
+    sale_type: 'wholesale',
     customer: undefined,
+    retail_customer_name: '',
+    retail_customer_phone: '',
     warehouse: undefined,
     payment_type: 'cash',
     on_credit: false,
@@ -140,7 +143,7 @@ const SaleEditPage = () => {
     refetch: refetchSale,
   } = useGetSaleByIdQuery(id);
   const { data: expensesData, isLoading: isLoadingExpenses } = useGetSaleExpensesBySaleQuery(id);
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery();
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
@@ -173,6 +176,7 @@ const SaleEditPage = () => {
   const expenses = toList(expensesData);
   const cashboxes = toList(cashboxesData);
   const isDraft = saleData?.status === 'draft';
+  const isRetailSale = formData.sale_type === 'retail';
   const isAdmin = isAdminSaleRole(currentUser?.role);
   const saleActions = saleData ? getAvailableSaleActions(saleData, currentUser) : {};
   const canEditCurrentSale = saleData ? canEditSale(saleData, currentUser) : false;
@@ -185,13 +189,19 @@ const SaleEditPage = () => {
 
     setFormData({
       date: saleData.date || '',
+      sale_type: saleData.sale_type || 'wholesale',
       customer: getEntityId(saleData.customer),
+      retail_customer_name: saleData.retail_customer_name || '',
+      retail_customer_phone: saleData.retail_customer_phone || saleData.customer_phone || '',
       warehouse: getEntityId(saleData.warehouse),
       payment_type: saleData.payment_type || 'cash',
-      on_credit: Boolean(saleData.on_credit),
+      on_credit: saleData.sale_type === 'retail' ? false : Boolean(saleData.on_credit),
       price_type: saleData.price_type || 'standard',
-      delivery_responsible_type: saleData.delivery_responsible_type || 'agent',
-      assigned_agent: getEntityId(saleData.assigned_agent),
+      delivery_responsible_type:
+        saleData.sale_type === 'retail'
+          ? 'pickup'
+          : saleData.delivery_responsible_type || 'agent',
+      assigned_agent: saleData.sale_type === 'retail' ? undefined : getEntityId(saleData.assigned_agent),
       note: saleData.note || '',
     });
 
@@ -232,6 +242,33 @@ const SaleEditPage = () => {
   };
 
   const handleChange = (field, value) => {
+    if (field === 'sale_type') {
+      setFormData((prev) => {
+        if (value === 'retail') {
+          return {
+            ...prev,
+            sale_type: value,
+            customer: undefined,
+            retail_customer_name: prev.retail_customer_name || '',
+            retail_customer_phone: prev.retail_customer_phone || '',
+            on_credit: false,
+            delivery_responsible_type: 'pickup',
+            assigned_agent: undefined,
+          };
+        }
+
+        return {
+          ...prev,
+          sale_type: value,
+          retail_customer_name: '',
+          retail_customer_phone: '',
+          delivery_responsible_type:
+            prev.delivery_responsible_type === 'pickup' ? 'agent' : prev.delivery_responsible_type,
+        };
+      });
+      return;
+    }
+
     setFormData((prev) => ({ ...prev, [field]: value }));
 
     if (field === 'customer') {
@@ -260,6 +297,15 @@ const SaleEditPage = () => {
     }
 
     if (field === 'delivery_responsible_type') {
+      if (isRetailSale) {
+        setFormData((prev) => ({
+          ...prev,
+          delivery_responsible_type: 'pickup',
+          assigned_agent: undefined,
+        }));
+        return;
+      }
+
       const customer = customers.find((current) => current.id === formData.customer);
       setFormData((prev) => ({
         ...prev,
@@ -298,15 +344,22 @@ const SaleEditPage = () => {
 
   const buildPayload = () => ({
     date: formData.date,
+    sale_type: formData.sale_type,
     ...(formData.customer ? { customer: formData.customer } : {}),
+    ...(isRetailSale
+      ? {
+          retail_customer_name: formData.retail_customer_name.trim(),
+          retail_customer_phone: formData.retail_customer_phone.trim(),
+        }
+      : {}),
     warehouse: formData.warehouse,
     price_type: formData.price_type,
-    delivery_responsible_type: formData.delivery_responsible_type,
-    ...(formData.delivery_responsible_type === 'agent' && formData.assigned_agent
+    delivery_responsible_type: isRetailSale ? 'pickup' : formData.delivery_responsible_type,
+    ...(!isRetailSale && formData.delivery_responsible_type === 'agent' && formData.assigned_agent
       ? { assigned_agent: formData.assigned_agent }
       : {}),
     payment_type: formData.payment_type,
-    on_credit: formData.on_credit,
+    on_credit: isRetailSale ? false : formData.on_credit,
     note: formData.note || '',
     items: items.map((item) => ({
       product: item.product,
@@ -335,7 +388,17 @@ const SaleEditPage = () => {
       return;
     }
 
-    if (formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
+    if (!isRetailSale && !formData.customer) {
+      message.error('Выберите клиента для оптовой продажи');
+      return;
+    }
+
+    if (isRetailSale && !formData.retail_customer_name.trim()) {
+      message.error('Укажите имя розничного покупателя');
+      return;
+    }
+
+    if (!isRetailSale && formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
       message.error('Выберите агента или клиента с назначенным агентом');
       return;
     }
@@ -790,17 +853,45 @@ const SaleEditPage = () => {
               />
 
               <Select
+                placeholder="Тип продажи"
+                value={formData.sale_type}
+                onChange={(value) => handleChange('sale_type', value)}
+                disabled={!canEditCurrentSale || isSubmitting}
+                options={[
+                  { value: 'wholesale', label: 'Оптовая' },
+                  { value: 'retail', label: 'Розничная' },
+                ]}
+              />
+
+              <Select
                 placeholder="Клиент (необязательно)"
                 value={formData.customer}
                 onChange={(value) => handleChange('customer', value)}
                 allowClear
                 loading={isLoadingCustomers}
-                disabled={!canEditCurrentSale || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting || isRetailSale}
                 options={customers.map((customer) => ({
                   value: customer.id,
                   label: customer.name,
                 }))}
               />
+
+              {isRetailSale && (
+                <>
+                  <Input
+                    placeholder="Имя покупателя"
+                    value={formData.retail_customer_name}
+                    onChange={(event) => handleChange('retail_customer_name', event.target.value)}
+                    disabled={!canEditCurrentSale || isSubmitting}
+                  />
+                  <Input
+                    placeholder="Телефон покупателя"
+                    value={formData.retail_customer_phone}
+                    onChange={(event) => handleChange('retail_customer_phone', event.target.value)}
+                    disabled={!canEditCurrentSale || isSubmitting}
+                  />
+                </>
+              )}
 
               <Select
                 placeholder="Тип цены"
@@ -826,14 +917,14 @@ const SaleEditPage = () => {
                 placeholder="Ответственный за доставку"
                 value={formData.delivery_responsible_type}
                 onChange={(value) => handleChange('delivery_responsible_type', value)}
-                disabled={!canEditCurrentSale || isSubmitting}
+                disabled={!canEditCurrentSale || isSubmitting || isRetailSale}
                 options={[
                   { value: 'agent', label: 'Агент' },
                   { value: 'pickup', label: 'Самовывоз' },
                 ]}
               />
 
-              {formData.delivery_responsible_type === 'agent' && (
+              {!isRetailSale && formData.delivery_responsible_type === 'agent' && (
                 <Select
                   placeholder="Агент"
                   value={formData.assigned_agent}

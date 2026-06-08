@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
-import { Filter, Plus, Wallet } from 'lucide-react';
+import { Plus, Wallet } from 'lucide-react';
 import {
   useCreatePaymentMutation,
   useGetCashboxesQuery,
@@ -12,7 +12,28 @@ import { useGetPurchasesQuery } from '@/api/purchaseApi';
 import { useGetSalesQuery } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
+
 const today = () => new Date().toISOString().split('T')[0];
+const buildQueryParams = (params) =>
+  Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''));
+
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'cash', label: 'Наличные' },
+  { value: 'bank_transfer', label: 'Банковский перевод' },
+  { value: 'card', label: 'Карта' },
+  { value: 'other', label: 'Другое' },
+];
+
+const DIRECTION_OPTIONS = [
+  { value: 'in', label: 'Приход' },
+  { value: 'out', label: 'Расход' },
+];
+
+const TRANSACTION_SOURCE_OPTIONS = [
+  { value: 'payment', label: 'Платеж' },
+  { value: 'employee_salary', label: 'Зарплата' },
+  { value: 'sale_expense', label: 'Расход продажи' },
+];
 
 const PaymentListPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -21,15 +42,52 @@ const PaymentListPage = () => {
   const [paymentsPageSize, setPaymentsPageSize] = useState(20);
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [transactionsPageSize, setTransactionsPageSize] = useState(20);
+  const [paymentFilters, setPaymentFilters] = useState({
+    search: '',
+    direction: undefined,
+    method: undefined,
+    cashbox: undefined,
+    date_from: undefined,
+    date_to: undefined,
+    ordering: '-date',
+  });
+  const [transactionFilters, setTransactionFilters] = useState({
+    search: '',
+    direction: undefined,
+    source_type: undefined,
+    cashbox: undefined,
+    date_from: undefined,
+    date_to: undefined,
+    ordering: '-date',
+  });
   const [form] = Form.useForm();
-  const { data: paymentsData, isLoading: isLoadingPayments } = useGetPaymentsQuery({
-    page: paymentsPage,
-    page_size: paymentsPageSize,
-  });
-  const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery({
-    page: transactionsPage,
-    page_size: transactionsPageSize,
-  });
+
+  const paymentsQueryParams = useMemo(
+    () =>
+      buildQueryParams({
+        page: paymentsPage,
+        page_size: paymentsPageSize,
+        ...paymentFilters,
+        search: paymentFilters.search || undefined,
+      }),
+    [paymentFilters, paymentsPage, paymentsPageSize]
+  );
+
+  const transactionsQueryParams = useMemo(
+    () =>
+      buildQueryParams({
+        page: transactionsPage,
+        page_size: transactionsPageSize,
+        ...transactionFilters,
+        search: transactionFilters.search || undefined,
+      }),
+    [transactionFilters, transactionsPage, transactionsPageSize]
+  );
+
+  const { data: paymentsData, isLoading: isLoadingPayments } = useGetPaymentsQuery(paymentsQueryParams);
+  const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery(
+    transactionsQueryParams
+  );
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const { data: salesData } = useGetSalesQuery({ page_size: 200 });
   const { data: purchasesData } = useGetPurchasesQuery({ page_size: 200 });
@@ -92,12 +150,7 @@ const PaymentListPage = () => {
   const getDirectionClass = (direction) => (direction === 'in' ? styles.income : styles.expense);
   const getDirectionLabel = (direction) => (direction === 'in' ? 'Приход' : 'Расход');
   const getMethodLabel = (method) =>
-    ({
-      cash: 'Наличные',
-      bank_transfer: 'Банковский перевод',
-      card: 'Карта',
-      other: 'Другое',
-    }[method] || method);
+    PAYMENT_METHOD_OPTIONS.find((option) => option.value === method)?.label || method;
   const getTransactionSource = (transaction) => {
     if (transaction.payment_id || transaction.payment) {
       return `Платеж #${transaction.payment_id || transaction.payment}`;
@@ -157,10 +210,75 @@ const PaymentListPage = () => {
       <Card>
         <CardContent>
           <div className={styles.filters}>
-            <Button variant="outline" size="sm">
-              <Filter size={16} />
-              Платежи
-            </Button>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <Input
+                placeholder="Поиск по номеру или примечанию"
+                value={paymentFilters.search}
+                onChange={(event) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, search: event.target.value }));
+                }}
+              />
+              <Select
+                allowClear
+                placeholder="Направление"
+                value={paymentFilters.direction}
+                onChange={(value) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, direction: value }));
+                }}
+                options={DIRECTION_OPTIONS}
+              />
+              <Select
+                allowClear
+                placeholder="Метод"
+                value={paymentFilters.method}
+                onChange={(value) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, method: value }));
+                }}
+                options={PAYMENT_METHOD_OPTIONS}
+              />
+              <Select
+                allowClear
+                placeholder="Касса"
+                value={paymentFilters.cashbox}
+                onChange={(value) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, cashbox: value }));
+                }}
+                options={cashboxes.map((cashbox) => ({ value: cashbox.id, label: cashbox.name }))}
+              />
+              <Input
+                type="date"
+                value={paymentFilters.date_from || ''}
+                onChange={(event) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, date_from: event.target.value || undefined }));
+                }}
+              />
+              <Input
+                type="date"
+                value={paymentFilters.date_to || ''}
+                onChange={(event) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, date_to: event.target.value || undefined }));
+                }}
+              />
+              <Select
+                value={paymentFilters.ordering}
+                onChange={(value) => {
+                  setPaymentsPage(1);
+                  setPaymentFilters((prev) => ({ ...prev, ordering: value }));
+                }}
+                options={[
+                  { value: '-date', label: 'Сначала новые' },
+                  { value: 'date', label: 'Сначала старые' },
+                  { value: '-amount', label: 'Сумма по убыванию' },
+                  { value: 'amount', label: 'Сумма по возрастанию' },
+                ]}
+              />
+            </div>
           </div>
 
           {isLoadingPayments ? (
@@ -171,36 +289,36 @@ const PaymentListPage = () => {
             <>
               <div className={styles.tableWrapper}>
                 <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Дата</th>
-                    <th>Тип</th>
-                    <th>Документ</th>
-                    <th>Касса</th>
-                    <th>Сумма</th>
-                    <th>Метод</th>
-                    <th>Примечание</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td>{new Date(payment.date).toLocaleDateString('ru-RU')}</td>
-                      <td>
-                        <span className={`${styles.typeBadge} ${getDirectionClass(payment.direction)}`}>
-                          {getDirectionLabel(payment.direction)}
-                        </span>
-                      </td>
-                      <td>{payment.sale_number || payment.purchase_number || '-'}</td>
-                      <td>{payment.cashbox_name || '-'}</td>
-                      <td className={getDirectionClass(payment.direction)}>
-                        {payment.direction === 'in' ? '+' : '-'}
-                        {Number(payment.amount || 0).toLocaleString('ru-RU')} KGS
-                      </td>
-                      <td>{getMethodLabel(payment.method)}</td>
-                      <td className={styles.description}>{payment.note || '-'}</td>
+                  <thead>
+                    <tr>
+                      <th>Дата</th>
+                      <th>Тип</th>
+                      <th>Документ</th>
+                      <th>Касса</th>
+                      <th>Сумма</th>
+                      <th>Метод</th>
+                      <th>Примечание</th>
                     </tr>
-                  ))}
+                  </thead>
+                  <tbody>
+                    {payments.map((payment) => (
+                      <tr key={payment.id}>
+                        <td>{new Date(payment.date).toLocaleDateString('ru-RU')}</td>
+                        <td>
+                          <span className={`${styles.typeBadge} ${getDirectionClass(payment.direction)}`}>
+                            {getDirectionLabel(payment.direction)}
+                          </span>
+                        </td>
+                        <td>{payment.sale_number || payment.purchase_number || '-'}</td>
+                        <td>{payment.cashbox_name || '-'}</td>
+                        <td className={getDirectionClass(payment.direction)}>
+                          {payment.direction === 'in' ? '+' : '-'}
+                          {Number(payment.amount || 0).toLocaleString('ru-RU')} KGS
+                        </td>
+                        <td>{getMethodLabel(payment.method)}</td>
+                        <td className={styles.description}>{payment.note || '-'}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -224,10 +342,76 @@ const PaymentListPage = () => {
       <Card>
         <CardContent>
           <div className={styles.filters}>
-            <Button variant="outline" size="sm">
-              <Filter size={16} />
-              Финансовые операции
-            </Button>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <Input
+                placeholder="Поиск по примечанию или документу"
+                value={transactionFilters.search}
+                onChange={(event) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, search: event.target.value }));
+                }}
+              />
+              <Select
+                allowClear
+                placeholder="Направление"
+                value={transactionFilters.direction}
+                onChange={(value) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, direction: value }));
+                }}
+                options={DIRECTION_OPTIONS}
+              />
+              <Select
+                allowClear
+                placeholder="Источник"
+                value={transactionFilters.source_type}
+                onChange={(value) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, source_type: value }));
+                }}
+                options={TRANSACTION_SOURCE_OPTIONS}
+              />
+              <Select
+                allowClear
+                placeholder="Касса"
+                value={transactionFilters.cashbox}
+                onChange={(value) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, cashbox: value }));
+                }}
+                options={cashboxes.map((cashbox) => ({ value: cashbox.id, label: cashbox.name }))}
+              />
+              <Input
+                type="date"
+                value={transactionFilters.date_from || ''}
+                onChange={(event) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, date_from: event.target.value || undefined }));
+                }}
+              />
+              <Input
+                type="date"
+                value={transactionFilters.date_to || ''}
+                onChange={(event) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, date_to: event.target.value || undefined }));
+                }}
+              />
+              <Select
+                value={transactionFilters.ordering}
+                onChange={(value) => {
+                  setTransactionsPage(1);
+                  setTransactionFilters((prev) => ({ ...prev, ordering: value }));
+                }}
+                options={[
+                  { value: '-date', label: 'Сначала новые' },
+                  { value: 'date', label: 'Сначала старые' },
+                  { value: '-amount', label: 'Сумма по убыванию' },
+                  { value: 'amount', label: 'Сумма по возрастанию' },
+                  { value: '-created_at', label: 'Недавно созданы' },
+                ]}
+              />
+            </div>
           </div>
 
           {isLoadingTransactions ? (
@@ -238,30 +422,30 @@ const PaymentListPage = () => {
             <>
               <div className={styles.tableWrapper}>
                 <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Дата</th>
-                    <th>Тип</th>
-                    <th>Касса</th>
-                    <th>Источник</th>
-                    <th>Сумма</th>
-                    <th>Примечание</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions.map((transaction) => (
-                    <tr key={transaction.id}>
-                      <td>{new Date(transaction.date).toLocaleDateString('ru-RU')}</td>
-                      <td>{getDirectionLabel(transaction.direction)}</td>
-                      <td>{transaction.cashbox_name || '-'}</td>
-                      <td>{getTransactionSource(transaction)}</td>
-                      <td className={getDirectionClass(transaction.direction)}>
-                        {transaction.direction === 'in' ? '+' : '-'}
-                        {Number(transaction.amount || 0).toLocaleString('ru-RU')} KGS
-                      </td>
-                      <td className={styles.description}>{transaction.note || '-'}</td>
+                  <thead>
+                    <tr>
+                      <th>Дата</th>
+                      <th>Тип</th>
+                      <th>Касса</th>
+                      <th>Источник</th>
+                      <th>Сумма</th>
+                      <th>Примечание</th>
                     </tr>
-                  ))}
+                  </thead>
+                  <tbody>
+                    {transactions.map((transaction) => (
+                      <tr key={transaction.id}>
+                        <td>{new Date(transaction.date).toLocaleDateString('ru-RU')}</td>
+                        <td>{getDirectionLabel(transaction.direction)}</td>
+                        <td>{transaction.cashbox_name || '-'}</td>
+                        <td>{getTransactionSource(transaction)}</td>
+                        <td className={getDirectionClass(transaction.direction)}>
+                          {transaction.direction === 'in' ? '+' : '-'}
+                          {Number(transaction.amount || 0).toLocaleString('ru-RU')} KGS
+                        </td>
+                        <td className={styles.description}>{transaction.note || '-'}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -318,7 +502,11 @@ const PaymentListPage = () => {
               options={cashboxes.map((cashbox) => ({ value: cashbox.id, label: cashbox.name }))}
             />
           </Form.Item>
-          <Form.Item name="document" label={documentType === 'sale' ? 'Продажа' : 'Закупка'} rules={[{ required: true, message: 'Выберите документ' }]}>
+          <Form.Item
+            name="document"
+            label={documentType === 'sale' ? 'Продажа' : 'Закупка'}
+            rules={[{ required: true, message: 'Выберите документ' }]}
+          >
             <Select
               disabled={isCreating}
               options={(documentType === 'sale' ? sales : purchases).map((document) => ({
@@ -328,15 +516,7 @@ const PaymentListPage = () => {
             />
           </Form.Item>
           <Form.Item name="method" label="Метод" rules={[{ required: true, message: 'Выберите метод' }]}>
-            <Select
-              disabled={isCreating}
-              options={[
-                { value: 'cash', label: 'Наличные' },
-                { value: 'bank_transfer', label: 'Банковский перевод' },
-                { value: 'card', label: 'Карта' },
-                { value: 'other', label: 'Другое' },
-              ]}
-            />
+            <Select disabled={isCreating} options={PAYMENT_METHOD_OPTIONS} />
           </Form.Item>
           <Form.Item name="amount" label="Сумма" rules={[{ required: true, message: 'Введите сумму' }]}>
             <Input type="number" min="0.01" step="0.01" placeholder="Например 500.00" disabled={isCreating} />

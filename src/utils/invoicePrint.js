@@ -171,7 +171,17 @@ const getCounterpartyData = (invoice, saleInvoice) => {
   }
 
   if (saleInvoice) {
-    return normalizeEntity(invoice?.customer_name || invoice?.customer?.name || TEXT.client);
+    if (invoice?.customer && typeof invoice.customer === 'object') {
+      return invoice.customer;
+    }
+
+    return normalizeEntity(
+      {
+        name: invoice?.customer_name || TEXT.client,
+        phone: invoice?.customer_phone || '',
+      },
+      TEXT.client
+    );
   }
 
   return normalizeEntity(invoice?.supplier_name || invoice?.supplier?.name || TEXT.supplier);

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Spin, message } from 'antd';
-import { ClipboardCheck, PackageCheck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Modal, Spin, message } from 'antd';
+import { ClipboardCheck, Eye, PackageCheck, RotateCcw } from 'lucide-react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import {
   useGetPurchasesReadyForReceivingQuery,
   useReceivePurchaseMutation,
 } from '@/api/purchaseApi';
+import { ROUTES } from '@/constants';
 import { getRows } from '@/utils/apiList';
 import {
   getPurchaseDeliveryDriverName,
@@ -22,18 +24,38 @@ const getItemName = (item, index) =>
   item.product_name || item.product?.name || item.name || `Товар #${index + 1}`;
 
 const getItemUnit = (item) => item.unit_display || item.unit || 'ед.';
+const toQty = (value) => Number(value || 0).toFixed(2);
 
-const getAcceptedInputValue = (drafts, purchaseId, item) =>
-  drafts[purchaseId]?.[item.id] ?? String(item.accepted_quantity ?? item.quantity ?? '0');
+const buildInitialAcceptedMap = (purchase) =>
+  getPurchaseItems(purchase).reduce((acc, item) => {
+    if (!item?.id) {
+      return acc;
+    }
 
-const getReturnedDisplayValue = (acceptedQuantity, item) => {
-  const ordered = Number(item.quantity || 0);
-  const accepted = Number(acceptedQuantity || 0);
-  return Math.max(ordered - accepted, 0).toFixed(2);
+    acc[item.id] = String(item.accepted_quantity ?? item.quantity ?? '0');
+    return acc;
+  }, {});
+
+const showReceiveErrors = (error, fallback) => {
+  if (error?.data && typeof error.data === 'object' && !Array.isArray(error.data)) {
+    if (error.data.detail) {
+      message.error(error.data.detail);
+      return;
+    }
+
+    Object.entries(error.data).forEach(([field, value]) => {
+      message.error(`${field}: ${Array.isArray(value) ? value[0] : value}`);
+    });
+    return;
+  }
+
+  message.error(error?.data || fallback);
 };
 
 const WarehouseReceivingPage = () => {
-  const [notes, setNotes] = useState({});
+  const navigate = useNavigate();
+  const [partialPurchase, setPartialPurchase] = useState(null);
+  const [partialNote, setPartialNote] = useState('Приняли не всё');
   const [acceptedDrafts, setAcceptedDrafts] = useState({});
   const { data, isLoading, error } = useGetPurchasesReadyForReceivingQuery({
     page_size: 50,
@@ -41,54 +63,80 @@ const WarehouseReceivingPage = () => {
   const [receivePurchase, { isLoading: isReceiving }] = useReceivePurchaseMutation();
   const purchases = getRows(data);
 
-  const setNote = (id, value) => {
-    setNotes((prev) => ({ ...prev, [id]: value }));
+  const partialItems = useMemo(
+    () => (partialPurchase ? getPurchaseItems(partialPurchase) : []),
+    [partialPurchase]
+  );
+
+  const openPartialModal = (purchase) => {
+    setPartialPurchase(purchase);
+    setPartialNote('Приняли не всё');
+    setAcceptedDrafts(buildInitialAcceptedMap(purchase));
   };
 
-  const setAcceptedQuantity = (purchaseId, itemId, value) => {
+  const closePartialModal = () => {
+    setPartialPurchase(null);
+    setPartialNote('Приняли не всё');
+    setAcceptedDrafts({});
+  };
+
+  const setAcceptedQuantity = (itemId, value) => {
     setAcceptedDrafts((prev) => ({
       ...prev,
-      [purchaseId]: {
-        ...prev[purchaseId],
-        [itemId]: value,
-      },
+      [itemId]: value,
     }));
   };
 
-  const buildReceiveItemsPayload = (purchase) =>
-    getPurchaseItems(purchase)
+  const buildPartialItemsPayload = () =>
+    partialItems
       .filter((item) => item?.id)
       .map((item) => ({
         item_id: item.id,
-        accepted_quantity: String(
-          acceptedDrafts[purchase.id]?.[item.id] ?? item.accepted_quantity ?? item.quantity ?? '0'
-        ),
+        accepted_quantity: String(acceptedDrafts[item.id] ?? item.accepted_quantity ?? item.quantity ?? '0'),
       }));
 
-  const handleReceive = async (purchase) => {
+  const hasReturnedPositions = (purchase, acceptedMap) =>
+    getPurchaseItems(purchase).some((item) => {
+      const ordered = Number(item.quantity || 0);
+      const accepted = Number(acceptedMap[item.id] ?? item.accepted_quantity ?? item.quantity ?? 0);
+      return accepted < ordered;
+    });
+
+  const handleFullReceive = async (purchase) => {
     try {
       await receivePurchase({
         id: purchase.id,
-        note: notes[purchase.id] || 'Приняли на склад',
-        items: buildReceiveItemsPayload(purchase),
+        note: 'Принято полностью',
       }).unwrap();
       message.success('Закупка принята на склад');
-      setNote(purchase.id, '');
-      setAcceptedDrafts((prev) => {
-        const next = { ...prev };
-        delete next[purchase.id];
-        return next;
-      });
     } catch (receiveError) {
       console.error('Receive purchase error:', receiveError);
-      if (receiveError?.data && typeof receiveError.data === 'object' && !receiveError.data.detail) {
-        Object.entries(receiveError.data).forEach(([field, value]) => {
-          message.error(`${field}: ${Array.isArray(value) ? value[0] : value}`);
-        });
-        return;
+      showReceiveErrors(receiveError, 'Не удалось принять закупку');
+    }
+  };
+
+  const handlePartialReceive = async () => {
+    if (!partialPurchase) {
+      return;
+    }
+
+    try {
+      await receivePurchase({
+        id: partialPurchase.id,
+        note: partialNote || 'Приняли не всё',
+        items: buildPartialItemsPayload(),
+      }).unwrap();
+
+      message.success('Закупка принята на склад');
+
+      if (hasReturnedPositions(partialPurchase, acceptedDrafts)) {
+        message.success('Создан черновик возврата поставщику');
       }
 
-      message.error(receiveError?.data?.detail || 'Не удалось принять закупку');
+      closePartialModal();
+    } catch (receiveError) {
+      console.error('Partial receive purchase error:', receiveError);
+      showReceiveErrors(receiveError, 'Не удалось принять закупку');
     }
   };
 
@@ -120,92 +168,158 @@ const WarehouseReceivingPage = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className={styles.workflowGrid}>
-          {purchases.map((purchase) => (
-            <Card key={purchase.id} className={styles.workflowCard}>
-              <CardContent>
-                <div className={styles.workflowCard}>
-                  <div className={styles.header}>
-                    <strong className={styles.number}>{purchase.number}</strong>
-                    <span
-                      className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}
-                    >
-                      {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
-                    </span>
-                  </div>
-                  <div className={styles.workflowMeta}>
-                    <span>Поставщик: {getPurchaseSupplierName(purchase)}</span>
-                    <span>Склад: {getPurchaseWarehouseName(purchase)}</span>
-                    <span>Водитель: {getPurchaseDeliveryDriverName(purchase)}</span>
-                    <span>Сумма: {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} сом</span>
-                    <span>
-                      Прибыл:{' '}
-                      {purchase.arrived_at ? new Date(purchase.arrived_at).toLocaleString('ru-RU') : '-'}
-                    </span>
-                  </div>
-
-                  <div className={styles.itemEditorList}>
-                    {getPurchaseItems(purchase).length > 0 ? (
-                      getPurchaseItems(purchase).map((item, index) => {
-                        const acceptedValue = getAcceptedInputValue(acceptedDrafts, purchase.id, item);
-
-                        return (
-                          <div key={item.id || `${purchase.id}-${index}`} className={styles.itemEditorRow}>
-                            <div className={styles.itemEditorMain}>
-                              <strong>{getItemName(item, index)}</strong>
-                              <span>
-                                Заказано: {item.quantity || 0} {getItemUnit(item)}
-                              </span>
-                              <span>
-                                Возврат поставщику:{' '}
-                                {getReturnedDisplayValue(acceptedValue, item)} {getItemUnit(item)}
-                              </span>
-                            </div>
-                            <label className={styles.itemEditorField}>
-                              <span>Принять на склад</span>
-                              <input
-                                type="number"
-                                min="0"
-                                max={item.quantity || undefined}
-                                step="0.01"
-                                value={acceptedValue}
-                                onChange={(event) =>
-                                  setAcceptedQuantity(purchase.id, item.id, event.target.value)
-                                }
-                              />
-                            </label>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div className={styles.empty}>Позиции закупки не найдены</div>
-                    )}
-                  </div>
-
-                  <Input.TextArea
-                    className={styles.workflowNote}
-                    label="Комментарий по приемке"
-                    placeholder="Комментарий по приемке"
-                    value={notes[purchase.id] || ''}
-                    onChange={(event) => setNote(purchase.id, event.target.value)}
-                    rows={3}
-                  />
-                  <div className={styles.actions}>
-                    <Button
-                      loading={isReceiving}
-                      onClick={() => handleReceive(purchase)}
-                      disabled={purchase.status !== 'arrived'}
-                    >
-                      <ClipboardCheck size={16} />
-                      Принять на склад
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <Card>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Номер</th>
+                  <th>Дата</th>
+                  <th>Поставщик</th>
+                  <th>Склад</th>
+                  <th>Статус</th>
+                  <th>Водитель</th>
+                  <th>Позиции</th>
+                  <th>Сумма</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                {purchases.map((purchase) => (
+                  <tr key={purchase.id}>
+                    <td className={styles.number}>{purchase.number}</td>
+                    <td>{purchase.date ? new Date(purchase.date).toLocaleDateString('ru-RU') : '-'}</td>
+                    <td>{purchase.supplier_name || getPurchaseSupplierName(purchase)}</td>
+                    <td>{purchase.warehouse_name || getPurchaseWarehouseName(purchase)}</td>
+                    <td>
+                      <span
+                        className={`${styles.statusBadge} ${getPurchaseStatusClass(styles, purchase.status)}`}
+                      >
+                        {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
+                      </span>
+                      <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px' }}>
+                        {purchase.status || '-'}
+                      </div>
+                    </td>
+                    <td>{purchase.delivery_driver_name || getPurchaseDeliveryDriverName(purchase)}</td>
+                    <td>
+                      {getPurchaseItems(purchase).length}
+                      {getPurchaseItems(purchase).length > 0 ? (
+                        <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px' }}>
+                          {getPurchaseItems(purchase)
+                            .slice(0, 2)
+                            .map((item, index) => getItemName(item, index))
+                            .join(', ')}
+                          {getPurchaseItems(purchase).length > 2 ? '...' : ''}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className={styles.total}>
+                      {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS
+                    </td>
+                    <td>
+                      <div className={styles.actions}>
+                        <Button
+                          size="sm"
+                          loading={isReceiving}
+                          onClick={() => handleFullReceive(purchase)}
+                        >
+                          <ClipboardCheck size={16} />
+                          Принять
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openPartialModal(purchase)}
+                        >
+                          <RotateCcw size={16} />
+                          Частично принять
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate(`${ROUTES.PURCHASE_EDIT}/${purchase.id}`)}
+                        >
+                          <Eye size={16} />
+                          Открыть детали
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
+
+      <Modal
+        title={partialPurchase ? `Частичная приемка ${partialPurchase.number}` : 'Частичная приемка'}
+        open={Boolean(partialPurchase)}
+        onCancel={closePartialModal}
+        onOk={handlePartialReceive}
+        okText="Принять на склад"
+        cancelText="Отмена"
+        confirmLoading={isReceiving}
+        width={760}
+      >
+        {partialPurchase ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ color: '#6b7280', fontSize: '14px' }}>
+              Всё, что не будет принято, автоматически уйдет в черновик возврата поставщику.
+            </div>
+
+            <div className={styles.itemEditorList}>
+              {partialItems.map((item, index) => (
+                <div key={item.id || `${partialPurchase.id}-${index}`} className={styles.itemEditorRow}>
+                  <div className={styles.itemEditorMain}>
+                    <strong>{getItemName(item, index)}</strong>
+                    <span>
+                      Заказано: {toQty(item.quantity)} {getItemUnit(item)}
+                    </span>
+                    <span>
+                      Возврат поставщику:{' '}
+                      {toQty(
+                        Math.max(Number(item.quantity || 0) - Number(acceptedDrafts[item.id] || 0), 0)
+                      )}{' '}
+                      {getItemUnit(item)}
+                    </span>
+                  </div>
+                  <label className={styles.itemEditorField}>
+                    <span>Принято</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max={item.quantity || undefined}
+                      step="0.01"
+                      value={acceptedDrafts[item.id] ?? String(item.quantity ?? '0')}
+                      onChange={(event) => setAcceptedQuantity(item.id, event.target.value)}
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+
+            <Input.TextArea
+              label="Комментарий"
+              placeholder="Комментарий по приемке"
+              value={partialNote}
+              onChange={(event) => setPartialNote(event.target.value)}
+              rows={3}
+            />
+
+            <div>
+              <Button
+                variant="outline"
+                htmlType="button"
+                onClick={() => navigate(ROUTES.SUPPLIER_RETURNS)}
+              >
+                Открыть возвраты поставщику
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 };

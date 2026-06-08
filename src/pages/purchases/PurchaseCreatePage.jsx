@@ -50,9 +50,12 @@ const PurchaseCreatePage = () => {
   const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery(undefined, {
     skip: !canAccessPurchaseCreate,
   });
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery(undefined, {
-    skip: !canAccessPurchaseCreate,
-  });
+  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery(
+    { page_size: 200 },
+    {
+      skip: !canAccessPurchaseCreate,
+    }
+  );
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery(
     { page_size: 200 },
     { skip: !canAccessPurchaseCreate }
@@ -101,9 +104,7 @@ const PurchaseCreatePage = () => {
   };
 
   const handleItemChange = (id, field, value) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
-    );
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)));
   };
 
   const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);

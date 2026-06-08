@@ -31,7 +31,6 @@ import CounterpartyEditPage from '@pages/counterparties/CounterpartyEditPage';
 import SaleListPage from '@pages/sales/SaleListPage';
 import SaleCreatePage from '@pages/sales/SaleCreatePage';
 import SaleEditPage from '@pages/sales/SaleEditPage';
-import SalePosPage from '@pages/sales/SalePosPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
 import SaleDeliveriesPage from '@pages/sales/SaleDeliveriesPage';
 import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
@@ -133,7 +132,6 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <SaleListPage /> },
           { path: 'create', element: <SaleCreatePage /> },
-          { path: 'pos', element: <SalePosPage /> },
           { path: 'returns', element: <SaleReturnListPage /> },
           { path: 'deliveries', element: <SaleDeliveriesPage /> },
           { path: 'warehouse-queue', element: <SaleWarehouseQueuePage /> },

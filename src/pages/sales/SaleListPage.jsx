@@ -54,6 +54,7 @@ const SaleListPage = () => {
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [statusFilter, setStatusFilter] = useState(undefined);
+  const [saleTypeFilter, setSaleTypeFilter] = useState(undefined);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [rejectingSale, setRejectingSale] = useState(null);
@@ -76,11 +77,15 @@ const SaleListPage = () => {
       next.status = statusFilter;
     }
 
+    if (saleTypeFilter) {
+      next.sale_type = saleTypeFilter;
+    }
+
     next.page = page;
     next.page_size = pageSize;
 
     return next;
-  }, [onCreditFilter, page, pageSize, statusFilter]);
+  }, [onCreditFilter, page, pageSize, saleTypeFilter, statusFilter]);
 
   const { data, isLoading, error, refetch } = useGetSalesQuery(params, {
     skip: !canAccessSalesList,
@@ -267,7 +272,7 @@ const SaleListPage = () => {
             <PackageCheck size={18} />
             Доставки
           </Button>
-          <Button variant="outline" onClick={() => navigate('/sales/pos')}>
+          <Button variant="outline" onClick={() => navigate('/sales/create', { state: { saleType: 'retail' } })}>
             <ShoppingCart size={18} />
             Касса по штрихкоду
           </Button>
@@ -346,7 +351,12 @@ const SaleListPage = () => {
                     <tr key={sale.id}>
                       <td className={styles.number}>{sale.number}</td>
                       <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
-                      <td>{sale.customer_name || '-'}</td>
+                      <td>
+                        {sale.customer_name || '-'}
+                        {sale.customer_phone ? (
+                          <div style={{ color: '#6b7280', fontSize: '12px' }}>{sale.customer_phone}</div>
+                        ) : null}
+                      </td>
                       <td>{getDeliveryResponsibleLabel(sale)}</td>
                       <td>{getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}</td>
                       <td>{sale.price_type_display || PRICE_TYPE_LABELS[sale.price_type || 'standard']}</td>

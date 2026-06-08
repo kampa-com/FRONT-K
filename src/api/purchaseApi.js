@@ -108,6 +108,8 @@ export const purchaseApi = apiSlice.injectEndpoints({
         { type: 'Purchase', id },
         'Purchase',
         'Stock',
+        'SupplierReturn',
+        { type: 'SupplierReturn', id: 'LIST' },
       ],
     }),
 
