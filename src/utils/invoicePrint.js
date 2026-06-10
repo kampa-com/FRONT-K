@@ -49,10 +49,26 @@ const SALE_STATUS_LABELS = {
   cancelled: 'Отменена',
 };
 
-const DELIVERY_STATUS_LABELS = {
-  pending: 'Ожидает',
-  delivered: 'Доставлен',
-  not_delivered: 'Не доставлен',
+const PURCHASE_STATUS_LABELS = {
+  draft: 'Черновик',
+  confirmed: 'Подтверждена',
+  assigned: 'Назначен водитель',
+  in_transit: 'В пути',
+  arrived: 'Прибыла на склад',
+  received: 'Принята на склад',
+  completed: 'Завершена',
+  cancelled: 'Отменена',
+};
+
+const SIGNATURE_LABELS = {
+  created_by: 'Составил',
+  manager: 'Менеджер',
+  agent: 'Агент',
+  driver: 'Водитель',
+  warehouse_worker: 'Кладовщик',
+  supplier: 'Поставщик',
+  customer: 'Клиент',
+  receiver: 'Принял',
 };
 
 const escapeHtml = (value) =>
@@ -113,15 +129,6 @@ const getQuantityCellHtml = (item) => {
   `;
 };
 
-const personBlock = (title, person) => `
-  <section class="box">
-    <h2>${escapeHtml(title)}</h2>
-    <p class="strong">${escapeHtml(person?.legal_name || person?.name || TEXT.noData)}</p>
-    <p>${escapeHtml(person?.address || '')}</p>
-    <p>${escapeHtml([person?.inn && `${TEXT.inn} ${person.inn}`, person?.phone, person?.email].filter(Boolean).join(' | '))}</p>
-  </section>
-`;
-
 const rowsHtml = (items = []) =>
   items
     .map(
@@ -147,7 +154,7 @@ const signaturesHtml = (signatures = {}) =>
       ([label, value]) => `
         <div class="signature">
           <div class="line"></div>
-          <span>${escapeHtml(value || label.replaceAll('_', ' '))}</span>
+          <span>${escapeHtml(value || SIGNATURE_LABELS[label] || label.replaceAll('_', ' '))}</span>
         </div>
       `
     )
@@ -209,43 +216,13 @@ const getDeliveryResponsibleLabel = (invoice) => {
 const looksBrokenText = (value) =>
   typeof value === 'string' && /[РСЃ]/.test(value.slice(0, 4));
 
-const getSaleStatusLabel = (invoice) => {
+const getStatusLabel = (invoice, saleInvoice) => {
   if (invoice?.status_display && !looksBrokenText(invoice.status_display)) {
     return invoice.status_display;
   }
 
-  return SALE_STATUS_LABELS[invoice?.status] || invoice?.status || TEXT.noData;
-};
-
-const getDeliveryStatusLabel = (invoice) => {
-  if (invoice?.delivery_status_display && !looksBrokenText(invoice.delivery_status_display)) {
-    return invoice.delivery_status_display;
-  }
-
-  return DELIVERY_STATUS_LABELS[invoice?.delivery_status] || invoice?.delivery_status || TEXT.noData;
-};
-
-const getDeliveryBlockHtml = (invoice, saleInvoice) => {
-  if (saleInvoice) {
-    return `
-      <section class="box">
-        <h2>${TEXT.delivery}</h2>
-        <p>${TEXT.responsible}: ${escapeHtml(getDeliveryResponsibleLabel(invoice))}</p>
-        <p>${TEXT.deliveryStatus}: ${escapeHtml(getDeliveryStatusLabel(invoice))}</p>
-        <p>${TEXT.unloaded}: ${escapeHtml(invoice.unloaded_at || TEXT.noData)}</p>
-        <p>${TEXT.delivered}: ${escapeHtml(invoice.delivered_at || TEXT.noData)}</p>
-      </section>
-    `;
-  }
-
-  return `
-    <section class="box">
-      <h2>${TEXT.delivery}</h2>
-      <p>${TEXT.driver}: ${escapeHtml(invoice.assigned_driver_name || invoice.signatures?.driver || TEXT.noData)}</p>
-      <p>${TEXT.assigned}: ${escapeHtml(invoice.assigned_at || TEXT.noData)}</p>
-      <p>${TEXT.arrived}: ${escapeHtml(invoice.arrived_at || TEXT.noData)}</p>
-    </section>
-  `;
+  const labels = saleInvoice ? SALE_STATUS_LABELS : PURCHASE_STATUS_LABELS;
+  return labels[invoice?.status] || invoice?.status || TEXT.noData;
 };
 
 const getTotalsHtml = (invoice, saleInvoice) => {
@@ -296,6 +273,12 @@ const buildInvoiceHtml = (invoice) => {
   const warehouse = getWarehouseData(invoice);
   const title = getInvoiceTitle(invoice, saleInvoice);
   const counterpartyLabel = saleInvoice ? TEXT.client : TEXT.supplier;
+  const companyContacts = [company?.address, company?.phone, company?.email]
+    .filter(Boolean)
+    .join(', ');
+  const counterpartyContacts = [counterparty?.address, counterparty?.phone, counterparty?.email]
+    .filter(Boolean)
+    .join(', ');
 
   return `
 <!doctype html>
@@ -305,149 +288,185 @@ const buildInvoiceHtml = (invoice) => {
   <meta charset="utf-8" />
   <title>${escapeHtml(title)} ${escapeHtml(invoice.number || '')}</title>
   <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px;
-      color: #111827;
-      font-family: Arial, sans-serif;
-      font-size: 13px;
-      background: #f3f4f6;
+      padding: 8px;
+      color: #000;
+      font-family: "Times New Roman", serif;
+      font-size: 9px;
+      line-height: 1.15;
+      background: #fff;
     }
     .page {
-      max-width: 960px;
+      max-width: 190mm;
       margin: 0 auto;
-      padding: 32px;
+      padding: 5mm;
       background: #fff;
-      border: 1px solid #e5e7eb;
     }
     .top {
-      display: flex;
-      justify-content: space-between;
-      gap: 24px;
-      border-bottom: 2px solid #111827;
-      padding-bottom: 18px;
-      margin-bottom: 20px;
+      display: block;
+      margin-bottom: 4px;
+      text-align: center;
     }
     h1 {
-      margin: 0 0 8px;
-      font-size: 24px;
-      line-height: 1.2;
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 700;
     }
     h2 {
-      margin: 0 0 8px;
-      font-size: 12px;
-      color: #6b7280;
-      text-transform: uppercase;
+      margin: 0 0 2px;
+      font-size: 8px;
+      color: #000;
     }
-    p { margin: 3px 0; }
+    p { margin: 0; }
     .meta {
-      min-width: 220px;
-      text-align: right;
-      color: #374151;
+      margin-top: 2px;
+      font-size: 8px;
+      color: #000;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+    .info-table {
+      width: 100%;
+      margin: 0 0 4px;
+      border-collapse: collapse;
+      table-layout: fixed;
     }
-    .box {
-      min-height: 96px;
-      padding: 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
+    .info-table th,
+    .info-table td {
+      padding: 1.5px 3px;
+      border: 1px solid #000;
+      font-size: 8px;
+      line-height: 1.1;
+      vertical-align: middle;
+    }
+    .info-table th {
+      width: 18%;
+      background: transparent;
+      text-transform: none;
+      font-weight: 400;
+    }
+    .info-table td {
+      width: 32%;
     }
     .strong { font-weight: 700; }
-    .muted { color: #6b7280; font-size: 12px; }
+    .muted { color: #333; font-size: 7px; }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 16px;
+      margin-top: 0;
     }
     th, td {
-      padding: 8px;
-      border: 1px solid #d1d5db;
-      vertical-align: top;
+      padding: 2px 3px;
+      border: 1px solid #000;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
     }
     th {
-      background: #f9fafb;
-      color: #374151;
-      text-align: left;
-      font-size: 12px;
-      text-transform: uppercase;
+      background: transparent;
+      color: #000;
+      text-align: center;
+      font-size: 7.5px;
+      text-transform: none;
     }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
     .num { text-align: right; white-space: nowrap; }
     .totals {
-      width: 320px;
-      margin: 18px 0 0 auto;
+      width: 42%;
+      margin: 0 0 0 auto;
+      border: 1px solid #000;
+      border-top: 0;
+      break-inside: avoid;
     }
     .totals div {
       display: flex;
       justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px solid #e5e7eb;
+      padding: 2px 4px;
+      border-bottom: 1px solid #000;
     }
     .totals .grand {
-      font-size: 16px;
+      font-size: 9px;
       font-weight: 700;
-      border-bottom: 2px solid #111827;
+      border-bottom: 0;
     }
     .note {
-      margin-top: 18px;
-      padding: 12px;
-      min-height: 52px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
+      margin-top: 4px;
+      padding: 3px;
+      min-height: 18px;
+      border: 1px solid #000;
+      break-inside: avoid;
     }
     .signatures {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-      margin-top: 44px;
+      gap: 16px;
+      margin-top: 12px;
+      break-inside: avoid;
     }
     .line {
-      border-bottom: 1px solid #111827;
-      height: 28px;
-      margin-bottom: 6px;
+      border-bottom: 1px solid #000;
+      height: 14px;
+      margin-bottom: 2px;
     }
     .signature span {
-      color: #374151;
-      font-size: 12px;
+      color: #000;
+      font-size: 8px;
     }
     @media print {
-      body { padding: 0; background: #fff; }
-      .page { max-width: none; border: 0; padding: 0; }
+      html, body { width: 100%; }
+      body {
+        padding: 0;
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .page { max-width: none; padding: 0; }
     }
   </style>
 </head>
 <body>
   <main class="page">
     <header class="top">
-      <div>
-        <h1>${escapeHtml(title)}</h1>
-        <p class="strong">${TEXT.numberPrefix} ${escapeHtml(invoice.number || invoice.id || TEXT.noData)} ${TEXT.from} ${escapeHtml(invoice.date || TEXT.noData)}</p>
-        <p>${escapeHtml(getSaleStatusLabel(invoice))}</p>
-      </div>
-      <div class="meta">
-        <p>${TEXT.createdBy}: ${escapeHtml(invoice.created_by_name || TEXT.noData)}</p>
-        <p>${TEXT.createdAt}: ${escapeHtml(invoice.created_at || TEXT.noData)}</p>
-        <p>${TEXT.generatedAt}: ${escapeHtml(invoice.generated_at || TEXT.noData)}</p>
-      </div>
+      <h1>${escapeHtml(title)} ${TEXT.numberPrefix} ${escapeHtml(invoice.number || invoice.id || TEXT.noData)} ${TEXT.from} ${escapeHtml(invoice.date || TEXT.noData)}</h1>
+      <div class="meta">${escapeHtml(getStatusLabel(invoice, saleInvoice))}</div>
     </header>
 
-    <div class="grid">
-      ${personBlock(TEXT.company, company)}
-      ${personBlock(counterpartyLabel, counterparty)}
-      <section class="box">
-        <h2>${TEXT.warehouse}</h2>
-        <p class="strong">${escapeHtml(warehouse?.name || TEXT.noData)}</p>
-        <p>${escapeHtml(warehouse?.address || '')}</p>
-      </section>
-      ${getDeliveryBlockHtml(invoice, saleInvoice)}
-    </div>
+    <table class="info-table">
+      <tbody>
+        <tr>
+          <th>${TEXT.company}</th>
+          <td><strong>${escapeHtml(company?.legal_name || company?.name || TEXT.noData)}</strong></td>
+          <th>${counterpartyLabel}</th>
+          <td><strong>${escapeHtml(counterparty?.legal_name || counterparty?.name || TEXT.noData)}</strong></td>
+        </tr>
+        <tr>
+          <th>${TEXT.inn}</th>
+          <td>${escapeHtml(company?.inn || TEXT.noData)}</td>
+          <th>${TEXT.inn}</th>
+          <td>${escapeHtml(counterparty?.inn || TEXT.noData)}</td>
+        </tr>
+        <tr>
+          <th>Контакты</th>
+          <td>${escapeHtml(companyContacts || TEXT.noData)}</td>
+          <th>Контакты</th>
+          <td>${escapeHtml(counterpartyContacts || TEXT.noData)}</td>
+        </tr>
+        <tr>
+          <th>${TEXT.warehouse}</th>
+          <td>${escapeHtml(warehouse?.name || TEXT.noData)}</td>
+          <th>${TEXT.responsible}</th>
+          <td>${escapeHtml(getDeliveryResponsibleLabel(invoice))}</td>
+        </tr>
+      </tbody>
+    </table>
 
-    <table>
+    <table class="items-table">
       <thead>
         <tr>
           <th>${TEXT.numberPrefix}</th>

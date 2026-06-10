@@ -36,6 +36,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error, { id }) => [
         { type: 'Purchase', id },
+        'Purchase',
         'Stock',
         'Supplier',
       ],

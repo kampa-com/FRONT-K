@@ -24,7 +24,6 @@ import {
   useDeleteSaleMutation,
   useGetSalesQuery,
   useLazyGetSaleInvoiceQuery,
-  useMarkSalePaidMutation,
   useRejectSalePaymentMutation,
   useUnloadSaleMutation,
   useUpdateSaleDeliveryStatusMutation,
@@ -46,6 +45,7 @@ import {
   showApiErrors,
 } from './saleWorkflow';
 import SaleItemsPreview from './SaleItemsPreview';
+import MarkSalePaidModal from './MarkSalePaidModal';
 import styles from './SaleListPage.module.scss';
 
 const SaleListPage = () => {
@@ -62,6 +62,7 @@ const SaleListPage = () => {
   const [deliveryAction, setDeliveryAction] = useState(null);
   const [deliveryNote, setDeliveryNote] = useState('');
   const [selectedSale, setSelectedSale] = useState(null);
+  const [paymentSale, setPaymentSale] = useState(null);
   const canAccessSalesList = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
     currentUser?.role
   );
@@ -98,7 +99,6 @@ const SaleListPage = () => {
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] = useUpdateSaleDeliveryStatusMutation();
-  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
   const [approveSalePayment, { isLoading: isApprovingPayment }] = useApproveSalePaymentMutation();
   const [rejectSalePayment, { isLoading: isRejectingPayment }] = useRejectSalePaymentMutation();
   const [getSaleInvoice, { isFetching: isInvoiceLoading }] = useLazyGetSaleInvoiceQuery();
@@ -197,16 +197,6 @@ const SaleListPage = () => {
     } catch (err) {
       console.error('Update delivery status error:', err);
       showApiErrors(err, message, 'Не удалось обновить статус доставки');
-    }
-  };
-
-  const handleMarkPaid = async (sale) => {
-    try {
-      await markSalePaid({ id: sale.id }).unwrap();
-      message.success('Оплата отправлена на проверку');
-    } catch (err) {
-      console.error('Mark sale paid error:', err);
-      message.error(getApiErrorMessage(err, 'Не удалось отметить оплату'));
     }
   };
 
@@ -448,8 +438,7 @@ const SaleListPage = () => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              loading={isMarkingPaid}
-                              onClick={() => handleMarkPaid(sale)}
+                              onClick={() => setPaymentSale(sale)}
                             >
                               <WalletCards size={18} />
                             </Button>
@@ -558,6 +547,7 @@ const SaleListPage = () => {
       </Modal>
 
       <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
+      <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />
     </div>
   );
 };

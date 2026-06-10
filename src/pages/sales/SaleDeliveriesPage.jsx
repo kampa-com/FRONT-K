@@ -5,7 +5,6 @@ import { CheckCircle2, Eye, ShoppingCart, Truck, XCircle } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
 import {
   useGetMySaleDeliveriesQuery,
-  useMarkSalePaidMutation,
   useUpdateSaleDeliveryStatusMutation,
 } from '@/api/saleApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
@@ -21,6 +20,7 @@ import {
 } from './saleWorkflow';
 import { getRows, getTotal } from '@/utils/apiList';
 import SaleItemsPreview from './SaleItemsPreview';
+import MarkSalePaidModal from './MarkSalePaidModal';
 import styles from './SaleDeliveriesPage.module.scss';
 
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -32,6 +32,7 @@ const SaleDeliveriesPage = () => {
   const [notes, setNotes] = useState({});
   const [deliveryFilter, setDeliveryFilter] = useState(undefined);
   const [selectedSale, setSelectedSale] = useState(null);
+  const [paymentSale, setPaymentSale] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const queryParams = useMemo(
@@ -47,7 +48,6 @@ const SaleDeliveriesPage = () => {
   });
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingSaleDelivery }] =
     useUpdateSaleDeliveryStatusMutation();
-  const [markSalePaid, { isLoading: isMarkingSalePaid }] = useMarkSalePaidMutation();
   const deliveries = getRows(data);
   const totalDeliveries = getTotal(data);
 
@@ -67,16 +67,6 @@ const SaleDeliveriesPage = () => {
     } catch (statusError) {
       console.error('Update sale delivery status error:', statusError);
       message.error(getApiErrorMessage(statusError, 'Не удалось обновить статус доставки'));
-    }
-  };
-
-  const handleMarkSalePaid = async (sale) => {
-    try {
-      await markSalePaid({ id: sale.id }).unwrap();
-      message.success('Оплата отправлена на проверку');
-    } catch (statusError) {
-      console.error('Mark sale paid error:', statusError);
-      message.error(getApiErrorMessage(statusError, 'Не удалось отметить оплату'));
     }
   };
 
@@ -221,7 +211,7 @@ const SaleDeliveriesPage = () => {
                         </Button>
                       )}
                       {actions.markPaid && (
-                        <Button loading={isMarkingSalePaid} onClick={() => handleMarkSalePaid(sale)}>
+                        <Button onClick={() => setPaymentSale(sale)}>
                           <ShoppingCart size={16} />
                           Оплачено
                         </Button>
@@ -248,6 +238,7 @@ const SaleDeliveriesPage = () => {
       )}
 
       <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
+      <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />
     </div>
   );
 };

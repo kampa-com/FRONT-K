@@ -5,7 +5,6 @@ import { Button, Card, CardContent } from '@/components/ui';
 import {
   useGetSalesQuery,
   useGetSalesWarehouseQueueQuery,
-  useMarkSalePaidMutation,
   useUnloadSaleMutation,
 } from '@/api/saleApi';
 import {
@@ -26,6 +25,7 @@ import {
 } from '@/pages/purchases/purchaseWorkflow';
 import { getRows, getTotal } from '@/utils/apiList';
 import { createStockMap, isLowStock, resolveStockFromMap } from '@/utils/productStock';
+import MarkSalePaidModal from '@/pages/sales/MarkSalePaidModal';
 import styles from './WarehouseWorkerDashboardPage.module.scss';
 
 const getPurchaseItems = (purchase) => (Array.isArray(purchase.items) ? purchase.items : []);
@@ -73,6 +73,7 @@ const WarehouseWorkerDashboardPage = () => {
   const [selectedWarehouse, setSelectedWarehouse] = useState(undefined);
   const [adjustForm] = Form.useForm();
   const [adjustingStock, setAdjustingStock] = useState(null);
+  const [paymentSale, setPaymentSale] = useState(null);
   const {
     data: dashboardData,
     error: dashboardError,
@@ -117,7 +118,6 @@ const WarehouseWorkerDashboardPage = () => {
   });
   const [receivePurchase, { isLoading: isReceiving }] = useReceivePurchaseMutation();
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
-  const [markSalePaid, { isLoading: isMarkingSalePaid }] = useMarkSalePaidMutation();
   const [adjustStock, { isLoading: isAdjustingStock }] = useAdjustStockMutation();
 
   const queue = getRows(queueData);
@@ -226,16 +226,6 @@ const WarehouseWorkerDashboardPage = () => {
     } catch (error) {
       console.error('Unload sale error:', error);
       message.error(error?.data?.detail || 'Не удалось выгрузить продажу');
-    }
-  };
-
-  const handleMarkSalePaid = async (sale) => {
-    try {
-      await markSalePaid({ id: sale.id }).unwrap();
-      message.success('Оплата отправлена на проверку');
-    } catch (error) {
-      console.error('Mark sale paid error:', error);
-      message.error(error?.data?.detail || 'Не удалось отметить оплату');
     }
   };
 
@@ -610,7 +600,7 @@ const WarehouseWorkerDashboardPage = () => {
                         </div>
                       )}
                       <div className={styles.actions}>
-                        <Button loading={isMarkingSalePaid} onClick={() => handleMarkSalePaid(sale)}>
+                        <Button onClick={() => setPaymentSale(sale)}>
                           <ClipboardCheck size={16} />
                           Оплачено
                         </Button>
@@ -704,6 +694,7 @@ const WarehouseWorkerDashboardPage = () => {
           </div>
         </Form>
       </Modal>
+      <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />
     </div>
   );
 };

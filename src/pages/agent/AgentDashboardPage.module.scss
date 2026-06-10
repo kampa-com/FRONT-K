@@ -30,12 +30,25 @@
 
 .summaryGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: $spacing-md;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
   }
+}
+
+.debtValue {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.saleAmounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm $spacing-lg;
+  color: $text-secondary;
+  font-size: $font-sm;
 }
 
 .summaryItem {

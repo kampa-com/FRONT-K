@@ -106,7 +106,8 @@ const SalePaymentReviewPage = () => {
                     <th>Клиент</th>
                     <th>Тип доставки</th>
                     <th>Ответственный</th>
-                    <th>Сумма</th>
+                    <th>Сумма продажи</th>
+                    <th>Агент указал</th>
                     <th>Когда отмечено</th>
                     <th>Кто отметил</th>
                     <th>Статус</th>
@@ -122,6 +123,11 @@ const SalePaymentReviewPage = () => {
                       <td>{getDeliveryResponsibleDisplay(sale)}</td>
                       <td>{getResponsibleName(sale)}</td>
                       <td className={styles.total}>{formatAmount(sale.total_amount)}</td>
+                      <td className={styles.total}>
+                        {sale.payment_marked_amount == null
+                          ? '-'
+                          : formatAmount(sale.payment_marked_amount)}
+                      </td>
                       <td>{formatDateTime(sale.payment_marked_at)}</td>
                       <td>{sale.payment_marked_by_name || '-'}</td>
                       <td>

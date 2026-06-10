@@ -24,6 +24,13 @@ import { useGetSuppliersQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import { getProductStock, isLowStock } from '@/utils/productStock';
+import {
+  getActiveProductPackages,
+  getPackagePurchaseUnitPrice,
+  getPurchaseItemBaseQuantity,
+  PACKAGE_PURCHASE_MODE,
+  UNIT_PURCHASE_MODE,
+} from '@/utils/productPackages';
 import styles from '../sales/SaleReturnListPage.module.scss';
 
 const today = () => new Date().toISOString().split('T')[0];
@@ -55,7 +62,11 @@ const getEntityId = (value) => value?.id || value || undefined;
 const newReturnItem = () => ({
   id: Date.now() + Math.random(),
   product: undefined,
+  mode: UNIT_PURCHASE_MODE,
   quantity: '1.00',
+  package: undefined,
+  package_quantity: '1.00',
+  packageUnitsCount: '',
   price: '0.00',
   reason: '',
 });
@@ -154,7 +165,11 @@ const SupplierReturnListPage = () => {
         ? getRows(supplierReturn.items).map((item) => ({
             id: item.id || Date.now() + Math.random(),
             product: getEntityId(item.product),
+            mode: item.package_id || item.package ? PACKAGE_PURCHASE_MODE : UNIT_PURCHASE_MODE,
             quantity: String(item.quantity ?? '1.00'),
+            package: item.package_id || getEntityId(item.package),
+            package_quantity: String(item.package_quantity ?? '1.00'),
+            packageUnitsCount: String(item.package_units_count ?? ''),
             price: toMoney(item.price ?? item.purchase_price),
             reason: item.reason || '',
           }))
@@ -188,7 +203,10 @@ const SupplierReturnListPage = () => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
+  const calculateItemTotal = (item) => {
+    const product = products.find((current) => String(current.id) === String(item.product));
+    return getPurchaseItemBaseQuantity(product, item) * Number(item.price || 0);
+  };
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
   const buildPayload = () => ({
@@ -196,12 +214,22 @@ const SupplierReturnListPage = () => {
     supplier: formData.supplier,
     warehouse: formData.warehouse,
     note: formData.note || '',
-    items: items.map((item) => ({
-      product: item.product,
-      quantity: toMoney(item.quantity),
-      price: toMoney(item.price),
-      reason: item.reason || '',
-    })),
+    items: items.map((item) =>
+      item.mode === PACKAGE_PURCHASE_MODE
+        ? {
+            product: item.product,
+            package: item.package,
+            package_quantity: toMoney(item.package_quantity),
+            price: toMoney(item.price),
+            reason: item.reason || '',
+          }
+        : {
+            product: item.product,
+            quantity: toMoney(item.quantity),
+            price: toMoney(item.price),
+            reason: item.reason || '',
+          }
+    ),
   });
 
   const validateForm = () => {
@@ -211,7 +239,12 @@ const SupplierReturnListPage = () => {
     }
 
     const hasInvalidItem = items.some(
-      (item) => !item.product || Number(item.quantity) <= 0 || Number(item.price) < 0
+      (item) =>
+        !item.product ||
+        Number(item.price) < 0 ||
+        (item.mode === PACKAGE_PURCHASE_MODE
+          ? !item.package || Number(item.package_quantity) <= 0
+          : Number(item.quantity) <= 0)
     );
 
     if (hasInvalidItem) {
@@ -222,14 +255,14 @@ const SupplierReturnListPage = () => {
     const stockOverflowItem = items.find((item) => {
       const product = products.find((current) => String(current.id) === String(item.product));
       const stock = getProductStock(product);
-      return stock !== null && Number(item.quantity || 0) > stock;
+      return stock !== null && getPurchaseItemBaseQuantity(product, item) > stock;
     });
 
     if (stockOverflowItem) {
       const product = products.find((current) => String(current.id) === String(stockOverflowItem.product));
       const stock = getProductStock(product);
       message.error(
-        `Недостаточно остатка для "${product?.name || 'товара'}". Доступно: ${stock}, требуется: ${stockOverflowItem.quantity}`
+        `Недостаточно остатка для "${product?.name || 'товара'}". Доступно: ${stock}, требуется: ${getPurchaseItemBaseQuantity(product, stockOverflowItem)}`
       );
       return false;
     }
@@ -474,7 +507,8 @@ const SupplierReturnListPage = () => {
                 <thead>
                   <tr>
                     <th>Товар на складе</th>
-                    <th style={{ width: '130px' }}>Количество</th>
+                    <th style={{ width: '190px' }}>Режим</th>
+                    <th style={{ width: '150px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th>Причина</th>
                     <th style={{ width: '140px' }}>Сумма</th>
@@ -486,6 +520,8 @@ const SupplierReturnListPage = () => {
                     const product = products.find((current) => String(current.id) === String(item.product));
                     const stock = getProductStock(product);
                     const unitLabel = product?.unit_display || product?.unit || 'ед.';
+                    const packages = getActiveProductPackages(product);
+                    const baseQuantity = getPurchaseItemBaseQuantity(product, item);
 
                     return (
                       <tr key={item.id}>
@@ -502,11 +538,22 @@ const SupplierReturnListPage = () => {
                               const selectedProduct = products.find(
                                 (current) => String(current.id) === String(value)
                               );
-                              handleItemChange(item.id, 'product', value);
-                              handleItemChange(
-                                item.id,
-                                'price',
-                                toMoney(selectedProduct?.purchase_price ?? item.price)
+                              const selectedPackages = getActiveProductPackages(selectedProduct);
+                              setItems((prev) =>
+                                prev.map((current) =>
+                                  current.id === item.id
+                                    ? {
+                                        ...current,
+                                        product: value,
+                                        mode: UNIT_PURCHASE_MODE,
+                                        quantity: '1.00',
+                                        package: selectedPackages[0]?.id,
+                                        package_quantity: '1.00',
+                                        packageUnitsCount: selectedPackages[0]?.units_count || '',
+                                        price: toMoney(selectedProduct?.purchase_price ?? current.price),
+                                      }
+                                    : current
+                                )
                               );
                             }}
                             options={products.map((currentProduct) => ({
@@ -525,15 +572,124 @@ const SupplierReturnListPage = () => {
                             </div>
                           )}
                         </td>
+                        <td data-label="Режим">
+                          <div>
+                            <Select
+                              value={item.mode}
+                              disabled={!canEditModal || isSubmitting || !product}
+                              onChange={(value) => {
+                                if (value === PACKAGE_PURCHASE_MODE && packages.length === 0) {
+                                  message.warning('У этого товара нет активных упаковок');
+                                  return;
+                                }
+                                const selectedPackage =
+                                  packages.find((pkg) => String(pkg.id) === String(item.package)) ||
+                                  packages[0];
+                                setItems((prev) =>
+                                  prev.map((current) =>
+                                    current.id === item.id
+                                      ? {
+                                          ...current,
+                                          mode: value,
+                                          package:
+                                            value === PACKAGE_PURCHASE_MODE
+                                              ? selectedPackage?.id
+                                              : undefined,
+                                          package_quantity:
+                                            value === PACKAGE_PURCHASE_MODE
+                                              ? current.package_quantity || '1.00'
+                                              : '1.00',
+                                          packageUnitsCount:
+                                            value === PACKAGE_PURCHASE_MODE
+                                              ? selectedPackage?.units_count || ''
+                                              : '',
+                                          price:
+                                            value === PACKAGE_PURCHASE_MODE
+                                              ? toMoney(
+                                                  getPackagePurchaseUnitPrice(product, {
+                                                    ...current,
+                                                    package: selectedPackage?.id,
+                                                  })
+                                                )
+                                              : toMoney(product?.purchase_price),
+                                        }
+                                      : current
+                                  )
+                                );
+                              }}
+                              options={[
+                                { value: UNIT_PURCHASE_MODE, label: 'Поштучно' },
+                                {
+                                  value: PACKAGE_PURCHASE_MODE,
+                                  label: 'Упаковкой',
+                                  disabled: packages.length === 0,
+                                },
+                              ]}
+                            />
+                            {item.mode === PACKAGE_PURCHASE_MODE && (
+                              <Select
+                                value={item.package}
+                                placeholder="Упаковка"
+                                disabled={!canEditModal || isSubmitting}
+                                onChange={(value) => {
+                                  const selectedPackage = packages.find(
+                                    (pkg) => String(pkg.id) === String(value)
+                                  );
+                                  setItems((prev) =>
+                                    prev.map((current) =>
+                                      current.id === item.id
+                                        ? {
+                                            ...current,
+                                            package: value,
+                                            packageUnitsCount: selectedPackage?.units_count || '',
+                                            price: toMoney(
+                                              getPackagePurchaseUnitPrice(product, {
+                                                ...current,
+                                                package: value,
+                                              })
+                                            ),
+                                          }
+                                        : current
+                                    )
+                                  );
+                                }}
+                                options={packages.map((pkg) => ({
+                                  value: pkg.id,
+                                  label: `${pkg.name} (${pkg.units_count} ${unitLabel})`,
+                                }))}
+                                style={{ width: '100%', marginTop: 6 }}
+                              />
+                            )}
+                          </div>
+                        </td>
                         <td data-label="Количество">
-                          <Input
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={item.quantity}
-                            disabled={!canEditModal || isSubmitting}
-                            onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
-                          />
+                          <div>
+                            <Input
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={
+                                item.mode === PACKAGE_PURCHASE_MODE
+                                  ? item.package_quantity
+                                  : item.quantity
+                              }
+                              disabled={!canEditModal || isSubmitting}
+                              onChange={(event) =>
+                                handleItemChange(
+                                  item.id,
+                                  item.mode === PACKAGE_PURCHASE_MODE
+                                    ? 'package_quantity'
+                                    : 'quantity',
+                                  event.target.value
+                                )
+                              }
+                            />
+                            {item.mode === PACKAGE_PURCHASE_MODE && (
+                              <div className={styles.muted}>
+                                Со склада: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                              </div>
+                            )}
+                          </div>
                         </td>
                         <td data-label="Цена">
                           <Input
@@ -671,7 +827,9 @@ const SupplierReturnListPage = () => {
                       <div className={styles.muted}>{item.sku || item.barcode || '-'}</div>
                     </td>
                     <td data-label="Количество">
-                      {item.quantity} {item.unit_display || item.unit || ''}
+                      {item.package_name && item.package_quantity
+                        ? `${item.package_quantity} ${item.package_name} (${item.quantity} ${item.unit_display || item.unit || 'ед.'})`
+                        : `${item.quantity} ${item.unit_display || item.unit || ''}`}
                     </td>
                     <td data-label="Цена">{formatAmount(item.price)}</td>
                     <td data-label="Причина">{item.reason || '-'}</td>

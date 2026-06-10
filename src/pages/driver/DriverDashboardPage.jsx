@@ -9,10 +9,10 @@ import {
 } from '@/api/purchaseApi';
 import {
   useGetMySaleDeliveriesQuery,
-  useMarkSalePaidMutation,
   useUpdateSaleDeliveryStatusMutation,
 } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
+import MarkSalePaidModal from '@/pages/sales/MarkSalePaidModal';
 import styles from './DriverDashboardPage.module.scss';
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
@@ -35,6 +35,7 @@ const getErrorMessage = (error, fallback) => {
 
 const DriverDashboardPage = () => {
   const [notes, setNotes] = useState({});
+  const [paymentSale, setPaymentSale] = useState(null);
   const { data, isLoading, error } = useGetMyPurchaseDeliveriesQuery({ page_size: 8 });
   const {
     data: salesData,
@@ -44,7 +45,6 @@ const DriverDashboardPage = () => {
   const [startDelivery, { isLoading: isStarting }] = useStartPurchaseDeliveryMutation();
   const [arriveDelivery, { isLoading: isArriving }] = useArrivePurchaseDeliveryMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingSaleDelivery }] = useUpdateSaleDeliveryStatusMutation();
-  const [markSalePaid, { isLoading: isMarkingSalePaid }] = useMarkSalePaidMutation();
   const deliveries = getRows(data);
   const saleDeliveries = getRows(salesData);
   const totalDeliveries = getTotal(data);
@@ -96,16 +96,6 @@ const DriverDashboardPage = () => {
     } catch (statusError) {
       console.error('Update sale delivery status error:', statusError);
       message.error(getErrorMessage(statusError, 'Не удалось обновить доставку продажи'));
-    }
-  };
-
-  const handleMarkSalePaid = async (sale) => {
-    try {
-      await markSalePaid({ id: sale.id }).unwrap();
-      message.success('Оплата отправлена на проверку');
-    } catch (statusError) {
-      console.error('Mark sale paid error:', statusError);
-      message.error(getErrorMessage(statusError, 'Не удалось отметить оплату продажи'));
     }
   };
 
@@ -201,7 +191,7 @@ const DriverDashboardPage = () => {
                         </>
                       )}
                       {sale.status === 'delivered' && (
-                        <Button loading={isMarkingSalePaid} onClick={() => handleMarkSalePaid(sale)}>
+                        <Button onClick={() => setPaymentSale(sale)}>
                           <PackageCheck size={16} />
                           Оплачено
                         </Button>
@@ -278,6 +268,7 @@ const DriverDashboardPage = () => {
           )}
         </>
       )}
+      <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />
     </div>
   );
 };

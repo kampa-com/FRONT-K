@@ -1,18 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Select, Spin, message } from 'antd';
+import { Modal, Select, Spin, message } from 'antd';
 import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetProductsQuery } from '@/api/productApi';
 import { useGetPurchaseByIdQuery, useUpdatePurchaseMutation } from '@/api/purchaseApi';
 import { useGetSuppliersQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import {
+  getActiveProductPackages,
+  getPackagePurchaseUnitPrice,
+  getPurchaseItemBaseQuantity,
+  PACKAGE_PURCHASE_MODE,
+  UNIT_PURCHASE_MODE,
+} from '@/utils/productPackages';
 import styles from '../sales/SaleCreatePage.module.scss';
 
 const newPurchaseItem = () => ({
   id: Date.now() + Math.random(),
   product: undefined,
+  mode: UNIT_PURCHASE_MODE,
   quantity: '1.00',
+  package: undefined,
+  package_quantity: '1.00',
+  packageUnitsCount: '',
   price: '0.00',
 });
 
@@ -20,6 +31,18 @@ const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const getEntityId = (value) => value?.id || value || undefined;
 const getItemProductId = (item) => getEntityId(item.product);
+const buildItemsSignature = (items) =>
+  JSON.stringify(
+    items.map((item) => ({
+      product: String(item.product || ''),
+      mode: item.mode,
+      quantity: toMoney(item.quantity),
+      package: String(item.package || ''),
+      package_quantity: toMoney(item.package_quantity),
+      price: toMoney(item.price),
+    }))
+  );
+const valuesMatch = (left, right) => String(left ?? '') === String(right ?? '');
 
 const SelectField = ({ label, ...props }) => (
   <div className={styles.inputGroup}>
@@ -41,6 +64,7 @@ const PurchaseEditPage = () => {
     warehouse_note: '',
   });
   const [items, setItems] = useState([newPurchaseItem()]);
+  const initialPurchase = useRef(null);
 
   const { data: purchaseData, isLoading: isLoadingPurchase } = useGetPurchaseByIdQuery(id);
   const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery();
@@ -53,7 +77,8 @@ const PurchaseEditPage = () => {
   const suppliers = toList(suppliersData);
   const warehouses = toList(warehousesData);
   const products = toList(productsData);
-  const isDraft = purchaseData?.status === 'draft';
+  const isReceived = purchaseData?.status === 'received';
+  const isEditable = ['draft', 'confirmed', 'received'].includes(purchaseData?.status);
   const isSubmitting = isUpdating;
 
   useEffect(() => {
@@ -61,7 +86,7 @@ const PurchaseEditPage = () => {
       return;
     }
 
-    setFormData({
+    const nextFormData = {
       date: purchaseData.date || '',
       supplier: getEntityId(purchaseData.supplier),
       warehouse: getEntityId(purchaseData.warehouse),
@@ -69,19 +94,32 @@ const PurchaseEditPage = () => {
       on_credit: Boolean(purchaseData.on_credit),
       note: purchaseData.note || '',
       warehouse_note: purchaseData.warehouse_note || '',
-    });
+    };
 
     const mappedItems = toList(purchaseData.items).map((item, index) => ({
       id: item.id || `${purchaseData.id}-${index}`,
       product: getItemProductId(item),
+      mode: item.package_id || item.package ? PACKAGE_PURCHASE_MODE : UNIT_PURCHASE_MODE,
       quantity: String(item.quantity ?? '1.00'),
+      package: item.package_id || getEntityId(item.package),
+      package_quantity: String(item.package_quantity ?? '1.00'),
+      packageUnitsCount: String(item.package_units_count ?? ''),
       price: toMoney(item.price ?? item.purchase_price ?? 0),
     }));
+    const nextItems = mappedItems.length > 0 ? mappedItems : [newPurchaseItem()];
 
-    setItems(mappedItems.length > 0 ? mappedItems : [newPurchaseItem()]);
+    setFormData(nextFormData);
+    setItems(nextItems);
+    initialPurchase.current = {
+      formData: nextFormData,
+      itemsSignature: buildItemsSignature(nextItems),
+    };
   }, [purchaseData]);
 
-  const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
+  const calculateItemTotal = (item) => {
+    const product = products.find((current) => String(current.id) === String(item.product));
+    return getPurchaseItemBaseQuantity(product, item) * Number(item.price || 0);
+  };
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
   const showApiErrors = (error, fallback = 'Ошибка при обновлении закупки') => {
@@ -108,26 +146,66 @@ const PurchaseEditPage = () => {
   const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);
   const removeItem = (itemId) => setItems((prev) => prev.filter((item) => item.id !== itemId));
 
-  const buildPayload = () => ({
-    date: formData.date,
-    supplier: formData.supplier,
-    warehouse: formData.warehouse,
-    payment_type: formData.payment_type,
-    on_credit: formData.on_credit,
-    note: formData.note || '',
-    warehouse_note: formData.warehouse_note || '',
-    items: items.map((item) => ({
-      product: item.product,
-      quantity: toMoney(item.quantity),
-      price: toMoney(item.price),
-    })),
-  });
+  const hasInventoryChanges = () => {
+    const initial = initialPurchase.current;
+    return (
+      !valuesMatch(formData.warehouse, initial?.formData.warehouse) ||
+      buildItemsSignature(items) !== initial?.itemsSignature
+    );
+  };
+
+  const buildPayload = () => {
+    const initial = initialPurchase.current?.formData || {};
+    const payload = {};
+
+    ['date', 'supplier', 'payment_type', 'on_credit', 'note', 'warehouse_note'].forEach((field) => {
+      if (!valuesMatch(formData[field], initial[field])) {
+        payload[field] = formData[field];
+      }
+    });
+
+    if (!valuesMatch(formData.warehouse, initial.warehouse)) {
+      payload.warehouse = formData.warehouse;
+    }
+
+    if (buildItemsSignature(items) !== initialPurchase.current?.itemsSignature) {
+      payload.items = items.map((item) =>
+        item.mode === PACKAGE_PURCHASE_MODE
+          ? {
+              product: item.product,
+              package: item.package,
+              package_quantity: toMoney(item.package_quantity),
+              price: toMoney(item.price),
+            }
+          : {
+              product: item.product,
+              quantity: toMoney(item.quantity),
+              price: toMoney(item.price),
+            }
+      );
+    }
+
+    return payload;
+  };
+
+  const confirmReceivingReset = () =>
+    new Promise((resolve) => {
+      Modal.confirm({
+        title: 'Изменить принятую закупку?',
+        content:
+          'После изменения товаров или склада закупка будет снята с приёмки. Её потребуется принять на склад заново.',
+        okText: 'Сохранить изменения',
+        cancelText: 'Отмена',
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false),
+      });
+    });
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!isDraft) {
-      message.warning('Редактирование доступно только для черновиков');
+    if (!isEditable) {
+      message.warning('Эту закупку нельзя редактировать в текущем статусе');
       return;
     }
 
@@ -137,7 +215,12 @@ const PurchaseEditPage = () => {
     }
 
     const hasInvalidItem = items.some(
-      (item) => !item.product || Number(item.quantity) <= 0 || Number(item.price) < 0
+      (item) =>
+        !item.product ||
+        Number(item.price) < 0 ||
+        (item.mode === PACKAGE_PURCHASE_MODE
+          ? !item.package || Number(item.package_quantity) <= 0
+          : Number(item.quantity) <= 0)
     );
 
     if (hasInvalidItem) {
@@ -146,9 +229,29 @@ const PurchaseEditPage = () => {
     }
 
     try {
-      await updatePurchase({ id, ...buildPayload() }).unwrap();
+      const inventoryChanged = hasInventoryChanges();
+
+      if (isReceived && inventoryChanged && !(await confirmReceivingReset())) {
+        return;
+      }
+
+      const payload = buildPayload();
+      if (Object.keys(payload).length === 0) {
+        message.info('Изменений нет');
+        return;
+      }
+
+      const updatedPurchase = await updatePurchase({ id, ...payload }).unwrap();
       message.success('Закупка обновлена');
-      navigate('/purchases');
+      navigate('/purchases', {
+        state:
+          inventoryChanged && ['arrived', 'confirmed'].includes(updatedPurchase?.status)
+            ? {
+                purchaseReceptionReset: true,
+                purchaseNumber: updatedPurchase.number || purchaseData?.number,
+              }
+            : undefined,
+      });
     } catch (error) {
       console.error('Update purchase error:', error);
       showApiErrors(error);
@@ -183,9 +286,11 @@ const PurchaseEditPage = () => {
         }
       >
         <form onSubmit={handleSubmit} className={styles.form}>
-          {!isDraft && (
+          {isReceived && (
             <div className={styles.paymentHint}>
-              Закупка уже не в статусе черновика, поэтому редактирование на фронте заблокировано.
+              Закупка уже принята на склад. Изменение товаров или склада отменит приёмку, и
+              закупку потребуется принять заново. Изменение комментария или типа оплаты склад
+              не затрагивает.
             </div>
           )}
 
@@ -197,7 +302,7 @@ const PurchaseEditPage = () => {
                 label="Дата"
                 value={formData.date}
                 onChange={(event) => handleChange('date', event.target.value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!isEditable || isSubmitting}
               />
 
               <SelectField
@@ -205,7 +310,7 @@ const PurchaseEditPage = () => {
                 value={formData.supplier}
                 onChange={(value) => handleChange('supplier', value)}
                 loading={isLoadingSuppliers}
-                disabled={!isDraft || isSubmitting}
+                disabled={!isEditable || isSubmitting}
                 options={suppliers.map((supplier) => ({
                   value: supplier.id,
                   label: supplier.name,
@@ -217,7 +322,7 @@ const PurchaseEditPage = () => {
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
-                disabled={!isDraft || isSubmitting}
+                disabled={!isEditable || isSubmitting}
                 options={warehouses.map((warehouse) => ({
                   value: warehouse.id,
                   label: warehouse.name,
@@ -228,7 +333,7 @@ const PurchaseEditPage = () => {
                 label="Тип оплаты"
                 value={formData.payment_type}
                 onChange={(value) => handleChange('payment_type', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!isEditable || isSubmitting}
                 options={[
                   { value: 'cash', label: 'Наличные' },
                   { value: 'bank_transfer', label: 'Банковский перевод' },
@@ -241,7 +346,7 @@ const PurchaseEditPage = () => {
                 label="Закупка в долг"
                 value={formData.on_credit}
                 onChange={(value) => handleChange('on_credit', value)}
-                disabled={!isDraft || isSubmitting}
+                disabled={!isEditable || isSubmitting}
                 options={[
                   { value: false, label: 'Нет' },
                   { value: true, label: 'Да' },
@@ -253,7 +358,7 @@ const PurchaseEditPage = () => {
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Товары</h3>
-              <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={!isDraft || isSubmitting}>
+              <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={!isEditable || isSubmitting}>
                 <Plus size={16} />
                 Добавить товар
               </Button>
@@ -264,28 +369,52 @@ const PurchaseEditPage = () => {
                 <thead>
                   <tr>
                     <th>Товар</th>
-                    <th style={{ width: '120px' }}>Количество</th>
+                    <th style={{ width: '220px' }}>Режим закупки</th>
+                    <th style={{ width: '170px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th style={{ width: '140px' }}>Сумма</th>
                     <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const product = products.find(
+                      (current) => String(current.id) === String(item.product)
+                    );
+                    const packages = getActiveProductPackages(product);
+                    const baseQuantity = getPurchaseItemBaseQuantity(product, item);
+                    const unitLabel = product?.unit_display || product?.unit || 'ед.';
+
+                    return (
                     <tr key={item.id}>
                       <td>
                         <Select
                           placeholder="Выберите товар"
                           value={item.product}
                           onChange={(value) => {
-                            const product = products.find((current) => current.id === value);
-                            handleItemChange(item.id, 'product', value);
-                            if (product?.purchase_price) {
-                              handleItemChange(item.id, 'price', toMoney(product.purchase_price));
-                            }
+                            const nextProduct = products.find(
+                              (current) => String(current.id) === String(value)
+                            );
+                            const nextPackages = getActiveProductPackages(nextProduct);
+                            setItems((prev) =>
+                              prev.map((current) =>
+                                current.id === item.id
+                                  ? {
+                                      ...current,
+                                      product: value,
+                                      mode: UNIT_PURCHASE_MODE,
+                                      quantity: '1.00',
+                                      package: nextPackages[0]?.id,
+                                      package_quantity: '1.00',
+                                      packageUnitsCount: nextPackages[0]?.units_count || '',
+                                      price: toMoney(nextProduct?.purchase_price),
+                                    }
+                                  : current
+                              )
+                            );
                           }}
                           loading={isLoadingProducts}
-                          disabled={!isDraft || isSubmitting}
+                          disabled={!isEditable || isSubmitting}
                           style={{ width: '100%' }}
                           options={products.map((product) => ({
                             value: product.id,
@@ -294,14 +423,123 @@ const PurchaseEditPage = () => {
                         />
                       </td>
                       <td>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={item.quantity}
-                          onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
-                          disabled={!isDraft || isSubmitting}
-                        />
+                        <div className={styles.itemCellStack}>
+                          <Select
+                            value={item.mode}
+                            onChange={(value) => {
+                              if (value === PACKAGE_PURCHASE_MODE && packages.length === 0) {
+                                message.warning('У этого товара нет активных упаковок');
+                                return;
+                              }
+
+                              const selectedPackage =
+                                packages.find((pkg) => String(pkg.id) === String(item.package)) ||
+                                packages[0];
+                              setItems((prev) =>
+                                prev.map((current) =>
+                                  current.id === item.id
+                                    ? {
+                                        ...current,
+                                        mode: value,
+                                        package:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? selectedPackage?.id
+                                            : undefined,
+                                        package_quantity:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? current.package_quantity || '1.00'
+                                            : '1.00',
+                                        packageUnitsCount:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? selectedPackage?.units_count || ''
+                                            : '',
+                                        price:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? toMoney(
+                                                getPackagePurchaseUnitPrice(product, {
+                                                  ...current,
+                                                  package: selectedPackage?.id,
+                                                })
+                                              )
+                                            : toMoney(product?.purchase_price),
+                                      }
+                                    : current
+                                )
+                              );
+                            }}
+                            disabled={!isEditable || isSubmitting || !product}
+                            options={[
+                              { value: UNIT_PURCHASE_MODE, label: 'Поштучно' },
+                              {
+                                value: PACKAGE_PURCHASE_MODE,
+                                label: 'Упаковкой',
+                                disabled: packages.length === 0,
+                              },
+                            ]}
+                          />
+                          {item.mode === PACKAGE_PURCHASE_MODE && (
+                            <Select
+                              placeholder="Выберите упаковку"
+                              value={item.package}
+                              onChange={(value) => {
+                                const selectedPackage = packages.find(
+                                  (pkg) => String(pkg.id) === String(value)
+                                );
+                                setItems((prev) =>
+                                  prev.map((current) =>
+                                    current.id === item.id
+                                      ? {
+                                          ...current,
+                                          package: value,
+                                          packageUnitsCount: selectedPackage?.units_count || '',
+                                          price: toMoney(
+                                            getPackagePurchaseUnitPrice(product, {
+                                              ...current,
+                                              package: value,
+                                            })
+                                          ),
+                                        }
+                                      : current
+                                  )
+                                );
+                              }}
+                              disabled={!isEditable || isSubmitting}
+                              options={packages.map((pkg) => ({
+                                value: pkg.id,
+                                label: `${pkg.name} (${pkg.units_count} ${unitLabel})`,
+                              }))}
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className={styles.itemCellStack}>
+                          <Input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={
+                              item.mode === PACKAGE_PURCHASE_MODE
+                                ? item.package_quantity
+                                : item.quantity
+                            }
+                            onChange={(event) =>
+                              handleItemChange(
+                                item.id,
+                                item.mode === PACKAGE_PURCHASE_MODE
+                                  ? 'package_quantity'
+                                  : 'quantity',
+                                event.target.value
+                              )
+                            }
+                            disabled={!isEditable || isSubmitting}
+                          />
+                          {item.mode === PACKAGE_PURCHASE_MODE && (
+                            <div className={styles.itemMeta}>
+                              В склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <Input
@@ -310,7 +548,7 @@ const PurchaseEditPage = () => {
                           step="0.01"
                           value={item.price}
                           onChange={(event) => handleItemChange(item.id, 'price', event.target.value)}
-                          disabled={!isDraft || isSubmitting}
+                          disabled={!isEditable || isSubmitting}
                         />
                       </td>
                       <td className={styles.itemTotal}>
@@ -323,14 +561,15 @@ const PurchaseEditPage = () => {
                             variant="ghost"
                             size="icon"
                             onClick={() => removeItem(item.id)}
-                            disabled={!isDraft || isSubmitting}
+                            disabled={!isEditable || isSubmitting}
                           >
                             <Trash2 size={18} />
                           </Button>
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -350,7 +589,7 @@ const PurchaseEditPage = () => {
               onChange={(event) => handleChange('note', event.target.value)}
               className={styles.textarea}
               rows={3}
-              disabled={!isDraft || isSubmitting}
+              disabled={!isEditable || isSubmitting}
             />
             <Input.TextArea
               label="Комментарий для склада"
@@ -359,12 +598,12 @@ const PurchaseEditPage = () => {
               onChange={(event) => handleChange('warehouse_note', event.target.value)}
               className={styles.textarea}
               rows={3}
-              disabled={!isDraft || isSubmitting}
+              disabled={!isEditable || isSubmitting}
             />
           </div>
 
           <div className={styles.actions}>
-            <Button htmlType="submit" loading={isSubmitting} disabled={!isDraft}>
+            <Button htmlType="submit" loading={isSubmitting} disabled={!isEditable}>
               Сохранить изменения
             </Button>
             <Button htmlType="button" variant="outline" onClick={() => navigate('/purchases')} disabled={isSubmitting}>

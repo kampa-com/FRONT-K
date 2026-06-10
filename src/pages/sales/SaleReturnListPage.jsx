@@ -23,11 +23,18 @@ const { Search } = AntInput;
 const today = () => new Date().toISOString().split('T')[0];
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const getEntityId = (value) => value?.id || value || undefined;
+const UNIT_MODE = 'unit';
+const PACKAGE_MODE = 'package';
 
 const newReturnItem = () => ({
   id: Date.now() + Math.random(),
   product: undefined,
+  mode: UNIT_MODE,
   quantity: '1.00',
+  package: undefined,
+  package_name: '',
+  package_quantity: '1.00',
+  package_units_count: '0',
   price: '0.00',
   reason: '',
 });
@@ -200,7 +207,12 @@ const SaleReturnListPage = () => {
         ? getRows(saleReturn.items).map((item) => ({
             id: item.id || Date.now() + Math.random(),
             product: getEntityId(item.product),
+            mode: item.package_id || item.package ? PACKAGE_MODE : UNIT_MODE,
             quantity: String(item.quantity ?? '1.00'),
+            package: item.package_id || getEntityId(item.package),
+            package_name: item.package_name || '',
+            package_quantity: String(item.package_quantity ?? '1.00'),
+            package_units_count: String(item.package_units_count ?? '0'),
             price: toMoney(item.price),
             reason: item.reason || '',
           }))
@@ -238,7 +250,11 @@ const SaleReturnListPage = () => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
+  const getItemBaseQuantity = (item) =>
+    item.mode === PACKAGE_MODE
+      ? Number(item.package_quantity || 0) * Number(item.package_units_count || 0)
+      : Number(item.quantity || 0);
+  const calculateItemTotal = (item) => getItemBaseQuantity(item) * Number(item.price || 0);
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
   const buildPayload = () => ({
@@ -247,12 +263,22 @@ const SaleReturnListPage = () => {
     resolution: formData.resolution,
     note: formData.note || '',
     ...(formData.resolution === 'return_to_supplier' ? { supplier: formData.supplier } : {}),
-    items: items.map((item) => ({
-      product: item.product,
-      quantity: toMoney(item.quantity),
-      price: toMoney(item.price),
-      reason: item.reason || '',
-    })),
+    items: items.map((item) =>
+      item.mode === PACKAGE_MODE
+        ? {
+            product: item.product,
+            package: item.package,
+            package_quantity: toMoney(item.package_quantity),
+            price: toMoney(item.price),
+            reason: item.reason || '',
+          }
+        : {
+            product: item.product,
+            quantity: toMoney(item.quantity),
+            price: toMoney(item.price),
+            reason: item.reason || '',
+          }
+    ),
   });
 
   const validateForm = () => {
@@ -267,7 +293,12 @@ const SaleReturnListPage = () => {
     }
 
     const hasInvalidItem = items.some(
-      (item) => !item.product || Number(item.quantity) <= 0 || Number(item.price) < 0
+      (item) =>
+        !item.product ||
+        Number(item.price) < 0 ||
+        (item.mode === PACKAGE_MODE
+          ? !item.package || Number(item.package_quantity) <= 0
+          : Number(item.quantity) <= 0)
     );
 
     if (hasInvalidItem) {
@@ -286,9 +317,9 @@ const SaleReturnListPage = () => {
     }
 
     try {
-      const savedReturn = editingReturn
-        ? await updateSaleReturn({ id: editingReturn.id, ...buildPayload() }).unwrap()
-        : await createSaleReturn(buildPayload()).unwrap();
+      await (editingReturn
+        ? updateSaleReturn({ id: editingReturn.id, ...buildPayload() }).unwrap()
+        : createSaleReturn(buildPayload()).unwrap());
 
       if (editingReturn) {
         message.success('Возврат обновлен');
@@ -599,7 +630,8 @@ const SaleReturnListPage = () => {
                 <thead>
                   <tr>
                     <th>Товар из продажи</th>
-                    <th style={{ width: '130px' }}>Количество</th>
+                    <th style={{ width: '170px' }}>Режим</th>
+                    <th style={{ width: '150px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th>Причина</th>
                     <th style={{ width: '140px' }}>Сумма</th>
@@ -607,7 +639,16 @@ const SaleReturnListPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const sourceItem = saleItems.find(
+                      (current) => String(getEntityId(current.product)) === String(item.product)
+                    );
+                    const packageId = sourceItem?.package_id || getEntityId(sourceItem?.package);
+                    const packageName = sourceItem?.package_name || '';
+                    const unitLabel = sourceItem?.unit_display || sourceItem?.unit || 'ед.';
+                    const baseQuantity = getItemBaseQuantity(item);
+
+                    return (
                     <tr key={item.id}>
                       <td data-label="Товар">
                         <Select
@@ -620,22 +661,75 @@ const SaleReturnListPage = () => {
                           optionFilterProp="label"
                           filterOption={filterSaleItemOption}
                           onChange={(value) => {
-                            const saleItem = saleItems.find((current) => getEntityId(current.product) === value);
-                            handleItemChange(item.id, 'product', value);
-                            handleItemChange(item.id, 'price', toMoney(saleItem?.price ?? saleItem?.selling_price ?? item.price));
+                            const saleItem = saleItems.find(
+                              (current) => String(getEntityId(current.product)) === String(value)
+                            );
+                            setItems((prev) =>
+                              prev.map((current) =>
+                                current.id === item.id
+                                  ? {
+                                      ...current,
+                                      product: value,
+                                      mode: UNIT_MODE,
+                                      quantity: '1.00',
+                                      package: saleItem?.package_id || getEntityId(saleItem?.package),
+                                      package_name: saleItem?.package_name || '',
+                                      package_quantity: '1.00',
+                                      package_units_count: String(saleItem?.package_units_count || 0),
+                                      price: toMoney(
+                                        saleItem?.price ?? saleItem?.selling_price ?? current.price
+                                      ),
+                                    }
+                                  : current
+                              )
+                            );
                           }}
                           options={saleItems.map(buildSaleItemOption)}
                         />
                       </td>
-                      <td data-label="Количество">
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={item.quantity}
-                          disabled={!canEditModal || isSubmitting}
-                          onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
+                      <td data-label="Режим">
+                        <Select
+                          value={item.mode}
+                          disabled={!canEditModal || isSubmitting || !item.product}
+                          onChange={(value) => {
+                            if (value === PACKAGE_MODE && !packageId) {
+                              message.warning('Эта позиция была продана без упаковки');
+                              return;
+                            }
+                            handleItemChange(item.id, 'mode', value);
+                          }}
+                          options={[
+                            { value: UNIT_MODE, label: 'Поштучно' },
+                            {
+                              value: PACKAGE_MODE,
+                              label: packageName ? `Упаковкой: ${packageName}` : 'Упаковкой',
+                              disabled: !packageId,
+                            },
+                          ]}
                         />
+                      </td>
+                      <td data-label="Количество">
+                        <div>
+                          <Input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={item.mode === PACKAGE_MODE ? item.package_quantity : item.quantity}
+                            disabled={!canEditModal || isSubmitting}
+                            onChange={(event) =>
+                              handleItemChange(
+                                item.id,
+                                item.mode === PACKAGE_MODE ? 'package_quantity' : 'quantity',
+                                event.target.value
+                              )
+                            }
+                          />
+                          {item.mode === PACKAGE_MODE && (
+                            <div className={styles.muted}>
+                              На склад: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td data-label="Цена">
                         <Input
@@ -670,7 +764,8 @@ const SaleReturnListPage = () => {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -767,7 +862,11 @@ const SaleReturnListPage = () => {
                 {getRows(selectedReturn.items).map((item) => (
                   <tr key={item.id}>
                     <td data-label="Товар">{item.product_name || item.product}</td>
-                    <td data-label="Количество">{item.quantity}</td>
+                    <td data-label="Количество">
+                      {item.package_name && item.package_quantity
+                        ? `${item.package_quantity} ${item.package_name} (${item.quantity} ${item.unit_display || item.unit || 'ед.'})`
+                        : item.quantity}
+                    </td>
                     <td data-label="Цена">{formatAmount(item.price)}</td>
                     <td data-label="Причина">{item.reason || '-'}</td>
                     <td data-label="Сумма">{formatAmount(item.total)}</td>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Alert, Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import {
   CheckCircle2,
   Eye,
+  Pencil,
   Plus,
   Printer,
   ShoppingBag,
@@ -43,6 +44,7 @@ const DRIVER_ASSIGN_MODES = [
 
 const PurchaseListPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const currentUser = useSelector(selectCurrentUser);
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
@@ -51,6 +53,9 @@ const PurchaseListPage = () => {
   const [assigningPurchase, setAssigningPurchase] = useState(null);
   const [assignMode, setAssignMode] = useState('internal');
   const [assignForm] = Form.useForm();
+  const [showReceptionResetBanner, setShowReceptionResetBanner] = useState(
+    Boolean(location.state?.purchaseReceptionReset)
+  );
 
   const canAccessPurchasesList = ['super_admin', 'company_admin', 'manager'].includes(
     currentUser?.role
@@ -89,14 +94,32 @@ const PurchaseListPage = () => {
   const isAdmin = isAdminPurchaseRole(currentUser?.role);
   const canCreateRequest = canCreatePurchaseRequest(currentUser?.role);
 
-  const handleDelete = async (id) => {
-    try {
-      await deletePurchase(id).unwrap();
-      message.success('Закупка удалена');
-    } catch (deleteError) {
-      console.error('Delete purchase error:', deleteError);
-      message.error('Ошибка при удалении закупки');
-    }
+  const handleDelete = (purchase) => {
+    Modal.confirm({
+      title: `Удалить закупку ${purchase.number || `#${purchase.id}`}?`,
+      content:
+        purchase.status === 'received'
+          ? 'Закупка уже принята. Перед удалением сервер откатит её остатки на складе.'
+          : 'Это действие нельзя отменить.',
+      okText: 'Удалить',
+      okButtonProps: { danger: true },
+      cancelText: 'Отмена',
+      onOk: async () => {
+        try {
+          await deletePurchase(purchase.id).unwrap();
+          message.success('Закупка удалена');
+        } catch (deleteError) {
+          console.error('Delete purchase error:', deleteError);
+          const apiMessage =
+            deleteError?.data?.detail ||
+            (deleteError?.data &&
+              Object.values(deleteError.data)
+                .flat()
+                .find(Boolean));
+          message.error(apiMessage || 'Ошибка при удалении закупки');
+        }
+      },
+    });
   };
 
   const handlePrintInvoice = async (id) => {
@@ -237,6 +260,21 @@ const PurchaseListPage = () => {
         </div>
       </div>
 
+      {showReceptionResetBanner && (
+        <Alert
+          type="warning"
+          showIcon
+          closable
+          onClose={() => setShowReceptionResetBanner(false)}
+          message="Закупка изменена. Требуется повторная приёмка на склад."
+          description={
+            location.state?.purchaseNumber
+              ? `Закупка ${location.state.purchaseNumber} переведена в статус ожидания приёмки.`
+              : undefined
+          }
+        />
+      )}
+
       <Card>
         <div className={styles.filterBar}>
           <label>Фильтр:</label>
@@ -302,13 +340,25 @@ const PurchaseListPage = () => {
                       </td>
                       <td>
                         <div className={styles.actions}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => navigate(`/purchases/edit/${purchase.id}`)}
-                          >
-                            <Eye size={18} />
-                          </Button>
+                          {isAdmin && ['draft', 'confirmed', 'received'].includes(purchase.status) ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => navigate(`/purchases/edit/${purchase.id}`)}
+                            >
+                              <Pencil size={16} />
+                              Редактировать
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Просмотреть закупку"
+                              onClick={() => navigate(`/purchases/edit/${purchase.id}`)}
+                            >
+                              <Eye size={18} />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -372,11 +422,11 @@ const PurchaseListPage = () => {
                               К приемке
                             </Button>
                           )}
-                          {isAdmin && ['draft', 'cancelled'].includes(purchase.status) && (
+                          {isAdmin && ['draft', 'cancelled', 'received'].includes(purchase.status) && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => handleDelete(purchase.id)}
+                              onClick={() => handleDelete(purchase)}
                             >
                               <Trash2 size={18} />
                             </Button>

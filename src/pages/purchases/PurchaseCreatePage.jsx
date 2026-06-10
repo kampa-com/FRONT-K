@@ -9,6 +9,13 @@ import { useGetProductsQuery } from '@/api/productApi';
 import { useConfirmPurchaseMutation, useCreatePurchaseMutation } from '@/api/purchaseApi';
 import { useGetSuppliersSelectQuery, useLazyGetSupplierByIdQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import {
+  getActiveProductPackages,
+  getPackagePurchaseUnitPrice,
+  getPurchaseItemBaseQuantity,
+  PACKAGE_PURCHASE_MODE,
+  UNIT_PURCHASE_MODE,
+} from '@/utils/productPackages';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { isAdminPurchaseRole } from './purchaseWorkflowPermissions';
 import styles from '../sales/SaleCreatePage.module.scss';
@@ -16,7 +23,11 @@ import styles from '../sales/SaleCreatePage.module.scss';
 const newPurchaseItem = () => ({
   id: Date.now() + Math.random(),
   product: undefined,
+  mode: UNIT_PURCHASE_MODE,
   quantity: '1.00',
+  package: undefined,
+  package_quantity: '1.00',
+  packageUnitsCount: '',
   price: '0.00',
 });
 
@@ -214,7 +225,10 @@ const PurchaseCreatePage = () => {
     }
   };
   const removeItem = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
-  const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
+  const calculateItemTotal = (item) => {
+    const product = getProductById(products, item.product);
+    return getPurchaseItemBaseQuantity(product, item) * Number(item.price || 0);
+  };
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
   const showApiErrors = (error, fallback = 'Ошибка при создании закупки') => {
@@ -234,11 +248,20 @@ const PurchaseCreatePage = () => {
     payment_type: formData.paymentMethod,
     note: formData.note || '',
     on_credit: formData.on_credit,
-    items: items.map((item) => ({
-      product: item.product,
-      quantity: toMoney(item.quantity),
-      price: toMoney(item.price),
-    })),
+    items: items.map((item) =>
+      item.mode === PACKAGE_PURCHASE_MODE
+        ? {
+            product: item.product,
+            package: item.package,
+            package_quantity: toMoney(item.package_quantity),
+            price: toMoney(item.price),
+          }
+        : {
+            product: item.product,
+            quantity: toMoney(item.quantity),
+            price: toMoney(item.price),
+          }
+    ),
   });
 
   const createInitialPayment = (purchase) => {
@@ -268,7 +291,12 @@ const PurchaseCreatePage = () => {
     }
 
     const hasInvalidItem = items.some(
-      (item) => !item.product || Number(item.quantity) <= 0 || Number(item.price) < 0
+      (item) =>
+        !item.product ||
+        Number(item.price) < 0 ||
+        (item.mode === PACKAGE_PURCHASE_MODE
+          ? !item.package || Number(item.package_quantity) <= 0
+          : Number(item.quantity) <= 0)
     );
 
     if (hasInvalidItem) {
@@ -441,26 +469,44 @@ const PurchaseCreatePage = () => {
                 <thead>
                   <tr>
                     <th>Товар</th>
-                    <th style={{ width: '120px' }}>Количество</th>
+                    <th style={{ width: '220px' }}>Режим закупки</th>
+                    <th style={{ width: '170px' }}>Количество</th>
                     <th style={{ width: '140px' }}>Цена</th>
                     <th style={{ width: '140px' }}>Сумма</th>
                     <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const product = getProductById(products, item.product);
+                    const packages = getActiveProductPackages(product);
+                    const baseQuantity = getPurchaseItemBaseQuantity(product, item);
+                    const unitLabel = product?.unit_display || product?.unit || 'ед.';
+
+                    return (
                     <tr key={item.id}>
                       <td>
                         <Select
                           placeholder="Выберите товар"
                           value={item.product}
                           onChange={(value) => {
-                            const product = getProductById(products, value);
-                            handleItemChange(item.id, 'product', value);
-                            handleItemChange(
-                              item.id,
-                              'price',
-                              product?.purchase_price ? toMoney(product.purchase_price) : item.price
+                            const nextProduct = getProductById(products, value);
+                            const nextPackages = getActiveProductPackages(nextProduct);
+                            setItems((prev) =>
+                              prev.map((current) =>
+                                current.id === item.id
+                                  ? {
+                                      ...current,
+                                      product: value,
+                                      mode: UNIT_PURCHASE_MODE,
+                                      quantity: '1.00',
+                                      package: nextPackages[0]?.id,
+                                      package_quantity: '1.00',
+                                      packageUnitsCount: nextPackages[0]?.units_count || '',
+                                      price: toMoney(nextProduct?.purchase_price),
+                                    }
+                                  : current
+                              )
                             );
                           }}
                           loading={isLoadingProducts}
@@ -474,14 +520,123 @@ const PurchaseCreatePage = () => {
                         />
                       </td>
                       <td>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={item.quantity}
-                          onChange={(event) => handleItemChange(item.id, 'quantity', event.target.value)}
-                          disabled={isSubmitting}
-                        />
+                        <div className={styles.itemCellStack}>
+                          <Select
+                            value={item.mode}
+                            onChange={(value) => {
+                              if (value === PACKAGE_PURCHASE_MODE && packages.length === 0) {
+                                message.warning('У этого товара нет активных упаковок');
+                                return;
+                              }
+
+                              const selectedPackage =
+                                packages.find((pkg) => String(pkg.id) === String(item.package)) ||
+                                packages[0];
+                              setItems((prev) =>
+                                prev.map((current) =>
+                                  current.id === item.id
+                                    ? {
+                                        ...current,
+                                        mode: value,
+                                        package:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? selectedPackage?.id
+                                            : undefined,
+                                        package_quantity:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? current.package_quantity || '1.00'
+                                            : '1.00',
+                                        packageUnitsCount:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? selectedPackage?.units_count || ''
+                                            : '',
+                                        price:
+                                          value === PACKAGE_PURCHASE_MODE
+                                            ? toMoney(
+                                                getPackagePurchaseUnitPrice(product, {
+                                                  ...current,
+                                                  package: selectedPackage?.id,
+                                                })
+                                              )
+                                            : toMoney(product?.purchase_price),
+                                      }
+                                    : current
+                                )
+                              );
+                            }}
+                            disabled={isSubmitting || !product}
+                            options={[
+                              { value: UNIT_PURCHASE_MODE, label: 'Поштучно' },
+                              {
+                                value: PACKAGE_PURCHASE_MODE,
+                                label: 'Упаковкой',
+                                disabled: packages.length === 0,
+                              },
+                            ]}
+                          />
+                          {item.mode === PACKAGE_PURCHASE_MODE && (
+                            <Select
+                              placeholder="Выберите упаковку"
+                              value={item.package}
+                              onChange={(value) => {
+                                const selectedPackage = packages.find(
+                                  (pkg) => String(pkg.id) === String(value)
+                                );
+                                setItems((prev) =>
+                                  prev.map((current) =>
+                                    current.id === item.id
+                                      ? {
+                                          ...current,
+                                          package: value,
+                                          packageUnitsCount: selectedPackage?.units_count || '',
+                                          price: toMoney(
+                                            getPackagePurchaseUnitPrice(product, {
+                                              ...current,
+                                              package: value,
+                                            })
+                                          ),
+                                        }
+                                      : current
+                                  )
+                                );
+                              }}
+                              disabled={isSubmitting}
+                              options={packages.map((pkg) => ({
+                                value: pkg.id,
+                                label: `${pkg.name} (${pkg.units_count} ${unitLabel})`,
+                              }))}
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className={styles.itemCellStack}>
+                          <Input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={
+                              item.mode === PACKAGE_PURCHASE_MODE
+                                ? item.package_quantity
+                                : item.quantity
+                            }
+                            onChange={(event) =>
+                              handleItemChange(
+                                item.id,
+                                item.mode === PACKAGE_PURCHASE_MODE
+                                  ? 'package_quantity'
+                                  : 'quantity',
+                                event.target.value
+                              )
+                            }
+                            disabled={isSubmitting}
+                          />
+                          {item.mode === PACKAGE_PURCHASE_MODE && (
+                            <div className={styles.itemMeta}>
+                              В склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <Input
@@ -510,7 +665,8 @@ const PurchaseCreatePage = () => {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

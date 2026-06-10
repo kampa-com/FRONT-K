@@ -4,15 +4,20 @@ import { Spin, message } from 'antd';
 import { CheckCircle2, Eye, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
 import { Card, CardContent, Button } from '@/components/ui';
 import { useGetMyCustomersQuery, useGetMyReturnsQuery, useGetMySalesQuery } from '@/api/userApi';
-import { useMarkSalePaidMutation, useUpdateSaleDeliveryStatusMutation } from '@/api/saleApi';
+import { useUpdateSaleDeliveryStatusMutation } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import { useGetStocksQuery } from '@/api/warehouseApi';
 import { createStockMap, isLowStock, resolveStockFromMap } from '@/utils/productStock';
 import SaleItemsPreview from '@/pages/sales/SaleItemsPreview';
+import MarkSalePaidModal from '@/pages/sales/MarkSalePaidModal';
 import styles from './AgentDashboardPage.module.scss';
 
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
+const toNumber = (value) => Number(value || 0);
+const getSalePaidAmount = (sale) => toNumber(sale?.paid_amount ?? sale?.amount_paid);
+const getSaleDebt = (sale) =>
+  toNumber(sale?.balance ?? sale?.debt ?? sale?.amount_due ?? toNumber(sale?.total_amount) - getSalePaidAmount(sale));
 const getSaleItems = (sale) => (Array.isArray(sale?.items) ? sale.items : []);
 const getItemLabel = (item, index) =>
   item.product_name || item.product?.name || item.name || `Товар #${item.product || index + 1}`;
@@ -34,6 +39,7 @@ const AgentDashboardPage = () => {
   const navigate = useNavigate();
   const [notes, setNotes] = useState({});
   const [selectedSale, setSelectedSale] = useState(null);
+  const [paymentSale, setPaymentSale] = useState(null);
   const {
     data: customersData,
     isLoading: isLoadingCustomers,
@@ -43,7 +49,7 @@ const AgentDashboardPage = () => {
     data: salesData,
     isLoading: isLoadingSales,
     error: salesError,
-  } = useGetMySalesQuery({ page_size: 10 });
+  } = useGetMySalesQuery({ page_size: 200 });
   const { data: pendingSalesData } = useGetMySalesQuery({ page_size: 1, delivery_status: 'pending' });
   const {
     data: returnsData,
@@ -53,7 +59,6 @@ const AgentDashboardPage = () => {
   const { data: stocksData } = useGetStocksQuery({ page_size: 1000 });
   const [updateDeliveryStatus, { isLoading: isUpdatingDelivery }] =
     useUpdateSaleDeliveryStatusMutation();
-  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
 
   const customers = getRows(customersData);
   const sales = getRows(salesData);
@@ -65,8 +70,11 @@ const AgentDashboardPage = () => {
       customers: getTotal(customersData),
       pendingSales: getTotal(pendingSalesData),
       returns: getTotal(returnsData),
+      salesTotal: sales.reduce((sum, sale) => sum + toNumber(sale.total_amount), 0),
+      paidTotal: sales.reduce((sum, sale) => sum + getSalePaidAmount(sale), 0),
+      debtTotal: sales.reduce((sum, sale) => sum + getSaleDebt(sale), 0),
     }),
-    [customersData, pendingSalesData, returnsData]
+    [customersData, pendingSalesData, returnsData, sales]
   );
 
   useEffect(() => {
@@ -100,16 +108,6 @@ const AgentDashboardPage = () => {
     }
   };
 
-  const handleMarkPaid = async (sale) => {
-    try {
-      await markSalePaid({ id: sale.id }).unwrap();
-      message.success('Оплата отправлена на проверку');
-    } catch (error) {
-      console.error('Mark sale paid error:', error);
-      message.error(error?.data?.detail || 'Не удалось отметить оплату');
-    }
-  };
-
   const isLoading = isLoadingCustomers || isLoadingSales || isLoadingReturns;
 
   return (
@@ -131,6 +129,32 @@ const AgentDashboardPage = () => {
             <div className={styles.summaryItem}>
               <span className={styles.summaryLabel}>Мои клиенты</span>
               <span className={styles.summaryValue}>{summary.customers}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Продажи</span>
+              <span className={styles.summaryValue}>{formatAmount(summary.salesTotal)}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Получено</span>
+              <span className={styles.summaryValue}>{formatAmount(summary.paidTotal)}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Долг клиентов</span>
+              <span className={`${styles.summaryValue} ${styles.debtValue}`}>
+                {formatAmount(summary.debtTotal)}
+              </span>
             </div>
           </CardContent>
         </Card>
@@ -173,7 +197,9 @@ const AgentDashboardPage = () => {
                       <div key={customer.id} className={styles.itemCard}>
                         <div className={styles.itemHeader}>
                           <strong>{customer.name}</strong>
-                          <span className={styles.muted}>{formatAmount(customer.balance)}</span>
+                          <span className={styles.debtValue}>
+                            Долг: {formatAmount(customer.balance ?? customer.debt)}
+                          </span>
                         </div>
                         <div className={styles.muted}>
                           {customer.phone || customer.email || 'Контакты не указаны'}
@@ -210,7 +236,13 @@ const AgentDashboardPage = () => {
                               sale.delivery_status}
                           </span>
                         </div>
-                        <div className={styles.muted}>Сумма: {formatAmount(sale.total_amount)}</div>
+                        <div className={styles.saleAmounts}>
+                          <span>Сумма: <strong>{formatAmount(sale.total_amount)}</strong></span>
+                          <span>Оплачено: <strong>{formatAmount(getSalePaidAmount(sale))}</strong></span>
+                          <span className={styles.debtValue}>
+                            Долг: <strong>{formatAmount(getSaleDebt(sale))}</strong>
+                          </span>
+                        </div>
 
                         {getSaleItems(sale).length > 0 && (
                           <div className={styles.itemList}>
@@ -268,7 +300,7 @@ const AgentDashboardPage = () => {
                             </>
                           )}
                           {sale.status === 'delivered' && (
-                            <Button size="sm" loading={isMarkingPaid} onClick={() => handleMarkPaid(sale)}>
+                            <Button size="sm" onClick={() => setPaymentSale(sale)}>
                               <CheckCircle2 size={16} />
                               Оплачено
                             </Button>
@@ -318,6 +350,7 @@ const AgentDashboardPage = () => {
       )}
 
       <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
+      <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />
     </div>
   );
 };

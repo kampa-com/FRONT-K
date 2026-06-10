@@ -28,7 +28,6 @@ import {
   useCancelSaleMutation,
   useConfirmSaleMutation,
   useGetSaleByIdQuery,
-  useMarkSalePaidMutation,
   useRejectSalePaymentMutation,
   useUnloadSaleMutation,
   useUpdateSaleDeliveryStatusMutation,
@@ -54,6 +53,7 @@ import {
   isAdminSaleRole,
 } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
+import MarkSalePaidModal from './MarkSalePaidModal';
 
 const newSaleItem = () => ({
   id: Date.now() + Math.random(),
@@ -154,7 +154,6 @@ const SaleEditPage = () => {
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] =
     useUpdateSaleDeliveryStatusMutation();
-  const [markSalePaid, { isLoading: isMarkingPaid }] = useMarkSalePaidMutation();
   const [approveSalePayment, { isLoading: isApprovingPayment }] =
     useApproveSalePaymentMutation();
   const [rejectSalePayment, { isLoading: isRejectingPayment }] =
@@ -167,6 +166,7 @@ const SaleEditPage = () => {
   const [deliveryNote, setDeliveryNote] = useState('');
   const [rejectPaymentOpen, setRejectPaymentOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
+  const [paymentSale, setPaymentSale] = useState(null);
 
   const customers = toList(customersData);
   const warehouses = toList(warehousesData);
@@ -526,15 +526,7 @@ const SaleEditPage = () => {
     }
   };
 
-  const handleMarkPaid = async () => {
-    try {
-      await markSalePaid({ id }).unwrap();
-      await refreshAfterAction('Оплата отправлена на проверку');
-    } catch (error) {
-      console.error('Mark sale paid error:', error);
-      showApiErrors(error, 'Не удалось отметить оплату');
-    }
-  };
+  const handleMarkPaid = () => setPaymentSale(saleData);
 
   const handleApprovePayment = async () => {
     try {
@@ -618,7 +610,6 @@ const SaleEditPage = () => {
     isCancellingSale ||
     isUnloadingSale ||
     isUpdatingDelivery ||
-    isMarkingPaid ||
     isApprovingPayment ||
     isRejectingPayment;
 
@@ -794,7 +785,6 @@ const SaleEditPage = () => {
                   <Button
                     htmlType="button"
                     variant="outline"
-                    loading={isMarkingPaid}
                     onClick={handleMarkPaid}
                   >
                     <WalletCards size={16} />
@@ -1354,6 +1344,11 @@ const SaleEditPage = () => {
           placeholder="Причина отклонения"
         />
       </Modal>
+      <MarkSalePaidModal
+        sale={paymentSale}
+        onClose={() => setPaymentSale(null)}
+        onSuccess={() => refreshAfterAction()}
+      />
     </div>
   );
 };
