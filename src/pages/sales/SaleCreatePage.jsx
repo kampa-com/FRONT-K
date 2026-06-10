@@ -97,6 +97,9 @@ const SaleCreatePage = () => {
   const [customerPage, setCustomerPage] = useState(1);
   const [customerOptions, setCustomerOptions] = useState([]);
   const [selectedCustomerDetails, setSelectedCustomerDetails] = useState(null);
+  const [productSearch, setProductSearch] = useState('');
+  const [debouncedProductSearch, setDebouncedProductSearch] = useState('');
+  const [productOptions, setProductOptions] = useState([]);
 
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery({
     page: customerPage,
@@ -107,6 +110,7 @@ const SaleCreatePage = () => {
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
     page_size: 100,
+    ...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
     ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
   });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
@@ -117,7 +121,7 @@ const SaleCreatePage = () => {
 
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
-  const products = toList(productsData);
+  const products = productOptions;
   const users = toList(usersData);
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
@@ -131,6 +135,22 @@ const SaleCreatePage = () => {
 
     return () => clearTimeout(timerId);
   }, [customerSearch]);
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedProductSearch(productSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [productSearch]);
+
+  useEffect(() => {
+    setProductOptions((prev) => {
+      const map = new Map(prev.map((product) => [String(product.id), product]));
+      toList(productsData).forEach((product) => map.set(String(product.id), product));
+      return Array.from(map.values());
+    });
+  }, [productsData]);
 
   useEffect(() => {
     setCustomerPage(1);
@@ -729,6 +749,7 @@ const SaleCreatePage = () => {
                             disabled={isSubmitting}
                             style={{ width: '100%' }}
                             showSearch
+                            onSearch={setProductSearch}
                             optionFilterProp="label"
                             filterOption={filterProductOption}
                             options={products.map(buildProductOption)}

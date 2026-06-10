@@ -65,6 +65,9 @@ const PurchaseCreatePage = () => {
   const [debouncedSupplierSearch, setDebouncedSupplierSearch] = useState('');
   const [supplierPage, setSupplierPage] = useState(1);
   const [supplierOptions, setSupplierOptions] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [debouncedProductSearch, setDebouncedProductSearch] = useState('');
+  const [productOptions, setProductOptions] = useState([]);
   const canAccessPurchaseCreate = isAdminPurchaseRole(currentUser?.role);
 
   const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersSelectQuery(
@@ -88,7 +91,10 @@ const PurchaseCreatePage = () => {
     { skip: !canAccessPurchaseCreate }
   );
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery(
-    { page_size: 200 },
+    {
+      page_size: 100,
+      ...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
+    },
     { skip: !canAccessPurchaseCreate }
   );
   const [getSupplierById] = useLazyGetSupplierByIdQuery();
@@ -98,7 +104,7 @@ const PurchaseCreatePage = () => {
 
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
-  const products = toList(productsData);
+  const products = productOptions;
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
   const canConfirmPurchase = isAdminPurchaseRole(currentUser?.role);
   const hasMoreSuppliers = Boolean(suppliersData?.next);
@@ -110,6 +116,22 @@ const PurchaseCreatePage = () => {
 
     return () => clearTimeout(timerId);
   }, [supplierSearch]);
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedProductSearch(productSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [productSearch]);
+
+  useEffect(() => {
+    setProductOptions((prev) => {
+      const map = new Map(prev.map((product) => [String(product.id), product]));
+      toList(productsData).forEach((product) => map.set(String(product.id), product));
+      return Array.from(map.values());
+    });
+  }, [productsData]);
 
   useEffect(() => {
     setSupplierPage(1);
@@ -445,6 +467,7 @@ const PurchaseCreatePage = () => {
                           disabled={isSubmitting}
                           style={{ width: '100%' }}
                           showSearch
+                          onSearch={setProductSearch}
                           optionFilterProp="label"
                           filterOption={filterProductOption}
                           options={products.map(buildProductOption)}
