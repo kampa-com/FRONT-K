@@ -46,10 +46,12 @@ const mergeSelectOptions = (current, next) => {
 };
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
+const getProductName = (product) =>
+  product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
 const buildProductOption = (product) => ({
   value: product.id,
-  label: product.name,
-  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+  label: getProductName(product),
+  searchText: `${getProductName(product)} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
 });
 const filterProductOption = (input, option) =>
   option?.searchText?.includes(input.trim().toLowerCase());
@@ -754,16 +756,16 @@ const SaleCreatePage = () => {
                             filterOption={filterProductOption}
                             options={products.map(buildProductOption)}
                           />
-                          {(product?.sku || productStock !== null) && (
+                          {product && (
                             <div className={styles.itemMetaStack}>
-                              {product?.sku && <div className={styles.itemMeta}>SKU: {product.sku}</div>}
-                              {productStock !== null && (
-                                <div
-                                  className={`${styles.itemMeta} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
-                                >
-                                  Остаток на складе: {productStock.toLocaleString('ru-RU')} {unitLabel}
-                                </div>
-                              )}
+                              <div
+                                className={`${styles.stockQuantity} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
+                              >
+                                На складе:{' '}
+                                {productStock === null
+                                  ? '—'
+                                  : `${productStock.toLocaleString('ru-RU')} ${unitLabel}`}
+                              </div>
                             </div>
                           )}
                         </td>
@@ -858,10 +860,8 @@ const SaleCreatePage = () => {
                               }}
                               disabled={isSubmitting}
                             />
-                            <div className={styles.itemMeta}>
-                              {item.mode === PACKAGE_SALE_MODE
-                                ? `Со склада спишется ${baseQuantity.toLocaleString('ru-RU')} ${unitLabel}`
-                                : unitLabel}
+                            <div className={styles.itemQuantityHint}>
+                              Со склада спишется: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
                             </div>
                           </div>
                         </td>

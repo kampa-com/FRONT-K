@@ -42,10 +42,12 @@ const mergeSelectOptions = (current, next) => {
 };
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
+const getProductName = (product) =>
+  product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
 const buildProductOption = (product) => ({
   value: product.id,
-  label: product.name,
-  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+  label: getProductName(product),
+  searchText: `${getProductName(product)} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
 });
 const filterProductOption = (input, option) =>
   option?.searchText?.includes(input.trim().toLowerCase());
@@ -631,11 +633,9 @@ const PurchaseCreatePage = () => {
                             }
                             disabled={isSubmitting}
                           />
-                          {item.mode === PACKAGE_PURCHASE_MODE && (
-                            <div className={styles.itemMeta}>
-                              В склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
-                            </div>
-                          )}
+                          <div className={styles.itemQuantityHint}>
+                            На склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                          </div>
                         </div>
                       </td>
                       <td>

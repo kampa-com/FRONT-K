@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Modal, Select, Spin, message } from 'antd';
 import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
@@ -31,6 +31,8 @@ const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const getEntityId = (value) => value?.id || value || undefined;
 const getItemProductId = (item) => getEntityId(item.product);
+const getProductName = (product) =>
+  product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
 const buildItemsSignature = (items) =>
   JSON.stringify(
     items.map((item) => ({
@@ -76,7 +78,33 @@ const PurchaseEditPage = () => {
 
   const suppliers = toList(suppliersData);
   const warehouses = toList(warehousesData);
-  const products = toList(productsData);
+  const products = useMemo(() => {
+    const productMap = new Map(
+      toList(productsData).map((product) => [String(product.id), product])
+    );
+
+    toList(purchaseData?.items).forEach((item) => {
+      const productId = getItemProductId(item);
+
+      if (!productId || productMap.has(String(productId))) {
+        return;
+      }
+
+      productMap.set(String(productId), {
+        ...(typeof item.product === 'object' ? item.product : {}),
+        id: productId,
+        name:
+          item.product_name ||
+          item.product?.name ||
+          item.product_title ||
+          `Товар #${productId}`,
+        sku: item.sku || item.product?.sku,
+        barcode: item.barcode || item.product?.barcode,
+      });
+    });
+
+    return Array.from(productMap.values());
+  }, [productsData, purchaseData]);
   const isReceived = purchaseData?.status === 'received';
   const isEditable = ['draft', 'confirmed', 'received'].includes(purchaseData?.status);
   const isSubmitting = isUpdating;
@@ -98,7 +126,7 @@ const PurchaseEditPage = () => {
 
     const mappedItems = toList(purchaseData.items).map((item, index) => ({
       id: item.id || `${purchaseData.id}-${index}`,
-      product: getItemProductId(item),
+      product: String(getItemProductId(item) ?? ''),
       mode: item.package_id || item.package ? PACKAGE_PURCHASE_MODE : UNIT_PURCHASE_MODE,
       quantity: String(item.quantity ?? '1.00'),
       package: item.package_id || getEntityId(item.package),
@@ -417,8 +445,8 @@ const PurchaseEditPage = () => {
                           disabled={!isEditable || isSubmitting}
                           style={{ width: '100%' }}
                           options={products.map((product) => ({
-                            value: product.id,
-                            label: product.name,
+                            value: String(product.id),
+                            label: getProductName(product),
                           }))}
                         />
                       </td>
@@ -534,11 +562,9 @@ const PurchaseEditPage = () => {
                             }
                             disabled={!isEditable || isSubmitting}
                           />
-                          {item.mode === PACKAGE_PURCHASE_MODE && (
-                            <div className={styles.itemMeta}>
-                              В склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
-                            </div>
-                          )}
+                          <div className={styles.itemQuantityHint}>
+                            На склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                          </div>
                         </div>
                       </td>
                       <td>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Form, Modal, Popconfirm, Select, Spin, message } from 'antd';
@@ -43,6 +43,7 @@ import {
   PACKAGE_SALE_MODE,
   UNIT_SALE_MODE,
 } from '@/utils/productPackages';
+import { getProductStock, isLowStock } from '@/utils/productStock';
 import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import {
@@ -75,10 +76,12 @@ const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
+const getProductName = (product) =>
+  product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
 const buildProductOption = (product) => ({
-  value: product.id,
-  label: product.name,
-  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+  value: String(product.id),
+  label: getProductName(product),
+  searchText: `${getProductName(product)} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
 });
 const filterProductOption = (input, option) =>
   option?.searchText?.includes(input.trim().toLowerCase());
@@ -146,7 +149,10 @@ const SaleEditPage = () => {
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
-  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 100 });
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
+    page_size: 100,
+    ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
+  });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
   const [updateSale, { isLoading: isUpdating }] = useUpdateSaleMutation();
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
@@ -170,7 +176,33 @@ const SaleEditPage = () => {
 
   const customers = toList(customersData);
   const warehouses = toList(warehousesData);
-  const products = toList(productsData);
+  const products = useMemo(() => {
+    const productMap = new Map(
+      toList(productsData).map((product) => [String(product.id), product])
+    );
+
+    toList(saleData?.items).forEach((item) => {
+      const productId = getItemProductId(item);
+
+      if (!productId || productMap.has(String(productId))) {
+        return;
+      }
+
+      productMap.set(String(productId), {
+        ...(typeof item.product === 'object' ? item.product : {}),
+        id: productId,
+        name:
+          item.product_name ||
+          item.product?.name ||
+          item.product_title ||
+          `Товар #${productId}`,
+        sku: item.sku || item.product?.sku,
+        barcode: item.barcode || item.product?.barcode,
+      });
+    });
+
+    return Array.from(productMap.values());
+  }, [productsData, saleData]);
   const users = toList(usersData);
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const expenses = toList(expensesData);
@@ -207,7 +239,7 @@ const SaleEditPage = () => {
 
     const mappedItems = toList(saleData.items).map((item, index) => ({
       id: item.id || `${saleData.id}-${index}`,
-      product: getItemProductId(item),
+      product: String(getItemProductId(item) ?? ''),
       mode: item.package_id ? PACKAGE_SALE_MODE : UNIT_SALE_MODE,
       quantity: item.package_id ? '1.00' : String(item.quantity ?? '1.00'),
       package: item.package_id || undefined,
@@ -990,6 +1022,7 @@ const SaleEditPage = () => {
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getSaleItemBaseQuantity(product, item);
                     const unitLabel = product?.unit_display || product?.unit || 'ед.';
+                    const productStock = getProductStock(product);
 
                     return (
                       <tr key={item.id}>
@@ -1028,7 +1061,16 @@ const SaleEditPage = () => {
                             filterOption={filterProductOption}
                             options={products.map(buildProductOption)}
                           />
-                          {product?.sku && <div className={styles.itemMeta}>SKU: {product.sku}</div>}
+                          {product && (
+                            <div
+                              className={`${styles.stockQuantity} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
+                            >
+                              На складе:{' '}
+                              {productStock === null
+                                ? '—'
+                                : `${productStock.toLocaleString('ru-RU')} ${unitLabel}`}
+                            </div>
+                          )}
                         </td>
                         <td>
                           <div className={styles.itemCellStack}>
@@ -1121,10 +1163,8 @@ const SaleEditPage = () => {
                               }}
                               disabled={!canEditCurrentSale || isSubmitting}
                             />
-                            <div className={styles.itemMeta}>
-                              {item.mode === PACKAGE_SALE_MODE
-                                ? `Со склада спишется ${baseQuantity.toLocaleString('ru-RU')} ${unitLabel}`
-                                : unitLabel}
+                            <div className={styles.itemQuantityHint}>
+                              Со склада спишется: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
                             </div>
                           </div>
                         </td>
