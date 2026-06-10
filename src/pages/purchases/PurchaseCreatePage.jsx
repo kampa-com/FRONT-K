@@ -7,7 +7,7 @@ import { Button, Card, Input } from '@/components/ui';
 import { useCreatePaymentMutation, useGetCashboxesQuery } from '@/api/financeApi';
 import { useGetProductsQuery } from '@/api/productApi';
 import { useConfirmPurchaseMutation, useCreatePurchaseMutation } from '@/api/purchaseApi';
-import { useGetSuppliersQuery } from '@/api/supplierApi';
+import { useGetSuppliersSelectQuery, useLazyGetSupplierByIdQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { isAdminPurchaseRole } from './purchaseWorkflowPermissions';
@@ -22,6 +22,22 @@ const newPurchaseItem = () => ({
 
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
+const mergeSelectOptions = (current, next) => {
+  const map = new Map(current.map((item) => [String(item.value), item]));
+  next.forEach((item) => {
+    map.set(String(item.value), item);
+  });
+  return Array.from(map.values());
+};
+const getProductById = (products, productId) =>
+  products.find((current) => String(current.id) === String(productId));
+const buildProductOption = (product) => ({
+  value: product.id,
+  label: product.name,
+  searchText: `${product.name || ''} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+});
+const filterProductOption = (input, option) =>
+  option?.searchText?.includes(input.trim().toLowerCase());
 
 const SelectField = ({ label, ...props }) => (
   <div className={styles.inputGroup}>
@@ -45,11 +61,22 @@ const PurchaseCreatePage = () => {
     on_credit: false,
   });
   const [items, setItems] = useState([newPurchaseItem()]);
+  const [supplierSearch, setSupplierSearch] = useState('');
+  const [debouncedSupplierSearch, setDebouncedSupplierSearch] = useState('');
+  const [supplierPage, setSupplierPage] = useState(1);
+  const [supplierOptions, setSupplierOptions] = useState([]);
   const canAccessPurchaseCreate = isAdminPurchaseRole(currentUser?.role);
 
-  const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery(undefined, {
-    skip: !canAccessPurchaseCreate,
-  });
+  const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersSelectQuery(
+    {
+      page: supplierPage,
+      page_size: 20,
+      ...(debouncedSupplierSearch ? { search: debouncedSupplierSearch } : {}),
+    },
+    {
+      skip: !canAccessPurchaseCreate,
+    }
+  );
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery(
     { page_size: 200 },
     {
@@ -64,16 +91,45 @@ const PurchaseCreatePage = () => {
     { page_size: 200 },
     { skip: !canAccessPurchaseCreate }
   );
+  const [getSupplierById] = useLazyGetSupplierByIdQuery();
   const [createPurchase, { isLoading: isCreating }] = useCreatePurchaseMutation();
   const [confirmPurchase, { isLoading: isConfirming }] = useConfirmPurchaseMutation();
   const [createPayment, { isLoading: isCreatingPayment }] = useCreatePaymentMutation();
 
-  const suppliers = toList(suppliersData);
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
   const products = toList(productsData);
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
   const canConfirmPurchase = isAdminPurchaseRole(currentUser?.role);
+  const hasMoreSuppliers = Boolean(suppliersData?.next);
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedSupplierSearch(supplierSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [supplierSearch]);
+
+  useEffect(() => {
+    setSupplierPage(1);
+    setSupplierOptions([]);
+  }, [debouncedSupplierSearch]);
+
+  useEffect(() => {
+    const nextOptions = toList(suppliersData).map((supplier) => ({
+      value: supplier.value ?? supplier.id,
+      label: supplier.label || supplier.name || `#${supplier.id}`,
+      name: supplier.name || supplier.label || `#${supplier.id}`,
+      phone: supplier.phone || '',
+      email: supplier.email || '',
+      is_active: supplier.is_active,
+    }));
+
+    setSupplierOptions((prev) =>
+      supplierPage === 1 ? mergeSelectOptions([], nextOptions) : mergeSelectOptions(prev, nextOptions)
+    );
+  }, [supplierPage, suppliersData]);
 
   useEffect(() => {
     if (!location.state?.prefillSupplierId) {
@@ -85,7 +141,25 @@ const PurchaseCreatePage = () => {
       supplier: prev.supplier ?? location.state.prefillSupplierId,
       on_credit: true,
     }));
-  }, [location.state]);
+
+    getSupplierById(location.state.prefillSupplierId)
+      .unwrap()
+      .then((supplier) => {
+        setSupplierOptions((prev) =>
+          mergeSelectOptions(prev, [
+            {
+              value: supplier.id,
+              label: supplier.name || supplier.legal_name || `#${supplier.id}`,
+              name: supplier.name || supplier.legal_name || `#${supplier.id}`,
+              phone: supplier.phone || '',
+              email: supplier.email || '',
+              is_active: supplier.is_active,
+            },
+          ])
+        );
+      })
+      .catch(() => {});
+  }, [getSupplierById, location.state]);
 
   if (!canAccessPurchaseCreate) {
     return (
@@ -108,6 +182,15 @@ const PurchaseCreatePage = () => {
   };
 
   const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);
+  const handleSupplierPopupScroll = (event) => {
+    const target = event.target;
+    const reachedBottom =
+      target.scrollTop + target.clientHeight >= target.scrollHeight - 16;
+
+    if (reachedBottom && hasMoreSuppliers && !isLoadingSuppliers) {
+      setSupplierPage((prev) => prev + 1);
+    }
+  };
   const removeItem = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
   const calculateItemTotal = (item) => Number(item.quantity || 0) * Number(item.price || 0);
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
@@ -248,12 +331,14 @@ const PurchaseCreatePage = () => {
                 label="Поставщик"
                 value={formData.supplier}
                 onChange={(value) => handleChange('supplier', value)}
+                onSearch={setSupplierSearch}
+                onPopupScroll={handleSupplierPopupScroll}
+                showSearch
+                filterOption={false}
+                allowClear
                 loading={isLoadingSuppliers}
                 disabled={isSubmitting}
-                options={suppliers.map((supplier) => ({
-                  value: supplier.id,
-                  label: supplier.name,
-                }))}
+                options={supplierOptions}
               />
 
               <SelectField
@@ -348,7 +433,7 @@ const PurchaseCreatePage = () => {
                           placeholder="Выберите товар"
                           value={item.product}
                           onChange={(value) => {
-                            const product = products.find((current) => current.id === value);
+                            const product = getProductById(products, value);
                             handleItemChange(item.id, 'product', value);
                             handleItemChange(
                               item.id,
@@ -359,10 +444,10 @@ const PurchaseCreatePage = () => {
                           loading={isLoadingProducts}
                           disabled={isSubmitting}
                           style={{ width: '100%' }}
-                          options={products.map((product) => ({
-                            value: product.id,
-                            label: product.name,
-                          }))}
+                          showSearch
+                          optionFilterProp="label"
+                          filterOption={filterProductOption}
+                          options={products.map(buildProductOption)}
                         />
                       </td>
                       <td>

@@ -159,6 +159,23 @@ export const financeApi = apiSlice.injectEndpoints({
       providesTags: (result, error, id) => [{ type: 'FinanceTransaction', id }],
     }),
 
+    getExpenses: builder.query({
+      query: (params) => ({
+        url: '/expenses/',
+        params,
+      }),
+      providesTags: ['Expense'],
+    }),
+
+    createExpense: builder.mutation({
+      query: (data) => ({
+        url: '/expenses/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Expense', 'Payment', 'Cashbox', 'FinanceTransaction', 'Report'],
+    }),
+
     getSaleExpenses: builder.query({
       query: (params) => ({
         url: '/sale-expenses/',
@@ -250,6 +267,8 @@ export const {
   useTransferBetweenCashboxesMutation,
   useGetTransactionsQuery,
   useGetTransactionByIdQuery,
+  useGetExpensesQuery,
+  useCreateExpenseMutation,
   useGetSaleExpensesQuery,
   useGetSaleExpensesBySaleQuery,
   useCreateSaleExpenseMutation,

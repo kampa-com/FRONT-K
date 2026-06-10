@@ -98,6 +98,7 @@ export const apiSlice = createApi({
     'Payment',
     'Cashbox',
     'FinanceTransaction',
+    'Expense',
     'SaleExpense',
     'EmployeeSalary',
     'Report',

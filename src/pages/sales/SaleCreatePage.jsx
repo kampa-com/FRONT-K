@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Select, message } from 'antd';
 import { Button, Input, Card } from '@/components/ui';
 import { ShoppingCart, ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { useGetCustomersQuery } from '@/api/customerApi';
+import { useGetCustomersSelectQuery, useLazyGetCustomerByIdQuery } from '@/api/customerApi';
 import { useCreatePaymentMutation, useGetCashboxesQuery } from '@/api/financeApi';
 import { useGetProductsQuery } from '@/api/productApi';
 import { useCreateSaleMutation, useConfirmSaleMutation } from '@/api/saleApi';
@@ -37,6 +37,13 @@ const newSaleItem = () => ({
 
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
+const mergeSelectOptions = (current, next) => {
+  const map = new Map(current.map((item) => [String(item.value), item]));
+  next.forEach((item) => {
+    map.set(String(item.value), item);
+  });
+  return Array.from(map.values());
+};
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
 const buildProductOption = (product) => ({
@@ -85,8 +92,17 @@ const SaleCreatePage = () => {
     assigned_agent: undefined,
   });
   const [items, setItems] = useState([newSaleItem()]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [debouncedCustomerSearch, setDebouncedCustomerSearch] = useState('');
+  const [customerPage, setCustomerPage] = useState(1);
+  const [customerOptions, setCustomerOptions] = useState([]);
+  const [selectedCustomerDetails, setSelectedCustomerDetails] = useState(null);
 
-  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery();
+  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery({
+    page: customerPage,
+    page_size: 20,
+    ...(debouncedCustomerSearch ? { search: debouncedCustomerSearch } : {}),
+  });
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
@@ -94,11 +110,11 @@ const SaleCreatePage = () => {
     ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
   });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
+  const [getCustomerById] = useLazyGetCustomerByIdQuery();
   const [createSale, { isLoading: isCreating }] = useCreateSaleMutation();
   const [confirmSale, { isLoading: isConfirming }] = useConfirmSaleMutation();
   const [createPayment, { isLoading: isCreatingPayment }] = useCreatePaymentMutation();
 
-  const customers = toList(customersData);
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
   const products = toList(productsData);
@@ -106,6 +122,35 @@ const SaleCreatePage = () => {
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
   const isRetailSale = formData.sale_type === 'retail';
+  const hasMoreCustomers = Boolean(customersData?.next);
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedCustomerSearch(customerSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [customerSearch]);
+
+  useEffect(() => {
+    setCustomerPage(1);
+    setCustomerOptions([]);
+  }, [debouncedCustomerSearch]);
+
+  useEffect(() => {
+    const nextOptions = toList(customersData).map((customer) => ({
+      value: customer.value ?? customer.id,
+      label: customer.label || customer.name || `#${customer.id}`,
+      name: customer.name || customer.label || `#${customer.id}`,
+      phone: customer.phone || '',
+      email: customer.email || '',
+      is_active: customer.is_active,
+    }));
+
+    setCustomerOptions((prev) =>
+      customerPage === 1 ? mergeSelectOptions([], nextOptions) : mergeSelectOptions(prev, nextOptions)
+    );
+  }, [customerPage, customersData]);
 
   useEffect(() => {
     if (location.state?.saleType === 'retail') {
@@ -115,6 +160,7 @@ const SaleCreatePage = () => {
         customer: undefined,
         retail_customer_name: prev.retail_customer_name || '',
         retail_customer_phone: prev.retail_customer_phone || '',
+        price_type: 'standard',
         on_credit: false,
         delivery_responsible_type: 'pickup',
         assigned_agent: undefined,
@@ -124,12 +170,17 @@ const SaleCreatePage = () => {
 
   const handleChange = (field, value) => {
     if (field === 'sale_type') {
+      if (value === 'retail') {
+        setSelectedCustomerDetails(null);
+      }
+
       setFormData((prev) => {
         if (value === 'retail') {
           return {
             ...prev,
             sale_type: value,
             customer: undefined,
+            price_type: 'standard',
             retail_customer_name: prev.retail_customer_name || '',
             retail_customer_phone: prev.retail_customer_phone || '',
             on_credit: false,
@@ -153,27 +204,63 @@ const SaleCreatePage = () => {
     setFormData((prev) => ({ ...prev, [field]: value }));
 
     if (field === 'customer') {
-      const customer = customers.find((current) => current.id === value);
-      const nextPriceType = customer?.price_type || 'standard';
-      setFormData((prev) => ({
-        ...prev,
-        customer: value,
-        price_type: nextPriceType,
-        assigned_agent:
-          prev.delivery_responsible_type === 'agent'
-            ? customer?.agent || prev.assigned_agent
-            : prev.assigned_agent,
-      }));
-      setItems((prev) =>
-        prev.map((item) => {
-          if (!item.product) {
-            return item;
-          }
+      if (!value) {
+        setSelectedCustomerDetails(null);
+        setFormData((prev) => ({
+          ...prev,
+          customer: undefined,
+          price_type: 'standard',
+          assigned_agent:
+            prev.delivery_responsible_type === 'agent' ? undefined : prev.assigned_agent,
+        }));
+        return;
+      }
 
-          const product = getProductById(products, item.product);
-          return syncItemPricing(item, product, nextPriceType);
+      getCustomerById(value)
+        .unwrap()
+        .then((customer) => {
+          const nextPriceType = customer?.price_type || 'standard';
+          setSelectedCustomerDetails(customer);
+          setCustomerOptions((prev) =>
+            mergeSelectOptions(prev, [
+              {
+                value: customer.id,
+                label: customer.name || customer.legal_name || `#${customer.id}`,
+                name: customer.name || customer.legal_name || `#${customer.id}`,
+                phone: customer.phone || '',
+                email: customer.email || '',
+                is_active: customer.is_active,
+              },
+            ])
+          );
+          setFormData((prev) => ({
+            ...prev,
+            customer: value,
+            price_type: nextPriceType,
+            assigned_agent:
+              prev.delivery_responsible_type === 'agent'
+                ? customer?.agent || prev.assigned_agent
+                : prev.assigned_agent,
+          }));
+          setItems((prev) =>
+            prev.map((item) => {
+              if (!item.product) {
+                return item;
+              }
+
+              const product = getProductById(products, item.product);
+              return syncItemPricing(item, product, nextPriceType);
+            })
+          );
         })
-      );
+        .catch(() => {
+          setSelectedCustomerDetails(null);
+          setFormData((prev) => ({
+            ...prev,
+            customer: value,
+            price_type: 'standard',
+          }));
+        });
       return;
     }
 
@@ -187,11 +274,13 @@ const SaleCreatePage = () => {
         return;
       }
 
-      const customer = customers.find((current) => current.id === formData.customer);
       setFormData((prev) => ({
         ...prev,
         delivery_responsible_type: value,
-        assigned_agent: value === 'agent' ? prev.assigned_agent || customer?.agent : undefined,
+        assigned_agent:
+          value === 'agent'
+            ? prev.assigned_agent || selectedCustomerDetails?.agent
+            : undefined,
       }));
     }
 
@@ -217,6 +306,16 @@ const SaleCreatePage = () => {
 
   const addItem = () => {
     setItems((prev) => [...prev, newSaleItem()]);
+  };
+
+  const handleCustomerPopupScroll = (event) => {
+    const target = event.target;
+    const reachedBottom =
+      target.scrollTop + target.clientHeight >= target.scrollHeight - 16;
+
+    if (reachedBottom && hasMoreCustomers && !isLoadingCustomers) {
+      setCustomerPage((prev) => prev + 1);
+    }
   };
 
   const removeItem = (id) => {
@@ -429,12 +528,14 @@ const SaleCreatePage = () => {
                 placeholder="Клиент"
                 value={formData.customer}
                 onChange={(value) => handleChange('customer', value)}
+                onSearch={setCustomerSearch}
+                onPopupScroll={handleCustomerPopupScroll}
+                showSearch
+                filterOption={false}
+                allowClear
                 loading={isLoadingCustomers}
                 disabled={isSubmitting || isRetailSale}
-                options={customers.map((customer) => ({
-                  value: customer.id,
-                  label: customer.name,
-                }))}
+                options={customerOptions}
               />
 
               {isRetailSale && (

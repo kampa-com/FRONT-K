@@ -16,6 +16,14 @@ export const customerApi = apiSlice.injectEndpoints({
           : [{ type: 'Customer', id: 'LIST' }],
     }),
 
+    getCustomersSelect: builder.query({
+      query: (params) => ({
+        url: '/customers/select/',
+        params,
+      }),
+      providesTags: [{ type: 'Customer', id: 'SELECT' }],
+    }),
+
     getCustomerById: builder.query({
       query: (id) => `/customers/${id}/`,
       providesTags: (result, error, id) => [{ type: 'Customer', id }],
@@ -80,7 +88,9 @@ export const customerApi = apiSlice.injectEndpoints({
 
 export const {
   useGetCustomersQuery,
+  useGetCustomersSelectQuery,
   useGetCustomerByIdQuery,
+  useLazyGetCustomerByIdQuery,
   useCreateCustomerMutation,
   useUpdateCustomerMutation,
   useDeleteCustomerMutation,

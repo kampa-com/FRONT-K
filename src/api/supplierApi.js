@@ -16,6 +16,14 @@ export const supplierApi = apiSlice.injectEndpoints({
           : [{ type: 'Supplier', id: 'LIST' }],
     }),
 
+    getSuppliersSelect: builder.query({
+      query: (params) => ({
+        url: '/suppliers/select/',
+        params,
+      }),
+      providesTags: [{ type: 'Supplier', id: 'SELECT' }],
+    }),
+
     getSupplierById: builder.query({
       query: (id) => `/suppliers/${id}/`,
       providesTags: (result, error, id) => [{ type: 'Supplier', id }],
@@ -67,7 +75,9 @@ export const supplierApi = apiSlice.injectEndpoints({
 
 export const {
   useGetSuppliersQuery,
+  useGetSuppliersSelectQuery,
   useGetSupplierByIdQuery,
+  useLazyGetSupplierByIdQuery,
   useCreateSupplierMutation,
   useUpdateSupplierMutation,
   useDeleteSupplierMutation,

@@ -3,8 +3,10 @@ import { Button, Card, CardContent, Input } from '@/components/ui';
 import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import { Plus, Wallet } from 'lucide-react';
 import {
+  useCreateExpenseMutation,
   useCreatePaymentMutation,
   useGetCashboxesQuery,
+  useGetExpensesQuery,
   useGetPaymentsQuery,
   useGetTransactionsQuery,
 } from '@/api/financeApi';
@@ -42,6 +44,8 @@ const PaymentListPage = () => {
   const [paymentsPageSize, setPaymentsPageSize] = useState(20);
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [transactionsPageSize, setTransactionsPageSize] = useState(20);
+  const [expensesPage, setExpensesPage] = useState(1);
+  const [expensesPageSize, setExpensesPageSize] = useState(20);
   const [paymentFilters, setPaymentFilters] = useState({
     search: '',
     direction: undefined,
@@ -88,18 +92,27 @@ const PaymentListPage = () => {
   const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery(
     transactionsQueryParams
   );
+  const { data: expensesData, isLoading: isLoadingExpenses } = useGetExpensesQuery({
+    page: expensesPage,
+    page_size: expensesPageSize,
+    ordering: '-date',
+  });
   const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
   const { data: salesData } = useGetSalesQuery({ page_size: 200 });
   const { data: purchasesData } = useGetPurchasesQuery({ page_size: 200 });
   const [createPayment, { isLoading: isCreating }] = useCreatePaymentMutation();
+  const [createExpense, { isLoading: isCreatingExpense }] = useCreateExpenseMutation();
 
   const payments = getRows(paymentsData);
   const transactions = getRows(transactionsData);
+  const expenses = getRows(expensesData);
   const cashboxes = getRows(cashboxesData);
   const sales = getRows(salesData);
   const purchases = getRows(purchasesData);
   const paymentsTotal = getTotal(paymentsData);
   const transactionsTotal = getTotal(transactionsData);
+  const expensesTotal = getTotal(expensesData);
+  const isSubmitting = isCreating || isCreatingExpense;
 
   const summary = useMemo(
     () =>
@@ -120,6 +133,22 @@ const PaymentListPage = () => {
 
   const handleCreate = async (values) => {
     try {
+      if (documentType === 'expense') {
+        await createExpense({
+          date: values.date,
+          cashbox: values.cashbox,
+          method: values.method,
+          amount: Number(values.amount || 0).toFixed(2),
+          note: (values.note || '').trim(),
+        }).unwrap();
+        message.success('Расход добавлен');
+        form.resetFields();
+        form.setFieldsValue({ date: today(), method: 'cash', documentType: 'sale' });
+        setDocumentType('sale');
+        setIsModalOpen(false);
+        return;
+      }
+
       const payload = {
         date: values.date,
         cashbox: values.cashbox,
@@ -133,7 +162,8 @@ const PaymentListPage = () => {
       await createPayment(payload).unwrap();
       message.success('Платеж создан');
       form.resetFields();
-      form.setFieldsValue({ date: today(), method: 'cash' });
+      form.setFieldsValue({ date: today(), method: 'cash', documentType: 'sale' });
+      setDocumentType('sale');
       setIsModalOpen(false);
     } catch (error) {
       console.error('Create payment error:', error);
@@ -142,7 +172,11 @@ const PaymentListPage = () => {
           message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
         });
       } else {
-        message.error('Ошибка при создании платежа');
+        message.error(
+          documentType === 'expense'
+            ? 'Ошибка при добавлении расхода'
+            : 'Ошибка при создании платежа'
+        );
       }
     }
   };
@@ -174,7 +208,14 @@ const PaymentListPage = () => {
           <Wallet className={styles.icon} />
           <h1 className={styles.title}>Платежи</h1>
         </div>
-        <Button onClick={() => setIsModalOpen(true)}>
+        <Button
+          onClick={() => {
+            setDocumentType('sale');
+            form.resetFields();
+            form.setFieldsValue({ date: today(), method: 'cash', documentType: 'sale' });
+            setIsModalOpen(true);
+          }}
+        >
           <Plus size={20} />
           Добавить платеж
         </Button>
@@ -341,6 +382,66 @@ const PaymentListPage = () => {
 
       <Card>
         <CardContent>
+          <h2 style={{ marginTop: 0 }}>Прочие расходы</h2>
+          {isLoadingExpenses ? (
+            <div style={{ textAlign: 'center', padding: '50px' }}>
+              <Spin size="large" />
+            </div>
+          ) : (
+            <>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Дата</th>
+                      <th>Касса</th>
+                      <th>Сумма</th>
+                      <th>Метод</th>
+                      <th>Комментарий</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expenses.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center' }}>
+                          Прочих расходов пока нет
+                        </td>
+                      </tr>
+                    ) : (
+                      expenses.map((expense) => (
+                        <tr key={expense.id}>
+                          <td>{new Date(expense.date).toLocaleDateString('ru-RU')}</td>
+                          <td>{expense.cashbox_name || '-'}</td>
+                          <td className={styles.expense}>
+                            -{Number(expense.amount || 0).toLocaleString('ru-RU')} KGS
+                          </td>
+                          <td>{getMethodLabel(expense.method)}</td>
+                          <td className={styles.description}>{expense.note}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Pagination
+                  current={expensesPage}
+                  pageSize={expensesPageSize}
+                  total={expensesTotal}
+                  showSizeChanger
+                  onChange={(nextPage, nextPageSize) => {
+                    setExpensesPage(nextPage);
+                    setExpensesPageSize(nextPageSize);
+                  }}
+                />
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
           <div className={styles.filters}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
               <Input
@@ -467,9 +568,13 @@ const PaymentListPage = () => {
       </Card>
 
       <Modal
-        title="Новый платеж"
+        title={documentType === 'expense' ? 'Новый прочий расход' : 'Новый платеж'}
         open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setDocumentType('sale');
+          form.resetFields();
+        }}
         footer={null}
         destroyOnClose
       >
@@ -481,7 +586,7 @@ const PaymentListPage = () => {
         >
           <Form.Item name="documentType" label="Документ">
             <Select
-              disabled={isCreating}
+              disabled={isSubmitting}
               onChange={(value) => {
                 setDocumentType(value);
                 form.setFieldValue('document', undefined);
@@ -489,43 +594,57 @@ const PaymentListPage = () => {
               options={[
                 { value: 'sale', label: 'Оплата продажи' },
                 { value: 'purchase', label: 'Оплата закупки' },
+                { value: 'expense', label: 'Прочий расход' },
               ]}
             />
           </Form.Item>
           <Form.Item name="date" label="Дата" rules={[{ required: true, message: 'Выберите дату' }]}>
-            <Input type="date" disabled={isCreating} />
+            <Input type="date" disabled={isSubmitting} />
           </Form.Item>
           <Form.Item name="cashbox" label="Касса" rules={[{ required: true, message: 'Выберите кассу' }]}>
             <Select
               loading={isLoadingCashboxes}
-              disabled={isCreating}
+              disabled={isSubmitting}
               options={cashboxes.map((cashbox) => ({ value: cashbox.id, label: cashbox.name }))}
             />
           </Form.Item>
-          <Form.Item
-            name="document"
-            label={documentType === 'sale' ? 'Продажа' : 'Закупка'}
-            rules={[{ required: true, message: 'Выберите документ' }]}
-          >
-            <Select
-              disabled={isCreating}
-              options={(documentType === 'sale' ? sales : purchases).map((document) => ({
-                value: document.id,
-                label: document.number || `#${document.id}`,
-              }))}
-            />
-          </Form.Item>
+          {documentType !== 'expense' && (
+            <Form.Item
+              name="document"
+              label={documentType === 'sale' ? 'Продажа' : 'Закупка'}
+              rules={[{ required: true, message: 'Выберите документ' }]}
+            >
+              <Select
+                disabled={isSubmitting}
+                options={(documentType === 'sale' ? sales : purchases).map((document) => ({
+                  value: document.id,
+                  label: document.number || `#${document.id}`,
+                }))}
+              />
+            </Form.Item>
+          )}
           <Form.Item name="method" label="Метод" rules={[{ required: true, message: 'Выберите метод' }]}>
-            <Select disabled={isCreating} options={PAYMENT_METHOD_OPTIONS} />
+            <Select disabled={isSubmitting} options={PAYMENT_METHOD_OPTIONS} />
           </Form.Item>
           <Form.Item name="amount" label="Сумма" rules={[{ required: true, message: 'Введите сумму' }]}>
-            <Input type="number" min="0.01" step="0.01" placeholder="Например 500.00" disabled={isCreating} />
+            <Input type="number" min="0.01" step="0.01" placeholder="Например 500.00" disabled={isSubmitting} />
           </Form.Item>
-          <Form.Item name="note" label="Примечание">
-            <Input placeholder="Комментарий к платежу" disabled={isCreating} />
+          <Form.Item
+            name="note"
+            label={documentType === 'expense' ? 'Комментарий' : 'Примечание'}
+            rules={
+              documentType === 'expense'
+                ? [{ required: true, whitespace: true, message: 'Укажите назначение расхода' }]
+                : []
+            }
+          >
+            <Input
+              placeholder={documentType === 'expense' ? 'Например: обед для команды' : 'Комментарий к платежу'}
+              disabled={isSubmitting}
+            />
           </Form.Item>
-          <Button type="primary" htmlType="submit" loading={isCreating}>
-            Создать платеж
+          <Button type="primary" htmlType="submit" loading={isSubmitting}>
+            {documentType === 'expense' ? 'Добавить расход' : 'Создать платеж'}
           </Button>
         </Form>
       </Modal>
