@@ -118,6 +118,9 @@ const PurchaseCreatePage = () => {
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
   const products = productOptions;
+  const selectedWarehouseName =
+    warehouses.find((warehouse) => String(warehouse.id) === String(formData.warehouse))?.name ||
+    '';
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
   const canConfirmPurchase = isAdminPurchaseRole(currentUser?.role);
   const hasMoreSuppliers = Boolean(suppliersData?.next);
@@ -465,6 +468,11 @@ const PurchaseCreatePage = () => {
                 Добавить товар
               </Button>
             </div>
+            <div className={styles.paymentHint}>
+              {selectedWarehouseName
+                ? `Выбран склад: ${selectedWarehouseName}`
+                : 'Сначала выберите склад, чтобы было видно, куда пойдет приход товара.'}
+            </div>
 
             <div className={styles.itemsTable}>
               <table>
@@ -479,7 +487,7 @@ const PurchaseCreatePage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {items.map((item, index) => {
                     const product = getProductById(products, item.product);
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getPurchaseItemBaseQuantity(product, item);
@@ -488,6 +496,9 @@ const PurchaseCreatePage = () => {
                     return (
                     <tr key={item.id}>
                       <td>
+                        <div className={styles.itemRowHeader}>
+                          <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
+                        </div>
                         <Select
                           placeholder="Выберите товар"
                           value={item.product}
@@ -634,7 +645,9 @@ const PurchaseCreatePage = () => {
                             disabled={isSubmitting}
                           />
                           <div className={styles.itemQuantityHint}>
-                            На склад поступит: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                            На склад
+                            {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''} поступит:{' '}
+                            {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
                           </div>
                         </div>
                       </td>
@@ -669,6 +682,13 @@ const PurchaseCreatePage = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className={styles.addMoreButton}>
+              <Button htmlType="button" variant="outline" onClick={addItem} disabled={isSubmitting}>
+                <Plus size={16} />
+                Добавить товар еще
+              </Button>
             </div>
 
             <div className={styles.totalSection}>

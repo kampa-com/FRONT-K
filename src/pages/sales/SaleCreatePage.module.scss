@@ -160,6 +160,34 @@
   gap: $spacing-xs;
 }
 
+.itemRowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-xs;
+}
+
+.itemRowIndex {
+  font-size: $font-sm;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.addMoreButton {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: $spacing-md;
+
+  @media (max-width: 640px) {
+    justify-content: stretch;
+
+    > * {
+      width: 100%;
+    }
+  }
+}
+
 .itemMeta {
   color: $text-secondary;
   font-size: $font-xs;

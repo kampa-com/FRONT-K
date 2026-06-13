@@ -21,6 +21,7 @@ import {
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
 import { selectCurrentUser } from '@/store/slices/authSlice';
+import { showApiErrors as showSaleApiErrors } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 
 const newSaleItem = () => ({
@@ -124,6 +125,9 @@ const SaleCreatePage = () => {
   const cashboxes = toList(cashboxesData);
   const warehouses = toList(warehousesData);
   const products = productOptions;
+  const selectedWarehouseName =
+    warehouses.find((warehouse) => String(warehouse.id) === String(formData.warehouse))?.name ||
+    '';
   const users = toList(usersData);
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const isSubmitting = isCreating || isConfirming || isCreatingPayment;
@@ -350,15 +354,8 @@ const SaleCreatePage = () => {
   };
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
-  const showApiErrors = (error, fallback = 'Ошибка при создании продажи') => {
-    if (error.data) {
-      Object.entries(error.data).forEach(([field, errors]) => {
-        message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
-      });
-    } else {
-      message.error(fallback);
-    }
-  };
+  const showApiErrors = (error, fallback = 'Ошибка при создании продажи') =>
+    showSaleApiErrors(error, message, fallback);
 
   const buildPayload = () => ({
     date: formData.date,
@@ -697,6 +694,11 @@ const SaleCreatePage = () => {
                 Добавить товар
               </Button>
             </div>
+            <div className={styles.paymentHint}>
+              {selectedWarehouseName
+                ? `Выбран склад: ${selectedWarehouseName}`
+                : 'Сначала выберите склад, чтобы видеть остаток и списание по нужному складу.'}
+            </div>
 
             <div className={styles.itemsTable}>
               <table>
@@ -711,7 +713,7 @@ const SaleCreatePage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {items.map((item, index) => {
                     const product = getProductById(products, item.product);
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getSaleItemBaseQuantity(product, item);
@@ -721,6 +723,9 @@ const SaleCreatePage = () => {
                     return (
                       <tr key={item.id}>
                         <td data-label="Товар">
+                          <div className={styles.itemRowHeader}>
+                            <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
+                          </div>
                           <Select
                             placeholder="Выберите товар"
                             value={item.product}
@@ -762,7 +767,8 @@ const SaleCreatePage = () => {
                               <div
                                 className={`${styles.stockQuantity} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
                               >
-                                На складе:{' '}
+                                На складе
+                                {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''}:{' '}
                                 {productStock === null
                                   ? '—'
                                   : `${productStock.toLocaleString('ru-RU')} ${unitLabel}`}
@@ -862,7 +868,9 @@ const SaleCreatePage = () => {
                               disabled={isSubmitting}
                             />
                             <div className={styles.itemQuantityHint}>
-                              Со склада спишется: {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
+                              Со склада
+                              {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''} спишется:{' '}
+                              {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
                             </div>
                           </div>
                         </td>
@@ -900,6 +908,13 @@ const SaleCreatePage = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className={styles.addMoreButton}>
+              <Button htmlType="button" variant="outline" onClick={addItem} disabled={isSubmitting}>
+                <Plus size={16} />
+                Добавить товар еще
+              </Button>
             </div>
 
             <div className={styles.totalSection}>

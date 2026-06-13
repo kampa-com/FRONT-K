@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { Modal, Select, Spin, message } from 'antd';
 import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
-import { useGetProductsQuery } from '@/api/productApi';
+import { useGetProductsQuery, useLazyGetProductByIdQuery } from '@/api/productApi';
 import {
   useGetPurchaseByIdQuery,
   useSetPurchaseStatusMutation,
@@ -45,6 +45,13 @@ const getEntityId = (value) => value?.id || value || undefined;
 const getItemProductId = (item) => getEntityId(item.product);
 const getProductName = (product) =>
   product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
+const buildProductOption = (product) => ({
+  value: String(product.id),
+  label: getProductName(product),
+  searchText: `${getProductName(product)} ${product.sku || ''} ${product.barcode || ''}`.toLowerCase(),
+});
+const filterProductOption = (input, option) =>
+  option?.searchText?.includes(input.trim().toLowerCase());
 const buildItemsSignature = (items) =>
   JSON.stringify(
     items.map((item) => ({
@@ -80,6 +87,10 @@ const PurchaseEditPage = () => {
   });
   const [items, setItems] = useState([newPurchaseItem()]);
   const initialPurchase = useRef(null);
+  const missingProductRequests = useRef(new Set());
+  const [productSearch, setProductSearch] = useState('');
+  const [debouncedProductSearch, setDebouncedProductSearch] = useState('');
+  const [productOptions, setProductOptions] = useState([]);
 
   const {
     data: purchaseData,
@@ -90,17 +101,26 @@ const PurchaseEditPage = () => {
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
     page_size: 200,
   });
-  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 200 });
+  const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
+    page_size: 200,
+    ...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
+  });
+  const [fetchProductById] = useLazyGetProductByIdQuery();
   const [updatePurchase, { isLoading: isUpdating }] = useUpdatePurchaseMutation();
   const [setPurchaseStatus, { isLoading: isSettingStatus }] =
     useSetPurchaseStatusMutation();
+  const [hydratedProducts, setHydratedProducts] = useState([]);
 
   const suppliers = toList(suppliersData);
   const warehouses = toList(warehousesData);
   const products = useMemo(() => {
     const productMap = new Map(
-      toList(productsData).map((product) => [String(product.id), product])
+      productOptions.map((product) => [String(product.id), product])
     );
+
+    hydratedProducts.forEach((product) => {
+      productMap.set(String(product.id), product);
+    });
 
     toList(purchaseData?.items).forEach((item) => {
       const productId = getItemProductId(item);
@@ -123,12 +143,34 @@ const PurchaseEditPage = () => {
     });
 
     return Array.from(productMap.values());
-  }, [productsData, purchaseData]);
+  }, [productOptions, purchaseData, hydratedProducts]);
   const isAdmin = isAdminPurchaseRole(currentUser?.role);
   const isFinalPurchaseStatus = FINAL_PURCHASE_STATUSES.includes(purchaseData?.status);
   const isReceived = purchaseData?.status === 'received';
   const isEditable = isAdmin && !isFinalPurchaseStatus;
   const isSubmitting = isUpdating || isSettingStatus;
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedProductSearch(productSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [productSearch]);
+
+  useEffect(() => {
+    setProductOptions((prev) => {
+      const productMap = new Map(prev.map((product) => [String(product.id), product]));
+      toList(productsData).forEach((product) => productMap.set(String(product.id), product));
+      return Array.from(productMap.values());
+    });
+  }, [productsData]);
+
+  useEffect(() => {
+    missingProductRequests.current.clear();
+    setHydratedProducts([]);
+    setProductOptions([]);
+  }, [id]);
 
   useEffect(() => {
     if (!purchaseData) {
@@ -164,6 +206,38 @@ const PurchaseEditPage = () => {
       itemsSignature: buildItemsSignature(nextItems),
     };
   }, [purchaseData]);
+
+  useEffect(() => {
+    toList(purchaseData?.items).forEach((item) => {
+      const productId = getItemProductId(item);
+
+      if (!productId) {
+        return;
+      }
+
+      const product = products.find((current) => String(current.id) === String(productId));
+      const needsHydration =
+        !product ||
+        !Array.isArray(product.packages) ||
+        product.purchase_price == null;
+
+      if (!needsHydration || missingProductRequests.current.has(String(productId))) {
+        return;
+      }
+
+      missingProductRequests.current.add(String(productId));
+      fetchProductById(productId)
+        .unwrap()
+        .then((fullProduct) => {
+          setHydratedProducts((prev) => {
+            const nextMap = new Map(prev.map((current) => [String(current.id), current]));
+            nextMap.set(String(fullProduct.id), fullProduct);
+            return Array.from(nextMap.values());
+          });
+        })
+        .catch(() => {});
+    });
+  }, [fetchProductById, products, purchaseData]);
 
   const calculateItemTotal = (item) => {
     const product = products.find((current) => String(current.id) === String(item.product));
@@ -465,7 +539,7 @@ const PurchaseEditPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {items.map((item, index) => {
                     const product = products.find(
                       (current) => String(current.id) === String(item.product)
                     );
@@ -476,6 +550,9 @@ const PurchaseEditPage = () => {
                     return (
                     <tr key={item.id}>
                       <td>
+                        <div className={styles.itemRowHeader}>
+                          <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
+                        </div>
                         <Select
                           placeholder="Выберите товар"
                           value={item.product}
@@ -504,10 +581,11 @@ const PurchaseEditPage = () => {
                           loading={isLoadingProducts}
                           disabled={!isEditable || isSubmitting}
                           style={{ width: '100%' }}
-                          options={products.map((product) => ({
-                            value: String(product.id),
-                            label: getProductName(product),
-                          }))}
+                          showSearch
+                          onSearch={setProductSearch}
+                          optionFilterProp="label"
+                          filterOption={filterProductOption}
+                          options={products.map(buildProductOption)}
                         />
                       </td>
                       <td>
@@ -658,6 +736,13 @@ const PurchaseEditPage = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className={styles.addMoreButton}>
+              <Button htmlType="button" variant="outline" onClick={addItem} disabled={!isEditable || isSubmitting}>
+                <Plus size={16} />
+                Добавить товар еще
+              </Button>
             </div>
 
             <div className={styles.totalSection}>

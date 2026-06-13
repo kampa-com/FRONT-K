@@ -144,6 +144,7 @@ export const {
   // Товары
   useGetProductsQuery,
   useGetProductByIdQuery,
+  useLazyGetProductByIdQuery,
   useLazyGetProductByBarcodeQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

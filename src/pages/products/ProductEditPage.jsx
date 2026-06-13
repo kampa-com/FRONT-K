@@ -20,6 +20,8 @@ const { TextArea } = Input;
 
 const normalizeOptionalNumber = (value) =>
   value === undefined || value === null || value === '' ? '0' : value;
+const normalizeSelectValue = (value) =>
+  value === undefined || value === null || value === '' ? undefined : String(value);
 
 const normalizePackages = (packages = []) =>
   packages
@@ -88,7 +90,7 @@ const ProductEditPage = () => {
       sku: productData.sku,
       barcode: productData.barcode || '',
       category: productData.category?.id || productData.category,
-      warehouse: productData.warehouse?.id || productData.warehouse,
+      warehouse: normalizeSelectValue(productData.warehouse?.id || productData.warehouse),
       description: productData.description || '',
       unit: productData.unit,
       purchase_price: productData.purchase_price ?? '0.00',
@@ -282,7 +284,7 @@ const ProductEditPage = () => {
                 <Select
                   loading={isLoadingWarehouses}
                   options={warehouses.map((warehouse) => ({
-                    value: warehouse.id,
+                    value: String(warehouse.id),
                     label: warehouse.name,
                   }))}
                 />

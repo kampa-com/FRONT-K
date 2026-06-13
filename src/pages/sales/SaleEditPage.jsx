@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Form, Modal, Popconfirm, Select, Spin, message } from 'antd';
@@ -22,7 +22,7 @@ import {
   useGetCashboxesQuery,
   useGetSaleExpensesBySaleQuery,
 } from '@/api/financeApi';
-import { useGetProductsQuery } from '@/api/productApi';
+import { useGetProductsQuery, useLazyGetProductByIdQuery } from '@/api/productApi';
 import {
   useApproveSalePaymentMutation,
   useCancelSaleMutation,
@@ -55,6 +55,7 @@ import {
   isAdminSaleRole,
   FINAL_SALE_STATUSES,
   SALE_SET_STATUS_OPTIONS,
+  showApiErrors as showSaleApiErrors,
 } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 import MarkSalePaidModal from './MarkSalePaidModal';
@@ -142,6 +143,10 @@ const SaleEditPage = () => {
     note: '',
   });
   const [items, setItems] = useState([newSaleItem()]);
+  const missingProductRequests = useRef(new Set());
+  const [productSearch, setProductSearch] = useState('');
+  const [debouncedProductSearch, setDebouncedProductSearch] = useState('');
+  const [productOptions, setProductOptions] = useState([]);
 
   const {
     data: saleData,
@@ -154,8 +159,10 @@ const SaleEditPage = () => {
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery();
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({
     page_size: 100,
+    ...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
     ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
   });
+  const [fetchProductById] = useLazyGetProductByIdQuery();
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
   const [updateSale, { isLoading: isUpdating }] = useUpdateSaleMutation();
   const [setSaleStatus, { isLoading: isSettingStatus }] = useSetSaleStatusMutation();
@@ -177,13 +184,18 @@ const SaleEditPage = () => {
   const [rejectPaymentOpen, setRejectPaymentOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
   const [paymentSale, setPaymentSale] = useState(null);
+  const [hydratedProducts, setHydratedProducts] = useState([]);
 
   const customers = toList(customersData);
   const warehouses = toList(warehousesData);
   const products = useMemo(() => {
     const productMap = new Map(
-      toList(productsData).map((product) => [String(product.id), product])
+      productOptions.map((product) => [String(product.id), product])
     );
+
+    hydratedProducts.forEach((product) => {
+      productMap.set(String(product.id), product);
+    });
 
     toList(saleData?.items).forEach((item) => {
       const productId = getItemProductId(item);
@@ -206,7 +218,7 @@ const SaleEditPage = () => {
     });
 
     return Array.from(productMap.values());
-  }, [productsData, saleData]);
+  }, [productOptions, saleData, hydratedProducts]);
   const users = toList(usersData);
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const expenses = toList(expensesData);
@@ -216,6 +228,28 @@ const SaleEditPage = () => {
   const saleActions = saleData ? getAvailableSaleActions(saleData, currentUser) : {};
   const canEditCurrentSale = saleData ? canEditSale(saleData, currentUser) : false;
   const isSubmitting = isUpdating;
+
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedProductSearch(productSearch.trim());
+    }, 300);
+
+    return () => clearTimeout(timerId);
+  }, [productSearch]);
+
+  useEffect(() => {
+    setProductOptions((prev) => {
+      const productMap = new Map(prev.map((product) => [String(product.id), product]));
+      toList(productsData).forEach((product) => productMap.set(String(product.id), product));
+      return Array.from(productMap.values());
+    });
+  }, [productsData]);
+
+  useEffect(() => {
+    missingProductRequests.current.clear();
+    setHydratedProducts([]);
+    setProductOptions([]);
+  }, [id]);
 
   useEffect(() => {
     if (!saleData) {
@@ -255,6 +289,40 @@ const SaleEditPage = () => {
     setItems(mappedItems.length > 0 ? mappedItems : [newSaleItem()]);
   }, [saleData]);
 
+  useEffect(() => {
+    toList(saleData?.items).forEach((item) => {
+      const productId = getItemProductId(item);
+
+      if (!productId) {
+        return;
+      }
+
+      const product = getProductById(products, productId);
+      const needsHydration =
+        !product ||
+        !Array.isArray(product.packages) ||
+        (product.selling_price == null &&
+          product.vip_price == null &&
+          product.regional_price == null);
+
+      if (!needsHydration || missingProductRequests.current.has(String(productId))) {
+        return;
+      }
+
+      missingProductRequests.current.add(String(productId));
+      fetchProductById(productId)
+        .unwrap()
+        .then((fullProduct) => {
+          setHydratedProducts((prev) => {
+            const nextMap = new Map(prev.map((current) => [String(current.id), current]));
+            nextMap.set(String(fullProduct.id), fullProduct);
+            return Array.from(nextMap.values());
+          });
+        })
+        .catch(() => {});
+    });
+  }, [fetchProductById, products, saleData]);
+
   const calculateItemTotal = (item) => {
     const product = getProductById(products, item.product);
     return getSaleItemBaseQuantity(product, item) * Number(item.price || 0);
@@ -265,16 +333,8 @@ const SaleEditPage = () => {
   const netAmount =
     saleData?.net_amount ?? Number(saleData?.total_amount || 0) - Number(expensesTotal || 0);
 
-  const showApiErrors = (error, fallback = 'Ошибка при обновлении продажи') => {
-    if (error?.data) {
-      Object.entries(error.data).forEach(([field, errors]) => {
-        message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
-      });
-      return;
-    }
-
-    message.error(fallback);
-  };
+  const showApiErrors = (error, fallback = 'Ошибка при обновлении продажи') =>
+    showSaleApiErrors(error, message, fallback);
 
   const handleChange = (field, value) => {
     if (field === 'sale_type') {
@@ -995,7 +1055,7 @@ const SaleEditPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {items.map((item, index) => {
                     const product = getProductById(products, item.product);
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getSaleItemBaseQuantity(product, item);
@@ -1005,6 +1065,9 @@ const SaleEditPage = () => {
                     return (
                       <tr key={item.id}>
                         <td>
+                          <div className={styles.itemRowHeader}>
+                            <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
+                          </div>
                           <Select
                             placeholder="Выберите товар"
                             value={item.product}
@@ -1036,6 +1099,7 @@ const SaleEditPage = () => {
                             disabled={!canEditCurrentSale || isSubmitting}
                             style={{ width: '100%' }}
                             showSearch
+                            onSearch={setProductSearch}
                             optionFilterProp="label"
                             filterOption={filterProductOption}
                             options={products.map(buildProductOption)}
@@ -1181,6 +1245,18 @@ const SaleEditPage = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className={styles.addMoreButton}>
+              <Button
+                htmlType="button"
+                variant="outline"
+                onClick={addItem}
+                disabled={!canEditCurrentSale || isSubmitting}
+              >
+                <Plus size={16} />
+                Добавить товар еще
+              </Button>
             </div>
 
             <div className={styles.totalSection}>

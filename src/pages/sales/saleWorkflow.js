@@ -149,7 +149,34 @@ export const getAvailableSaleActions = (sale, user) => {
   };
 };
 
+const isInsufficientStockError = (error) => error?.data?.code === 'insufficient_stock';
+
+const formatInsufficientStockItem = (item) => {
+  const unitSuffix = item?.unit ? ` ${item.unit}` : '';
+  const productLabel = item?.product_name || `Товар #${item?.product_id}`;
+
+  return `${productLabel}: нужно ${item?.required || '0'}${unitSuffix}, доступно ${
+    item?.available || '0'
+  }${unitSuffix}, не хватает ${item?.missing || '0'}${unitSuffix}`;
+};
+
+const getInsufficientStockMessages = (error) => {
+  if (!isInsufficientStockError(error)) {
+    return [];
+  }
+
+  const items = Array.isArray(error?.data?.items) ? error.data.items : [];
+  const detail = error?.data?.detail || 'Недостаточно товара на складе.';
+
+  return [detail, ...items.map(formatInsufficientStockItem)];
+};
+
 export const getApiErrorMessage = (error, fallback) => {
+  if (isInsufficientStockError(error)) {
+    const [detail, firstItemMessage] = getInsufficientStockMessages(error);
+    return firstItemMessage ? `${detail} ${firstItemMessage}` : detail;
+  }
+
   if (!error?.data) {
     return fallback;
   }
@@ -173,6 +200,11 @@ export const getApiErrorMessage = (error, fallback) => {
 };
 
 export const showApiErrors = (error, messageApi, fallback) => {
+  if (isInsufficientStockError(error)) {
+    getInsufficientStockMessages(error).forEach((text) => messageApi.error(text));
+    return;
+  }
+
   if (error?.data && typeof error.data === 'object' && !error.data.detail) {
     Object.entries(error.data).forEach(([field, value]) => {
       messageApi.error(`${field}: ${Array.isArray(value) ? value[0] : value}`);
