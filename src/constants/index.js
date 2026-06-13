@@ -107,6 +107,7 @@ export const ROUTES = {
   PURCHASE_EDIT: '/purchases/edit',
   PURCHASE_DELIVERIES: '/purchases/deliveries',
   PURCHASE_RECEIVING: '/purchases/receiving',
+  PURCHASE_RECEIVING_VIEW: '/purchases/receiving/view',
   SUPPLIER_RETURNS: '/purchases/supplier-returns',
 
   FINANCE: '/finance',

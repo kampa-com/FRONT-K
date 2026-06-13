@@ -34,8 +34,8 @@ import SaleEditPage from '@pages/sales/SaleEditPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
 import SaleDeliveriesPage from '@pages/sales/SaleDeliveriesPage';
 import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
-import SaleWarehouseViewPage from '@pages/sales/SaleWarehouseViewPage';
 import SalePaymentReviewPage from '@pages/sales/SalePaymentReviewPage';
+import WarehouseSaleDetailPage from '@pages/warehouseWorker/WarehouseSaleDetailPage';
 
 import PurchaseListPage from '@pages/purchases/PurchaseListPage';
 import PurchaseCreatePage from '@pages/purchases/PurchaseCreatePage';
@@ -43,6 +43,7 @@ import PurchaseEditPage from '@pages/purchases/PurchaseEditPage';
 import DriverDeliveriesPage from '@pages/purchases/DriverDeliveriesPage';
 import SupplierReturnListPage from '@pages/purchases/SupplierReturnListPage';
 import WarehouseReceivingPage from '@pages/purchases/WarehouseReceivingPage';
+import WarehousePurchaseReceivingDetailPage from '@pages/warehouseWorker/WarehousePurchaseReceivingDetailPage';
 
 import PaymentListPage from '@pages/finance/PaymentListPage.jsx';
 import CashboxListPage from '@pages/finance/CashboxListPage.jsx';
@@ -139,7 +140,7 @@ export const router = createBrowserRouter([
             path: 'warehouse-queue/view/:id',
             element: (
               <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper']}>
-                <SaleWarehouseViewPage />
+                <WarehouseSaleDetailPage />
               </ProtectedRoute>
             ),
           },
@@ -155,6 +156,14 @@ export const router = createBrowserRouter([
           { path: 'edit/:id', element: <PurchaseEditPage /> },
           { path: 'deliveries', element: <DriverDeliveriesPage /> },
           { path: 'receiving', element: <WarehouseReceivingPage /> },
+          {
+            path: 'receiving/view/:id',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper']}>
+                <WarehousePurchaseReceivingDetailPage />
+              </ProtectedRoute>
+            ),
+          },
           {
             path: 'supplier-returns',
             element: (

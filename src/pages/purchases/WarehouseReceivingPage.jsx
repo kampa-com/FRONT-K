@@ -238,7 +238,11 @@ const WarehouseReceivingPage = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => navigate(`${ROUTES.PURCHASE_EDIT}/${purchase.id}`)}
+                          onClick={() =>
+                            navigate(`${ROUTES.PURCHASE_RECEIVING_VIEW}/${purchase.id}`, {
+                              state: { from: ROUTES.PURCHASE_RECEIVING },
+                            })
+                          }
                         >
                           <Eye size={16} />
                           Открыть детали
