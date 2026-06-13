@@ -120,7 +120,13 @@
   color: #991b1b;
 }
 
-.actions {
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+}
+
+.rowActions {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-xs;

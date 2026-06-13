@@ -250,7 +250,7 @@ const PurchaseListPage = () => {
           <ShoppingBag className={styles.icon} />
           <h1 className={styles.title}>Закупки</h1>
         </div>
-        <div className={styles.actions}>
+        <div className={styles.headerActions}>
           <Button variant="outline" onClick={() => navigate('/purchases/deliveries')}>
             <Truck size={16} />
             Доставки закупок
@@ -343,7 +343,7 @@ const PurchaseListPage = () => {
                         </span>
                       </td>
                       <td>
-                        <div className={styles.actions}>
+                        <div className={styles.rowActions}>
                           <div className={styles.actionMenuWrapper}>
                             <DropdownMenu
                               trigger={['click']}
