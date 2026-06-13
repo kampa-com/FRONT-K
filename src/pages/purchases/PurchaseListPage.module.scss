@@ -124,6 +124,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-xs;
+
+  > :not(.actionMenuWrapper) {
+    display: none;
+  }
+}
+
+.actionMenuButton {
+  min-width: 116px;
+  justify-content: space-between;
+}
+
+.actionMenuWrapper {
+  display: flex;
 }
 
 .filterBar {

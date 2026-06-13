@@ -104,6 +104,11 @@
   gap: $spacing-xs;
 }
 
+.actionMenuButton {
+  min-width: 116px;
+  justify-content: space-between;
+}
+
 .filterBar {
   display: flex;
   align-items: center;

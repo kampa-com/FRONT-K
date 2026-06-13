@@ -297,8 +297,8 @@ const ProductEditPage = () => {
               >
                 <Select
                   options={[
-                    { value: 'pcs', label: 'шт' },
                     { value: 'kg', label: 'кг' },
+                    { value: 'pcs', label: 'шт' },
                     { value: 'l', label: 'л' },
                     { value: 'm', label: 'м' },
                     { value: 'm2', label: 'м2' },

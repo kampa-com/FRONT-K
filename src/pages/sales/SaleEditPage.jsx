@@ -1052,10 +1052,23 @@ const SaleEditPage = () => {
                 allowClear
                 loading={isLoadingCustomers}
                 disabled={!canEditCurrentSale || isSubmitting || isRetailSale}
-                options={customers.map((customer) => ({
-                  value: customer.id,
-                  label: customer.name,
-                }))}
+                showSearch
+                filterOption={false}
+                onSearch={setCustomerSearch}
+                onPopupScroll={(event) => {
+                  if (!hasMoreCustomers || isLoadingCustomers) {
+                    return;
+                  }
+
+                  const target = event.target;
+                  const reachedBottom =
+                    target.scrollTop + target.clientHeight >= target.scrollHeight - 16;
+
+                  if (reachedBottom) {
+                    setCustomerPage((prev) => prev + 1);
+                  }
+                }}
+                options={customerOptions}
               />
 
               {isRetailSale && (

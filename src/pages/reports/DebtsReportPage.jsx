@@ -256,13 +256,14 @@ const DebtsReportPage = () => {
                       <th>Контрагент</th>
                       <th>Телефон</th>
                       <th>Email</th>
+                      <th>Агент</th>
                       <th>Сумма</th>
                     </tr>
                   </thead>
                   <tbody>
                     {receivables.length === 0 ? (
                       <tr>
-                        <td colSpan="4" className={styles.emptyState}>
+                        <td colSpan="5" className={styles.emptyState}>
                           Нет данных
                         </td>
                       </tr>
@@ -272,6 +273,7 @@ const DebtsReportPage = () => {
                           <td>{getItemValue(item, ['name', 'customer_name'])}</td>
                           <td>{getItemValue(item, ['phone'], '-')}</td>
                           <td>{getItemValue(item, ['email'], '-')}</td>
+                          <td>{getItemValue(item, ['agent_name'], '-')}</td>
                           <td className={styles.totalValue}>
                             {formatMoney(getItemValue(item, ['balance'], 0))}
                           </td>

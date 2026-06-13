@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import {
+  ChevronDown,
   CheckCircle2,
   Eye,
+  MoreHorizontal,
   Pencil,
   Plus,
   Printer,
@@ -13,7 +15,7 @@ import {
   Truck,
   UserRound,
 } from 'lucide-react';
-import { Button, Card, Input } from '@/components/ui';
+import { Button, Card, DropdownMenu, Input } from '@/components/ui';
 import {
   useArrivePurchaseDeliveryMutation,
   useAssignPurchaseDriverMutation,
@@ -35,6 +37,7 @@ import {
   getPurchaseWarehouseName,
 } from './purchaseWorkflow';
 import { canCreatePurchaseRequest, isAdminPurchaseRole } from './purchaseWorkflowPermissions';
+import PurchaseItemsPreview from './PurchaseItemsPreview';
 import styles from './PurchaseListPage.module.scss';
 
 const DRIVER_ASSIGN_MODES = [
@@ -50,6 +53,7 @@ const PurchaseListPage = () => {
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [assigningPurchase, setAssigningPurchase] = useState(null);
   const [assignMode, setAssignMode] = useState('internal');
   const [assignForm] = Form.useForm();
@@ -129,7 +133,7 @@ const PurchaseListPage = () => {
     try {
       printWindow = openInvoicePrintWindow();
       const invoice = await getPurchaseInvoice(id).unwrap();
-      printInvoice(invoice, printWindow);
+      printInvoice({ ...invoice, __documentType: 'purchase' }, printWindow);
     } catch (printError) {
       printWindow?.close();
       console.error('Print purchase invoice error:', printError);
@@ -340,6 +344,118 @@ const PurchaseListPage = () => {
                       </td>
                       <td>
                         <div className={styles.actions}>
+                          <div className={styles.actionMenuWrapper}>
+                            <DropdownMenu
+                              trigger={['click']}
+                              menu={{
+                                items: [
+                                  {
+                                    key:
+                                      isAdmin && !['completed', 'cancelled'].includes(purchase.status)
+                                        ? 'edit'
+                                        : 'view',
+                                    icon:
+                                      isAdmin && !['completed', 'cancelled'].includes(purchase.status) ? (
+                                        <Pencil size={16} />
+                                      ) : (
+                                        <Eye size={16} />
+                                      ),
+                                    label:
+                                      isAdmin && !['completed', 'cancelled'].includes(purchase.status)
+                                        ? 'Редактировать'
+                                        : 'Просмотреть',
+                                    onClick: () => navigate(`/purchases/edit/${purchase.id}`),
+                                  },
+                                  {
+                                    key: 'items',
+                                    icon: <Eye size={16} />,
+                                    label: 'Товары',
+                                    onClick: () => setSelectedPurchase(purchase),
+                                  },
+                                  {
+                                    key: 'invoice',
+                                    icon: <Printer size={16} />,
+                                    label: 'Накладная',
+                                    disabled: isInvoiceLoading && printingInvoiceId === purchase.id,
+                                    onClick: () => handlePrintInvoice(purchase.id),
+                                  },
+                                  ...(isAdmin && purchase.status === 'draft'
+                                    ? [
+                                        {
+                                          key: 'confirm',
+                                          icon: <CheckCircle2 size={16} />,
+                                          label: 'Подтвердить',
+                                          disabled: isConfirming,
+                                          onClick: () => handleConfirm(purchase.id),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(isAdmin && ['confirmed', 'assigned'].includes(purchase.status)
+                                    ? [
+                                        {
+                                          key: 'assign-driver',
+                                          icon: <UserRound size={16} />,
+                                          label:
+                                            purchase.status === 'assigned'
+                                              ? 'Сменить водителя'
+                                              : 'Назначить водителя',
+                                          onClick: () => openAssignModal(purchase),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(isAdmin && purchase.status === 'assigned'
+                                    ? [
+                                        {
+                                          key: 'start-delivery',
+                                          icon: <Truck size={16} />,
+                                          label: 'Начать доставку',
+                                          disabled: isStartingDelivery,
+                                          onClick: () => handleStartDelivery(purchase),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(isAdmin && purchase.status === 'in_transit'
+                                    ? [
+                                        {
+                                          key: 'arrive',
+                                          icon: <Truck size={16} />,
+                                          label: 'Отметить прибытие',
+                                          disabled: isArrivingDelivery,
+                                          onClick: () => handleArrive(purchase),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(isAdmin && purchase.status === 'arrived'
+                                    ? [
+                                        {
+                                          key: 'receiving',
+                                          icon: <CheckCircle2 size={16} />,
+                                          label: 'К приемке',
+                                          onClick: () => navigate('/purchases/receiving'),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(isAdmin && !['completed', 'cancelled'].includes(purchase.status)
+                                    ? [
+                                        {
+                                          key: 'delete',
+                                          icon: <Trash2 size={16} />,
+                                          label: 'Удалить',
+                                          danger: true,
+                                          onClick: () => handleDelete(purchase),
+                                        },
+                                      ]
+                                    : []),
+                                ],
+                              }}
+                            >
+                              <Button variant="outline" size="sm" className={styles.actionMenuButton}>
+                                <MoreHorizontal size={16} />
+                                Действия
+                                <ChevronDown size={16} />
+                              </Button>
+                            </DropdownMenu>
+                          </div>
                           {isAdmin && !['completed', 'cancelled'].includes(purchase.status) ? (
                             <Button
                               variant="outline"
@@ -518,6 +634,12 @@ const PurchaseListPage = () => {
           </Button>
         </Form>
       </Modal>
+
+      <PurchaseItemsPreview
+        purchase={selectedPurchase}
+        open={Boolean(selectedPurchase)}
+        onClose={() => setSelectedPurchase(null)}
+      />
     </div>
   );
 };

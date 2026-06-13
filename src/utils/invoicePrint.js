@@ -167,19 +167,21 @@ const signaturesHtml = (signatures = {}) =>
     .join('');
 
 const isSaleInvoice = (invoice) =>
-  Boolean(
-    invoice?.sale_type ||
-      invoice?.customer ||
-      invoice?.customer_name ||
-      invoice?.retail_customer_name ||
-      invoice?.customer_phone ||
-      invoice?.delivery_responsible_type ||
-      invoice?.delivery_status ||
-      invoice?.assigned_agent ||
-      invoice?.assigned_agent_name ||
-      invoice?.payment_marked_at ||
-      invoice?.payment_reviewed_at
-  );
+  invoice?.__documentType === 'sale' ||
+  (invoice?.__documentType !== 'purchase' &&
+    Boolean(
+      invoice?.sale_type ||
+        invoice?.customer ||
+        invoice?.customer_name ||
+        invoice?.retail_customer_name ||
+        invoice?.customer_phone ||
+        invoice?.delivery_responsible_type ||
+        invoice?.delivery_status ||
+        invoice?.assigned_agent ||
+        invoice?.assigned_agent_name ||
+        invoice?.payment_marked_at ||
+        invoice?.payment_reviewed_at
+    ));
 
 const getCompanyData = (invoice) =>
   normalizeEntity(invoice?.company, invoice?.company_name || TEXT.company);

@@ -10,7 +10,7 @@ import styles from './ProductCreatePage.module.scss';
 const { TextArea } = Input;
 const PRODUCT_CREATE_DRAFT_KEY = 'product-create-draft';
 const INITIAL_FORM_VALUES = {
-  unit: 'pcs',
+  unit: 'kg',
   purchase_price: '0',
   min_stock: '0',
   packages: [],
@@ -186,7 +186,7 @@ const ProductCreatePage = () => {
               </Form.Item>
               <Form.Item
                 name="unit"
-                initialValue="pcs"
+                initialValue="kg"
                 rules={[{ required: true, message: 'Выберите единицу измерения' }]}
               >
                 <Select placeholder="Единица измерения">

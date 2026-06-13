@@ -5,7 +5,9 @@ import { Input as AntInput, Modal, Pagination, Select, Spin, message } from 'ant
 import {
   Ban,
   CheckCircle2,
+  ChevronDown,
   Eye,
+  MoreHorizontal,
   PackageCheck,
   Pencil,
   Plus,
@@ -16,7 +18,7 @@ import {
   WalletCards,
   XCircle,
 } from 'lucide-react';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, DropdownMenu } from '@/components/ui';
 import {
   useApproveSalePaymentMutation,
   useCancelSaleMutation,
@@ -137,7 +139,7 @@ const SaleListPage = () => {
     try {
       printWindow = openInvoicePrintWindow();
       const invoice = await getSaleInvoice(id).unwrap();
-      printInvoice(invoice, printWindow);
+      printInvoice({ ...invoice, __documentType: 'sale' }, printWindow);
     } catch (err) {
       printWindow?.close();
       console.error('Print sale invoice error:', err);
@@ -347,6 +349,139 @@ const SaleListPage = () => {
                 {sales.map((sale) => {
                   const actions = getAvailableSaleActions(sale, currentUser);
                   const tone = getSaleStatusTone(sale.status);
+                  const actionMenu = {
+                    items: [
+                      {
+                        key: 'view',
+                        icon: <Eye size={16} />,
+                        label: 'Просмотреть',
+                        onClick: () => setSelectedSale(sale),
+                      },
+                      ...(actions.edit
+                        ? [
+                            {
+                              key: 'edit',
+                              icon: <Pencil size={16} />,
+                              label: 'Редактировать',
+                              onClick: () => navigate(`/sales/edit/${sale.id}`),
+                            },
+                          ]
+                        : []),
+                      ...(actions.confirm
+                        ? [
+                            {
+                              key: 'confirm',
+                              icon: <CheckCircle2 size={16} />,
+                              label: 'Подтвердить',
+                              disabled: isConfirmingSale,
+                              onClick: () => handleConfirmSale(sale),
+                            },
+                          ]
+                        : []),
+                      ...(actions.cancel
+                        ? [
+                            {
+                              key: 'cancel',
+                              icon: <Ban size={16} />,
+                              label: 'Отменить продажу',
+                              disabled: isCancellingSale,
+                              danger: true,
+                              onClick: () => handleCancelSale(sale),
+                            },
+                          ]
+                        : []),
+                      ...(actions.unload
+                        ? [
+                            {
+                              key: 'unload',
+                              icon: <PackageCheck size={16} />,
+                              label: 'Отгрузить',
+                              disabled: isUnloadingSale,
+                              onClick: () => handleUnloadSale(sale),
+                            },
+                          ]
+                        : []),
+                      ...(actions.markDelivered
+                        ? [
+                            {
+                              key: 'mark-delivered',
+                              icon: <Truck size={16} />,
+                              label: 'Отметить доставку',
+                              disabled: isUpdatingDelivery,
+                              onClick: () => {
+                                setDeliveryAction({ sale, status: 'delivered' });
+                                setDeliveryNote(sale.delivery_note || '');
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(actions.markNotDelivered
+                        ? [
+                            {
+                              key: 'mark-not-delivered',
+                              icon: <XCircle size={16} />,
+                              label: 'Не доставлено',
+                              disabled: isUpdatingDelivery,
+                              danger: true,
+                              onClick: () => {
+                                setDeliveryAction({ sale, status: 'not_delivered' });
+                                setDeliveryNote(sale.delivery_note || '');
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(actions.markPaid
+                        ? [
+                            {
+                              key: 'mark-paid',
+                              icon: <WalletCards size={16} />,
+                              label: 'Отметить оплату',
+                              onClick: () => setPaymentSale(sale),
+                            },
+                          ]
+                        : []),
+                      ...(actions.approvePayment
+                        ? [
+                            {
+                              key: 'approve-payment',
+                              icon: <CheckCircle2 size={16} />,
+                              label: 'Подтвердить оплату',
+                              disabled: isApprovingPayment,
+                              onClick: () => handleApprovePayment(sale),
+                            },
+                          ]
+                        : []),
+                      ...(actions.rejectPayment
+                        ? [
+                            {
+                              key: 'reject-payment',
+                              icon: <XCircle size={16} />,
+                              label: 'Отклонить оплату',
+                              danger: true,
+                              onClick: () => setRejectingSale(sale),
+                            },
+                          ]
+                        : []),
+                      {
+                        key: 'invoice',
+                        icon: <Printer size={16} />,
+                        label: 'Накладная',
+                        disabled: isInvoiceLoading && printingInvoiceId === sale.id,
+                        onClick: () => handlePrintInvoice(sale.id),
+                      },
+                      ...(actions.delete
+                        ? [
+                            {
+                              key: 'delete',
+                              icon: <Trash2 size={16} />,
+                              label: 'Удалить',
+                              danger: true,
+                              onClick: () => handleDelete(sale),
+                            },
+                          ]
+                        : []),
+                    ],
+                  };
 
                   return (
                     <tr key={sale.id}>
@@ -371,126 +506,13 @@ const SaleListPage = () => {
                       </td>
                       <td>
                         <div className={styles.actions}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setSelectedSale(sale)}
-                          >
-                            <Eye size={18} />
-                          </Button>
-                          {actions.edit && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => navigate(`/sales/edit/${sale.id}`)}
-                            >
-                              <Pencil size={18} />
+                          <DropdownMenu menu={actionMenu} trigger={['click']}>
+                            <Button variant="outline" size="sm" className={styles.actionMenuButton}>
+                              <MoreHorizontal size={16} />
+                              Действия
+                              <ChevronDown size={16} />
                             </Button>
-                          )}
-                          {actions.confirm && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              loading={isConfirmingSale}
-                              onClick={() => handleConfirmSale(sale)}
-                            >
-                              <CheckCircle2 size={18} />
-                            </Button>
-                          )}
-                          {actions.cancel && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              danger
-                              loading={isCancellingSale}
-                              onClick={() => handleCancelSale(sale)}
-                            >
-                              <Ban size={18} />
-                            </Button>
-                          )}
-                          {actions.unload && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              loading={isUnloadingSale}
-                              onClick={() => handleUnloadSale(sale)}
-                            >
-                              <PackageCheck size={18} />
-                            </Button>
-                          )}
-                          {actions.markDelivered && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              loading={isUpdatingDelivery}
-                              onClick={() => {
-                                setDeliveryAction({ sale, status: 'delivered' });
-                                setDeliveryNote(sale.delivery_note || '');
-                              }}
-                            >
-                              <Truck size={18} />
-                            </Button>
-                          )}
-                          {actions.markNotDelivered && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              danger
-                              loading={isUpdatingDelivery}
-                              onClick={() => {
-                                setDeliveryAction({ sale, status: 'not_delivered' });
-                                setDeliveryNote(sale.delivery_note || '');
-                              }}
-                            >
-                              <XCircle size={18} />
-                            </Button>
-                          )}
-                          {actions.markPaid && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setPaymentSale(sale)}
-                            >
-                              <WalletCards size={18} />
-                            </Button>
-                          )}
-                          {actions.approvePayment && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              loading={isApprovingPayment}
-                              onClick={() => handleApprovePayment(sale)}
-                            >
-                              <CheckCircle2 size={18} />
-                            </Button>
-                          )}
-                          {actions.rejectPayment && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              danger
-                              onClick={() => setRejectingSale(sale)}
-                            >
-                              <XCircle size={18} />
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            loading={isInvoiceLoading && printingInvoiceId === sale.id}
-                            onClick={() => handlePrintInvoice(sale.id)}
-                          >
-                            <Printer size={18} />
-                          </Button>
-                          {actions.delete && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDelete(sale)}
-                            >
-                              <Trash2 size={18} />
-                            </Button>
-                          )}
+                          </DropdownMenu>
                         </div>
                       </td>
                     </tr>
