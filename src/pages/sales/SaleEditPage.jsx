@@ -588,7 +588,7 @@ const SaleEditPage = () => {
         : {
             quantity: toMoney(item.quantity),
           }),
-      ...(item.manualPrice ? { price: toMoney(item.price) } : {}),
+      price: toMoney(item.price),
     })),
   });
 
