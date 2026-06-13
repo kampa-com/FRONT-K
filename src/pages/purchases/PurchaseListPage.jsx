@@ -340,7 +340,7 @@ const PurchaseListPage = () => {
                       </td>
                       <td>
                         <div className={styles.actions}>
-                          {isAdmin && ['draft', 'confirmed', 'received'].includes(purchase.status) ? (
+                          {isAdmin && !['completed', 'cancelled'].includes(purchase.status) ? (
                             <Button
                               variant="outline"
                               size="sm"
@@ -422,7 +422,7 @@ const PurchaseListPage = () => {
                               К приемке
                             </Button>
                           )}
-                          {isAdmin && ['draft', 'cancelled', 'received'].includes(purchase.status) && (
+                          {isAdmin && !['completed', 'cancelled'].includes(purchase.status) && (
                             <Button
                               variant="ghost"
                               size="icon"

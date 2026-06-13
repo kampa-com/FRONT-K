@@ -5,8 +5,6 @@ import { Select, Switch, message } from 'antd';
 import { Users, ArrowLeft } from 'lucide-react';
 import { useCreateCustomerMutation } from '@/api/customerApi';
 import { useCreateSupplierMutation } from '@/api/supplierApi';
-import { useGetUsersQuery } from '@/api/userApi';
-import { getRows } from '@/utils/apiList';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from './CounterpartyCreatePage.module.scss';
 
@@ -19,7 +17,6 @@ const getEmptyForm = (type) => ({
   phone: '',
   email: '',
   address: '',
-  agent: undefined,
   price_type: 'standard',
   note: '',
   is_active: true,
@@ -39,7 +36,6 @@ const buildPayload = (formData) => {
   };
 
   if (formData.type === 'customer') {
-    payload.agent = formData.agent;
     payload.price_type = formData.price_type || 'standard';
   }
 
@@ -52,11 +48,6 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
   const [formData, setFormData] = useState(getEmptyForm(partyType));
   const [createCustomer, { isLoading: isCreatingCustomer }] = useCreateCustomerMutation();
   const [createSupplier, { isLoading: isCreatingSupplier }] = useCreateSupplierMutation();
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
-    { role: 'agent', page_size: 200 },
-    { skip: partyType === 'supplier' }
-  );
-  const agents = getRows(usersData).filter((user) => user.role === 'agent');
   const isLoading = isCreatingCustomer || isCreatingSupplier;
 
   const handleChange = (event) => {
@@ -77,11 +68,6 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const payload = buildPayload(formData);
-
-    if (formData.type === 'customer' && !formData.agent) {
-      message.error('Для клиента нужно выбрать агента');
-      return;
-    }
 
     try {
       if (formData.type === 'supplier') {
@@ -181,26 +167,6 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
                 className={styles.fullWidth}
                 disabled={isLoading}
               />
-
-              {partyType === 'customer' && (
-                <div className={styles.inputGroup}>
-                  <label className={styles.label}>Агент</label>
-                  <Select
-                    placeholder="Выберите агента"
-                    value={formData.agent}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, agent: value }))}
-                    loading={isLoadingUsers}
-                    disabled={isLoading}
-                    options={agents.map((agent) => ({
-                      value: agent.id,
-                      label:
-                        agent.full_name ||
-                        `${agent.first_name || ''} ${agent.last_name || ''}`.trim() ||
-                        agent.email,
-                    }))}
-                  />
-                </div>
-              )}
 
               {partyType === 'customer' && (
                 <div className={styles.inputGroup}>

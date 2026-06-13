@@ -26,6 +26,14 @@ export const DELIVERY_STATUS_OPTIONS = [
   { value: 'not_delivered', label: 'Не доставлен' },
 ];
 
+export const SALE_SET_STATUS_OPTIONS = SALE_STATUS_OPTIONS.filter(({ value }) =>
+  ['draft', 'confirmed', 'shipped', 'delivered', 'payment_pending', 'payment_rejected'].includes(
+    value
+  )
+);
+
+export const FINAL_SALE_STATUSES = ['completed', 'cancelled'];
+
 export const DELIVERY_RESPONSIBLE_OPTIONS = [
   { value: 'agent', label: 'Агент' },
   { value: 'pickup', label: 'Самовывоз' },
@@ -38,8 +46,10 @@ export const canUseWarehouseQueue = (role) => WAREHOUSE_SALE_ROLES.includes(role
 export const canUseDeliveryCabinet = (role) => DELIVERY_SALE_ROLES.includes(role);
 export const canReviewPayments = (role) => PAYMENT_REVIEW_ROLES.includes(role);
 
+const hasBrokenEncoding = (value) => /(?:Гђ|Г‘|Р)/.test(value?.slice(0, 2) || '');
+
 export const getSaleStatusLabel = (status, statusDisplay) =>
-  (statusDisplay && !/[ГђГ‘Р ]/.test(statusDisplay.slice(0, 2)) ? statusDisplay : null) ||
+  (statusDisplay && !hasBrokenEncoding(statusDisplay) ? statusDisplay : null) ||
   SALE_STATUS_OPTIONS.find((option) => option.value === status)?.label ||
   status ||
   '-';
@@ -60,7 +70,7 @@ export const getSaleStatusTone = (status) => {
 };
 
 export const getDeliveryStatusLabel = (status, statusDisplay) =>
-  (statusDisplay && !/[ГђГ‘Р ]/.test(statusDisplay.slice(0, 2)) ? statusDisplay : null) ||
+  (statusDisplay && !hasBrokenEncoding(statusDisplay) ? statusDisplay : null) ||
   DELIVERY_STATUS_OPTIONS.find((option) => option.value === status)?.label ||
   status ||
   '-';
@@ -79,17 +89,17 @@ export const canEditSale = (sale, user) => {
   }
 
   if (isAdminSaleRole(user.role)) {
-    return sale.status !== 'cancelled';
+    return !FINAL_SALE_STATUSES.includes(sale.status);
   }
 
   return sale.status === 'draft' && user.role === ROLES.AGENT;
 };
 
-export const canDeleteSaleDraft = (sale, user) =>
-  sale?.status === 'draft' && (isAdminSaleRole(user?.role) || user?.role === ROLES.AGENT);
+export const canDeleteSale = (sale, user) =>
+  isAdminSaleRole(user?.role) && !FINAL_SALE_STATUSES.includes(sale?.status);
 
 export const canCancelSale = (sale, user) =>
-  isAdminSaleRole(user?.role) && !['completed', 'cancelled'].includes(sale?.status);
+  isAdminSaleRole(user?.role) && !FINAL_SALE_STATUSES.includes(sale?.status);
 
 export const canOperateDelivery = (sale, user) => {
   if (!sale || !user) {
@@ -135,7 +145,7 @@ export const getAvailableSaleActions = (sale, user) => {
     approvePayment: paymentReviewer && sale.status === 'payment_pending',
     rejectPayment: paymentReviewer && sale.status === 'payment_pending',
     edit: canEditSale(sale, user),
-    delete: canDeleteSaleDraft(sale, user),
+    delete: canDeleteSale(sale, user),
   };
 };
 

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Form, Input, Select, Switch, message } from 'antd';
 import { ArrowLeft, Package, Plus, Trash2 } from 'lucide-react';
@@ -7,6 +8,13 @@ import { getRows } from '@/utils/apiList';
 import styles from './ProductCreatePage.module.scss';
 
 const { TextArea } = Input;
+const PRODUCT_CREATE_DRAFT_KEY = 'product-create-draft';
+const INITIAL_FORM_VALUES = {
+  unit: 'pcs',
+  purchase_price: '0',
+  min_stock: '0',
+  packages: [],
+};
 
 const normalizeOptionalNumber = (value) =>
   value === undefined || value === null || value === '' ? '0' : value;
@@ -33,6 +41,7 @@ const normalizePackages = (packages = []) =>
 const ProductCreatePage = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
+  const hasRestoredDraft = useRef(false);
   const [createProduct, { isLoading }] = useCreateProductMutation();
   const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200 });
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
@@ -41,6 +50,39 @@ const ProductCreatePage = () => {
 
   const categories = getRows(categoriesData);
   const warehouses = getRows(warehousesData);
+
+  useEffect(() => {
+    if (hasRestoredDraft.current) {
+      return;
+    }
+
+    hasRestoredDraft.current = true;
+
+    try {
+      const savedDraft = localStorage.getItem(PRODUCT_CREATE_DRAFT_KEY);
+
+      if (!savedDraft) {
+        form.setFieldsValue(INITIAL_FORM_VALUES);
+        return;
+      }
+
+      const parsedDraft = JSON.parse(savedDraft);
+      form.setFieldsValue({ ...INITIAL_FORM_VALUES, ...parsedDraft });
+      message.info('Черновик товара восстановлен');
+    } catch (error) {
+      console.error('Restore product draft error:', error);
+      form.setFieldsValue(INITIAL_FORM_VALUES);
+    }
+  }, [form]);
+
+  const persistDraft = () => {
+    try {
+      const draftValues = form.getFieldsValue(true);
+      localStorage.setItem(PRODUCT_CREATE_DRAFT_KEY, JSON.stringify(draftValues));
+    } catch (error) {
+      console.error('Persist product draft error:', error);
+    }
+  };
 
   const handleSubmit = async (values) => {
     try {
@@ -61,6 +103,7 @@ const ProductCreatePage = () => {
       };
 
       await createProduct(productData).unwrap();
+      localStorage.removeItem(PRODUCT_CREATE_DRAFT_KEY);
       message.success('Товар успешно создан');
       navigate('/products');
     } catch (error) {
@@ -92,7 +135,14 @@ const ProductCreatePage = () => {
           </div>
         }
       >
-        <Form form={form} onFinish={handleSubmit} layout="vertical" className={styles.form}>
+        <Form
+          form={form}
+          initialValues={INITIAL_FORM_VALUES}
+          onFinish={handleSubmit}
+          onValuesChange={persistDraft}
+          layout="vertical"
+          className={styles.form}
+        >
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Основная информация</h3>
             <div className={styles.grid}>

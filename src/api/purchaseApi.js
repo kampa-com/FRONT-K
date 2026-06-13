@@ -51,6 +51,21 @@ export const purchaseApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Purchase', 'Stock', 'Supplier'],
     }),
 
+    setPurchaseStatus: builder.mutation({
+      query: ({ id, status }) => ({
+        url: `/purchases/${id}/set_status/`,
+        method: 'POST',
+        body: { status },
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Purchase', id },
+        'Purchase',
+        'Stock',
+        'Supplier',
+        'SupplierReturn',
+      ],
+    }),
+
     // Подтвердить закупку
     confirmPurchase: builder.mutation({
       query: (id) => ({
@@ -181,6 +196,7 @@ export const {
   useCreatePurchaseMutation,
   useUpdatePurchaseMutation,
   useDeletePurchaseMutation,
+  useSetPurchaseStatusMutation,
   useConfirmPurchaseMutation,
   useAssignPurchaseDriverMutation,
   useGetMyPurchaseDeliveriesQuery,

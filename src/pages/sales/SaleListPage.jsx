@@ -54,7 +54,7 @@ const SaleListPage = () => {
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [statusFilter, setStatusFilter] = useState(undefined);
-  const [saleTypeFilter, setSaleTypeFilter] = useState(undefined);
+  const [saleTypeFilter] = useState(undefined);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [rejectingSale, setRejectingSale] = useState(null);
@@ -109,14 +109,25 @@ const SaleListPage = () => {
     currentUser?.role
   );
 
-  const handleDelete = async (sale) => {
-    try {
-      await deleteSale(sale.id).unwrap();
-      message.success('Продажа удалена');
-    } catch (err) {
-      console.error('Delete sale error:', err);
-      message.error(getApiErrorMessage(err, 'Ошибка при удалении продажи'));
-    }
+  const handleDelete = (sale) => {
+    Modal.confirm({
+      title: `Удалить продажу ${sale.number || `#${sale.id}`}?`,
+      content:
+        'Если товар уже был списан, сервер автоматически вернет его на склад. Это действие нельзя отменить.',
+      okText: 'Удалить',
+      okButtonProps: { danger: true },
+      cancelText: 'Отмена',
+      onOk: async () => {
+        try {
+          await deleteSale(sale.id).unwrap();
+          message.success('Продажа удалена');
+        } catch (err) {
+          console.error('Delete sale error:', err);
+          message.error(getApiErrorMessage(err, 'Ошибка при удалении продажи'));
+          throw err;
+        }
+      },
+    });
   };
 
   const handlePrintInvoice = async (id) => {

@@ -727,15 +727,16 @@ const SaleCreatePage = () => {
                             onChange={(value) => {
                               const nextProduct = getProductById(products, value);
                               const nextPackages = getActiveProductPackages(nextProduct);
+                              const defaultPackage = nextPackages[0];
                               const nextItem = syncItemPricing(
                                 {
                                   ...item,
                                   product: value,
-                                  mode: UNIT_SALE_MODE,
+                                  mode: defaultPackage ? PACKAGE_SALE_MODE : UNIT_SALE_MODE,
                                   quantity: '1.00',
-                                  package: nextPackages[0]?.id,
+                                  package: defaultPackage?.id,
                                   package_quantity: '1.00',
-                                  packageUnitsCount: nextPackages[0]?.units_count || '',
+                                  packageUnitsCount: defaultPackage?.units_count || '',
                                   manualPrice: false,
                                 },
                                 nextProduct,
@@ -806,12 +807,12 @@ const SaleCreatePage = () => {
                               }}
                               disabled={isSubmitting || !product}
                               options={[
-                                { value: UNIT_SALE_MODE, label: 'Поштучно' },
                                 {
                                   value: PACKAGE_SALE_MODE,
                                   label: 'Упаковкой',
                                   disabled: packages.length === 0,
                                 },
+                                { value: UNIT_SALE_MODE, label: 'Поштучно' },
                               ]}
                             />
 

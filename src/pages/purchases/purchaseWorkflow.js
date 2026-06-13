@@ -11,6 +11,17 @@ export const PURCHASE_STATUS_LABELS = {
 
 export const getPurchaseStatusLabel = (status) => PURCHASE_STATUS_LABELS[status] || status || '-';
 
+export const PURCHASE_SET_STATUS_OPTIONS = [
+  'draft',
+  'confirmed',
+  'assigned',
+  'in_transit',
+  'arrived',
+  'received',
+].map((value) => ({ value, label: PURCHASE_STATUS_LABELS[value] }));
+
+export const FINAL_PURCHASE_STATUSES = ['completed', 'cancelled'];
+
 export const getPurchaseStatusClass = (styles, status) => {
   switch (status) {
     case 'draft':

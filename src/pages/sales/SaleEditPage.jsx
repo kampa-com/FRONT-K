@@ -29,6 +29,7 @@ import {
   useConfirmSaleMutation,
   useGetSaleByIdQuery,
   useRejectSalePaymentMutation,
+  useSetSaleStatusMutation,
   useUnloadSaleMutation,
   useUpdateSaleDeliveryStatusMutation,
   useUpdateSaleMutation,
@@ -52,6 +53,8 @@ import {
   getDeliveryStatusLabel,
   getSaleStatusLabel,
   isAdminSaleRole,
+  FINAL_SALE_STATUSES,
+  SALE_SET_STATUS_OPTIONS,
 } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 import MarkSalePaidModal from './MarkSalePaidModal';
@@ -155,6 +158,7 @@ const SaleEditPage = () => {
   });
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
   const [updateSale, { isLoading: isUpdating }] = useUpdateSaleMutation();
+  const [setSaleStatus, { isLoading: isSettingStatus }] = useSetSaleStatusMutation();
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
   const [cancelSale, { isLoading: isCancellingSale }] = useCancelSaleMutation();
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
@@ -207,7 +211,6 @@ const SaleEditPage = () => {
   const agents = users.filter((user) => user.role === 'agent' && user.is_active !== false);
   const expenses = toList(expensesData);
   const cashboxes = toList(cashboxesData);
-  const isDraft = saleData?.status === 'draft';
   const isRetailSale = formData.sale_type === 'retail';
   const isAdmin = isAdminSaleRole(currentUser?.role);
   const saleActions = saleData ? getAvailableSaleActions(saleData, currentUser) : {};
@@ -606,24 +609,15 @@ const SaleEditPage = () => {
     }
   };
 
-  const saleStatusOptions = [
-    { value: saleData?.status, label: getSaleStatusLabel(saleData?.status, saleData?.status_display) },
-    ...(saleActions.confirm ? [{ value: 'confirmed', label: getSaleStatusLabel('confirmed') }] : []),
-    ...(saleActions.unload ? [{ value: 'shipped', label: getSaleStatusLabel('shipped') }] : []),
-    ...(saleActions.markPaid
-      ? [{ value: 'payment_pending', label: getSaleStatusLabel('payment_pending') }]
-      : []),
-    ...(saleActions.approvePayment
-      ? [{ value: 'completed', label: getSaleStatusLabel('completed') }]
-      : []),
-    ...(saleActions.rejectPayment
-      ? [{ value: 'payment_rejected', label: getSaleStatusLabel('payment_rejected') }]
-      : []),
-    ...(saleActions.cancel ? [{ value: 'cancelled', label: getSaleStatusLabel('cancelled') }] : []),
-  ].filter(
-    (option, index, array) =>
-      option.value && array.findIndex((item) => item.value === option.value) === index
-  );
+  const isFinalSaleStatus = FINAL_SALE_STATUSES.includes(saleData?.status);
+  const saleStatusOptions = isFinalSaleStatus
+    ? [
+        {
+          value: saleData?.status,
+          label: getSaleStatusLabel(saleData?.status, saleData?.status_display),
+        },
+      ]
+    : SALE_SET_STATUS_OPTIONS;
 
   const deliveryStatusOptions = [
     {
@@ -638,6 +632,7 @@ const SaleEditPage = () => {
   );
 
   const isStatusActionLoading =
+    isSettingStatus ||
     isConfirmingSale ||
     isCancellingSale ||
     isUnloadingSale ||
@@ -650,29 +645,12 @@ const SaleEditPage = () => {
       return;
     }
 
-    switch (nextStatus) {
-      case 'confirmed':
-        await handleConfirmSale();
-        break;
-      case 'shipped':
-        await handleUnloadSale();
-        break;
-      case 'payment_pending':
-        await handleMarkPaid();
-        break;
-      case 'completed':
-        await handleApprovePayment();
-        break;
-      case 'payment_rejected':
-        setRejectPaymentOpen(true);
-        setRejectNote('');
-        break;
-      case 'cancelled':
-        await handleCancelSale();
-        break;
-      default:
-        message.info('Для этого статуса нет отдельного действия');
-        break;
+    try {
+      await setSaleStatus({ id, status: nextStatus }).unwrap();
+      await refreshAfterAction('Статус продажи изменен');
+    } catch (error) {
+      console.error('Set sale status error:', error);
+      showApiErrors(error, 'Не удалось изменить статус продажи');
     }
   };
 
@@ -744,7 +722,7 @@ const SaleEditPage = () => {
                 <Select
                   value={saleData?.status}
                   onChange={handleAdminSaleStatusChange}
-                  disabled={isStatusActionLoading || saleStatusOptions.length <= 1}
+                  disabled={isFinalSaleStatus || isStatusActionLoading}
                   options={saleStatusOptions}
                   placeholder="Статус продажи"
                 />
@@ -1033,15 +1011,16 @@ const SaleEditPage = () => {
                             onChange={(value) => {
                               const nextProduct = getProductById(products, value);
                               const nextPackages = getActiveProductPackages(nextProduct);
+                              const defaultPackage = nextPackages[0];
                               const nextItem = syncItemPricing(
                                 {
                                   ...item,
                                   product: value,
-                                  mode: UNIT_SALE_MODE,
+                                  mode: defaultPackage ? PACKAGE_SALE_MODE : UNIT_SALE_MODE,
                                   quantity: '1.00',
-                                  package: nextPackages[0]?.id,
+                                  package: defaultPackage?.id,
                                   package_quantity: '1.00',
-                                  packageUnitsCount: nextPackages[0]?.units_count || '',
+                                  packageUnitsCount: defaultPackage?.units_count || '',
                                   manualPrice: false,
                                 },
                                 nextProduct,
@@ -1109,12 +1088,12 @@ const SaleEditPage = () => {
                               }}
                               disabled={!canEditCurrentSale || isSubmitting || !product}
                               options={[
-                                { value: UNIT_SALE_MODE, label: 'Поштучно' },
                                 {
                                   value: PACKAGE_SALE_MODE,
                                   label: 'Упаковкой',
                                   disabled: packages.length === 0,
                                 },
+                                { value: UNIT_SALE_MODE, label: 'Поштучно' },
                               ]}
                             />
 

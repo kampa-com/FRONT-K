@@ -5,9 +5,9 @@ const TEXT = {
   supplier: '\u041f\u043e\u0441\u0442\u0430\u0432\u0449\u0438\u043a',
   warehouse: '\u0421\u043a\u043b\u0430\u0434',
   delivery: '\u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430',
-  responsible: '\u041e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0439',
   driver: '\u0412\u043e\u0434\u0438\u0442\u0435\u043b\u044c',
   agent: '\u0410\u0433\u0435\u043d\u0442',
+  agentFullName: '\u0424\u0418\u041e \u0430\u0433\u0435\u043d\u0442\u0430',
   pickup: '\u0421\u0430\u043c\u043e\u0432\u044b\u0432\u043e\u0437',
   deliveryStatus: '\u0421\u0442\u0430\u0442\u0443\u0441 \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0438',
   unloaded: '\u041e\u0442\u0433\u0440\u0443\u0436\u0435\u043d\u043e',
@@ -150,11 +150,12 @@ const rowsHtml = (items = []) =>
 
 const signaturesHtml = (signatures = {}) =>
   Object.entries(signatures)
+    .filter(([label, value]) => SIGNATURE_LABELS[label] && value)
     .map(
       ([label, value]) => `
         <div class="signature">
           <div class="line"></div>
-          <span>${escapeHtml(value || SIGNATURE_LABELS[label] || label.replaceAll('_', ' '))}</span>
+          <span>${escapeHtml(SIGNATURE_LABELS[label])}: ${escapeHtml(value)}</span>
         </div>
       `
     )
@@ -197,21 +198,15 @@ const getCounterpartyData = (invoice, saleInvoice) => {
 const getWarehouseData = (invoice) =>
   normalizeEntity(invoice?.warehouse, invoice?.warehouse_name || TEXT.warehouse);
 
-const getDeliveryResponsibleLabel = (invoice) => {
-  if (invoice?.delivery_responsible_type === 'pickup') {
-    return TEXT.pickup;
-  }
-
-  if (invoice?.delivery_responsible_type === 'driver') {
-    return invoice?.assigned_driver_name || TEXT.driver;
-  }
-
-  if (invoice?.delivery_responsible_type === 'agent') {
-    return invoice?.assigned_agent_name || TEXT.agent;
-  }
-
-  return invoice?.assigned_driver_name || invoice?.assigned_agent_name || invoice?.signatures?.driver || TEXT.noData;
-};
+const getAgentFullName = (invoice) =>
+  invoice?.assigned_agent_name ||
+  invoice?.agent_name ||
+  invoice?.agent_full_name ||
+  invoice?.assigned_agent?.full_name ||
+  [invoice?.assigned_agent?.first_name, invoice?.assigned_agent?.last_name]
+    .filter(Boolean)
+    .join(' ') ||
+  TEXT.noData;
 
 const looksBrokenText = (value) =>
   typeof value === 'string' && /[РСЃ]/.test(value.slice(0, 4));
@@ -279,6 +274,7 @@ const buildInvoiceHtml = (invoice) => {
   const counterpartyContacts = [counterparty?.address, counterparty?.phone, counterparty?.email]
     .filter(Boolean)
     .join(', ');
+  const signatureContent = signaturesHtml(invoice.signatures);
 
   return `
 <!doctype html>
@@ -297,9 +293,9 @@ const buildInvoiceHtml = (invoice) => {
       margin: 0;
       padding: 8px;
       color: #000;
-      font-family: "Times New Roman", serif;
-      font-size: 9px;
-      line-height: 1.15;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10px;
+      line-height: 1.2;
       background: #fff;
     }
     .page {
@@ -315,19 +311,19 @@ const buildInvoiceHtml = (invoice) => {
     }
     h1 {
       margin: 0;
-      font-size: 11px;
+      font-size: 13px;
       line-height: 1.1;
       font-weight: 700;
     }
     h2 {
       margin: 0 0 2px;
-      font-size: 8px;
+      font-size: 9px;
       color: #000;
     }
     p { margin: 0; }
     .meta {
       margin-top: 2px;
-      font-size: 8px;
+      font-size: 9px;
       color: #000;
     }
     .info-table {
@@ -340,7 +336,7 @@ const buildInvoiceHtml = (invoice) => {
     .info-table td {
       padding: 1.5px 3px;
       border: 1px solid #000;
-      font-size: 8px;
+      font-size: 9px;
       line-height: 1.1;
       vertical-align: middle;
     }
@@ -354,7 +350,7 @@ const buildInvoiceHtml = (invoice) => {
       width: 32%;
     }
     .strong { font-weight: 700; }
-    .muted { color: #333; font-size: 7px; }
+    .muted { color: #333; font-size: 8px; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -370,7 +366,7 @@ const buildInvoiceHtml = (invoice) => {
       background: transparent;
       color: #000;
       text-align: center;
-      font-size: 7.5px;
+      font-size: 8.5px;
       text-transform: none;
     }
     thead { display: table-header-group; }
@@ -391,7 +387,7 @@ const buildInvoiceHtml = (invoice) => {
       border-bottom: 1px solid #000;
     }
     .totals .grand {
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
       border-bottom: 0;
     }
@@ -416,7 +412,7 @@ const buildInvoiceHtml = (invoice) => {
     }
     .signature span {
       color: #000;
-      font-size: 8px;
+      font-size: 9px;
     }
     @media print {
       html, body { width: 100%; }
@@ -460,8 +456,13 @@ const buildInvoiceHtml = (invoice) => {
         <tr>
           <th>${TEXT.warehouse}</th>
           <td>${escapeHtml(warehouse?.name || TEXT.noData)}</td>
-          <th>${TEXT.responsible}</th>
-          <td>${escapeHtml(getDeliveryResponsibleLabel(invoice))}</td>
+          ${
+            saleInvoice
+              ? `<th>${TEXT.agentFullName}</th>
+          <td>${escapeHtml(getAgentFullName(invoice))}</td>`
+              : `<th>${TEXT.driver}</th>
+          <td>${escapeHtml(invoice?.assigned_driver_name || TEXT.noData)}</td>`
+          }
         </tr>
       </tbody>
     </table>
@@ -489,9 +490,13 @@ const buildInvoiceHtml = (invoice) => {
       <p>${escapeHtml(getNoteText(invoice, saleInvoice))}</p>
     </section>
 
-    <section class="signatures">
-      ${signaturesHtml(invoice.signatures)}
-    </section>
+    ${
+      signatureContent
+        ? `<section class="signatures">
+      ${signatureContent}
+    </section>`
+        : ''
+    }
   </main>
 </body>
 </html>

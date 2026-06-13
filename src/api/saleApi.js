@@ -50,6 +50,22 @@ export const saleApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Sale', 'Stock', 'Customer'],
     }),
 
+    setSaleStatus: builder.mutation({
+      query: ({ id, status }) => ({
+        url: `/sales/${id}/set_status/`,
+        method: 'POST',
+        body: { status },
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Sale', id },
+        'Sale',
+        'Stock',
+        'Customer',
+        'Payment',
+        'FinanceTransaction',
+      ],
+    }),
+
     // Подтвердить продажу
     confirmSale: builder.mutation({
       query: (id) => ({
@@ -201,6 +217,7 @@ export const {
   useCreateSaleMutation,
   useUpdateSaleMutation,
   useDeleteSaleMutation,
+  useSetSaleStatusMutation,
   useConfirmSaleMutation,
   useCancelSaleMutation,
   useCompleteSaleMutation,

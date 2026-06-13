@@ -11,8 +11,6 @@ import {
   useGetSupplierByIdQuery,
   useUpdateSupplierMutation,
 } from '@/api/supplierApi';
-import { useGetUsersQuery } from '@/api/userApi';
-import { getRows } from '@/utils/apiList';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from './CounterpartyCreatePage.module.scss';
 
@@ -24,7 +22,6 @@ const emptyForm = {
   phone: '',
   email: '',
   address: '',
-  agent: undefined,
   price_type: 'standard',
   note: '',
   is_active: true,
@@ -33,7 +30,6 @@ const emptyForm = {
 const getPartyInn = (party) => party?.inn || party?.tin || party?.iin || party?.tax_id || '';
 const getPartyPhone = (party) =>
   party?.phone || party?.phone_number || party?.phoneNumber || party?.contact_phone || '';
-
 const buildPayload = (formData, isSupplier) => {
   const payload = {
     name: formData.name,
@@ -48,7 +44,6 @@ const buildPayload = (formData, isSupplier) => {
   };
 
   if (!isSupplier) {
-    payload.agent = formData.agent;
     payload.price_type = formData.price_type || 'standard';
   }
 
@@ -72,13 +67,7 @@ const CounterpartyEditPage = ({ partyType }) => {
   });
   const [updateCustomer, { isLoading: isUpdatingCustomer }] = useUpdateCustomerMutation();
   const [updateSupplier, { isLoading: isUpdatingSupplier }] = useUpdateSupplierMutation();
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
-    { role: 'agent', page_size: 200 },
-    { skip: isSupplier }
-  );
-
   const party = isSupplier ? supplier : customer;
-  const agents = getRows(usersData).filter((user) => user.role === 'agent');
   const isLoading = isLoadingCustomer || isLoadingSupplier || isUpdatingCustomer || isUpdatingSupplier;
 
   useEffect(() => {
@@ -91,7 +80,6 @@ const CounterpartyEditPage = ({ partyType }) => {
         phone: getPartyPhone(party),
         email: party.email || '',
         address: party.address || '',
-        agent: party.agent || undefined,
         price_type: party.price_type || 'standard',
         note: party.note || '',
         is_active: party.is_active ?? true,
@@ -117,11 +105,6 @@ const CounterpartyEditPage = ({ partyType }) => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const payload = { id, ...buildPayload(formData, isSupplier) };
-
-    if (!isSupplier && !formData.agent) {
-      message.error('Для клиента нужно выбрать агента');
-      return;
-    }
 
     try {
       if (isSupplier) {
@@ -231,26 +214,6 @@ const CounterpartyEditPage = ({ partyType }) => {
                 className={styles.fullWidth}
                 disabled={isLoading}
               />
-
-              {!isSupplier && (
-                <div className={styles.inputGroup}>
-                  <label className={styles.label}>Агент</label>
-                  <Select
-                    placeholder="Выберите агента"
-                    value={formData.agent}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, agent: value }))}
-                    loading={isLoadingUsers}
-                    disabled={isLoading}
-                    options={agents.map((agent) => ({
-                      value: agent.id,
-                      label:
-                        agent.full_name ||
-                        `${agent.first_name || ''} ${agent.last_name || ''}`.trim() ||
-                        agent.email,
-                    }))}
-                  />
-                </div>
-              )}
 
               {!isSupplier && (
                 <div className={styles.inputGroup}>

@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Modal, Select, Spin, message } from 'antd';
 import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetProductsQuery } from '@/api/productApi';
-import { useGetPurchaseByIdQuery, useUpdatePurchaseMutation } from '@/api/purchaseApi';
+import {
+  useGetPurchaseByIdQuery,
+  useSetPurchaseStatusMutation,
+  useUpdatePurchaseMutation,
+} from '@/api/purchaseApi';
 import { useGetSuppliersQuery } from '@/api/supplierApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
 import {
   getActiveProductPackages,
   getPackagePurchaseUnitPrice,
@@ -14,6 +20,12 @@ import {
   PACKAGE_PURCHASE_MODE,
   UNIT_PURCHASE_MODE,
 } from '@/utils/productPackages';
+import {
+  FINAL_PURCHASE_STATUSES,
+  getPurchaseStatusLabel,
+  PURCHASE_SET_STATUS_OPTIONS,
+} from './purchaseWorkflow';
+import { isAdminPurchaseRole } from './purchaseWorkflowPermissions';
 import styles from '../sales/SaleCreatePage.module.scss';
 
 const newPurchaseItem = () => ({
@@ -56,6 +68,7 @@ const SelectField = ({ label, ...props }) => (
 const PurchaseEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const currentUser = useSelector(selectCurrentUser);
   const [formData, setFormData] = useState({
     date: '',
     supplier: undefined,
@@ -68,13 +81,19 @@ const PurchaseEditPage = () => {
   const [items, setItems] = useState([newPurchaseItem()]);
   const initialPurchase = useRef(null);
 
-  const { data: purchaseData, isLoading: isLoadingPurchase } = useGetPurchaseByIdQuery(id);
+  const {
+    data: purchaseData,
+    isLoading: isLoadingPurchase,
+    refetch: refetchPurchase,
+  } = useGetPurchaseByIdQuery(id);
   const { data: suppliersData, isLoading: isLoadingSuppliers } = useGetSuppliersQuery();
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
     page_size: 200,
   });
   const { data: productsData, isLoading: isLoadingProducts } = useGetProductsQuery({ page_size: 200 });
   const [updatePurchase, { isLoading: isUpdating }] = useUpdatePurchaseMutation();
+  const [setPurchaseStatus, { isLoading: isSettingStatus }] =
+    useSetPurchaseStatusMutation();
 
   const suppliers = toList(suppliersData);
   const warehouses = toList(warehousesData);
@@ -105,9 +124,11 @@ const PurchaseEditPage = () => {
 
     return Array.from(productMap.values());
   }, [productsData, purchaseData]);
+  const isAdmin = isAdminPurchaseRole(currentUser?.role);
+  const isFinalPurchaseStatus = FINAL_PURCHASE_STATUSES.includes(purchaseData?.status);
   const isReceived = purchaseData?.status === 'received';
-  const isEditable = ['draft', 'confirmed', 'received'].includes(purchaseData?.status);
-  const isSubmitting = isUpdating;
+  const isEditable = isAdmin && !isFinalPurchaseStatus;
+  const isSubmitting = isUpdating || isSettingStatus;
 
   useEffect(() => {
     if (!purchaseData) {
@@ -163,6 +184,21 @@ const PurchaseEditPage = () => {
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleStatusChange = async (status) => {
+    if (!status || status === purchaseData?.status) {
+      return;
+    }
+
+    try {
+      await setPurchaseStatus({ id, status }).unwrap();
+      await refetchPurchase();
+      message.success('Статус закупки изменен');
+    } catch (error) {
+      console.error('Set purchase status error:', error);
+      showApiErrors(error, 'Не удалось изменить статус закупки');
+    }
   };
 
   const handleItemChange = (itemId, field, value) => {
@@ -314,6 +350,30 @@ const PurchaseEditPage = () => {
         }
       >
         <form onSubmit={handleSubmit} className={styles.form}>
+          {isAdmin && (
+            <div className={styles.section}>
+              <h3 className={styles.sectionTitle}>Управление статусом</h3>
+              <div className={styles.grid}>
+                <SelectField
+                  label={`Текущий статус: ${getPurchaseStatusLabel(purchaseData?.status)}`}
+                  value={purchaseData?.status}
+                  onChange={handleStatusChange}
+                  disabled={isFinalPurchaseStatus || isSubmitting}
+                  options={
+                    isFinalPurchaseStatus
+                      ? [
+                          {
+                            value: purchaseData?.status,
+                            label: getPurchaseStatusLabel(purchaseData?.status),
+                          },
+                        ]
+                      : PURCHASE_SET_STATUS_OPTIONS
+                  }
+                />
+              </div>
+            </div>
+          )}
+
           {isReceived && (
             <div className={styles.paymentHint}>
               Закупка уже принята на склад. Изменение товаров или склада отменит приёмку, и
