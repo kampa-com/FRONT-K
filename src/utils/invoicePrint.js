@@ -107,24 +107,29 @@ const getPackageSummary = (item) => {
 
   const packageCount = escapeHtml(item.package_quantity);
   const packageName = escapeHtml(item.package_name);
+
+  return `${packageCount} ${packageName}`.trim();
+};
+
+const getBaseQuantitySummary = (item) => {
   const baseQuantity = escapeHtml(item.quantity || '0');
   const baseUnit = escapeHtml(item.unit_display || item.unit || '');
 
-  return `${packageCount} ${packageName} = ${baseQuantity} ${baseUnit}`.trim();
+  return `${baseQuantity} ${baseUnit}`.trim();
 };
 
 const getQuantityCellHtml = (item) => {
-  const baseQuantity = escapeHtml(item.quantity || '0');
   const packageSummary = getPackageSummary(item);
+  const baseQuantitySummary = getBaseQuantitySummary(item);
 
   if (!packageSummary) {
-    return `<td class="num">${baseQuantity}</td>`;
+    return `<td class="num">${baseQuantitySummary}</td>`;
   }
 
   return `
     <td class="num">
-      <div>${baseQuantity}</div>
-      <div class="muted">${packageSummary}</div>
+      <div>${packageSummary}</div>
+      <div class="muted">${baseQuantitySummary}</div>
     </td>
   `;
 };
@@ -137,7 +142,7 @@ const rowsHtml = (items = []) =>
           <td>${index + 1}</td>
           <td>
             <div class="strong">${escapeHtml(item.product_name || TEXT.noData)}</div>
-            <div class="muted">${escapeHtml([item.sku, item.barcode].filter(Boolean).join(' | '))}</div>
+            <div class="muted">${escapeHtml(item.barcode || '')}</div>
           </td>
           <td>${escapeHtml(item.unit_display || item.unit || '')}</td>
           ${getQuantityCellHtml(item)}
@@ -163,8 +168,14 @@ const signaturesHtml = (signatures = {}) =>
 
 const isSaleInvoice = (invoice) =>
   Boolean(
-    invoice?.customer_name ||
+    invoice?.sale_type ||
+      invoice?.customer ||
+      invoice?.customer_name ||
+      invoice?.retail_customer_name ||
+      invoice?.customer_phone ||
       invoice?.delivery_responsible_type ||
+      invoice?.delivery_status ||
+      invoice?.assigned_agent ||
       invoice?.assigned_agent_name ||
       invoice?.payment_marked_at ||
       invoice?.payment_reviewed_at
@@ -185,7 +196,7 @@ const getCounterpartyData = (invoice, saleInvoice) => {
 
     return normalizeEntity(
       {
-        name: invoice?.customer_name || TEXT.client,
+        name: invoice?.customer_name || invoice?.retail_customer_name || TEXT.client,
         phone: invoice?.customer_phone || '',
       },
       TEXT.client
@@ -225,7 +236,6 @@ const getTotalsHtml = (invoice, saleInvoice) => {
     return `
       <section class="totals">
         <div><span>${TEXT.paid}</span><strong>${formatMoney(invoice.paid_amount)}</strong></div>
-        <div><span>${TEXT.balance}</span><strong>${formatMoney(invoice.balance)}</strong></div>
         <div><span>${TEXT.netAmount}</span><strong>${formatMoney(invoice.net_amount ?? invoice.total_amount)}</strong></div>
         <div class="grand"><span>${TEXT.total}</span><strong>${formatMoney(invoice.total_amount)}</strong></div>
       </section>
@@ -235,7 +245,6 @@ const getTotalsHtml = (invoice, saleInvoice) => {
   return `
     <section class="totals">
       <div><span>${TEXT.paid}</span><strong>${formatMoney(invoice.paid_amount)}</strong></div>
-      <div><span>${TEXT.balance}</span><strong>${formatMoney(invoice.balance)}</strong></div>
       <div class="grand"><span>${TEXT.total}</span><strong>${formatMoney(invoice.total_amount)}</strong></div>
     </section>
   `;
@@ -294,7 +303,7 @@ const buildInvoiceHtml = (invoice) => {
       padding: 8px;
       color: #000;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1.2;
       background: #fff;
     }
@@ -311,19 +320,19 @@ const buildInvoiceHtml = (invoice) => {
     }
     h1 {
       margin: 0;
-      font-size: 13px;
+      font-size: 15px;
       line-height: 1.1;
       font-weight: 700;
     }
     h2 {
       margin: 0 0 2px;
-      font-size: 9px;
+      font-size: 11px;
       color: #000;
     }
     p { margin: 0; }
     .meta {
       margin-top: 2px;
-      font-size: 9px;
+      font-size: 11px;
       color: #000;
     }
     .info-table {
@@ -336,7 +345,7 @@ const buildInvoiceHtml = (invoice) => {
     .info-table td {
       padding: 1.5px 3px;
       border: 1px solid #000;
-      font-size: 9px;
+      font-size: 11px;
       line-height: 1.1;
       vertical-align: middle;
     }
@@ -350,7 +359,7 @@ const buildInvoiceHtml = (invoice) => {
       width: 32%;
     }
     .strong { font-weight: 700; }
-    .muted { color: #333; font-size: 8px; }
+    .muted { color: #333; font-size: 10px; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -366,7 +375,7 @@ const buildInvoiceHtml = (invoice) => {
       background: transparent;
       color: #000;
       text-align: center;
-      font-size: 8.5px;
+      font-size: 10.5px;
       text-transform: none;
     }
     thead { display: table-header-group; }
@@ -387,7 +396,7 @@ const buildInvoiceHtml = (invoice) => {
       border-bottom: 1px solid #000;
     }
     .totals .grand {
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
       border-bottom: 0;
     }
@@ -412,7 +421,7 @@ const buildInvoiceHtml = (invoice) => {
     }
     .signature span {
       color: #000;
-      font-size: 9px;
+      font-size: 11px;
     }
     @media print {
       html, body { width: 100%; }
