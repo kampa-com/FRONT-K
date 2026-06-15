@@ -82,6 +82,11 @@ const mergeSelectOptions = (current, next) => {
   return Array.from(map.values());
 };
 const getEntityId = (value) => value?.id || value || undefined;
+const isPersistedEntityId = (value) =>
+  value !== undefined &&
+  value !== null &&
+  value !== '' &&
+  (typeof value === 'number' || /^\d+$/.test(String(value)));
 const getItemProductId = (item) => getEntityId(item.product);
 const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -579,6 +584,7 @@ const SaleEditPage = () => {
     on_credit: isRetailSale ? false : formData.on_credit,
     note: formData.note || '',
     items: items.map((item) => ({
+      ...(isPersistedEntityId(item.id) ? { id: Number(item.id) } : {}),
       product: item.product,
       ...(item.mode === PACKAGE_SALE_MODE && item.package
         ? {

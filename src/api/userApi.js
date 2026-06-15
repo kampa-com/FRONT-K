@@ -105,6 +105,15 @@ export const userApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error, { id }) => [{ type: 'User', id }],
     }),
+
+    setUserPassword: builder.mutation({
+      query: ({ id, new_password, new_password_confirm }) => ({
+        url: `/users/${id}/set_password/`,
+        method: 'POST',
+        body: { new_password, new_password_confirm },
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'User', id }],
+    }),
   }),
 });
 
@@ -122,4 +131,5 @@ export const {
   usePartialUpdateUserMutation,
   useDeleteUserMutation,
   useSetUserActiveMutation,
+  useSetUserPasswordMutation,
 } = userApi;

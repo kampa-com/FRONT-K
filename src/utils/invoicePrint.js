@@ -100,6 +100,29 @@ const normalizeEntity = (entity, fallbackName = TEXT.noData) => {
   return { name: entity || fallbackName };
 };
 
+const getDisplayName = (entity) => {
+  if (!entity) {
+    return '';
+  }
+
+  if (typeof entity === 'string') {
+    return entity;
+  }
+
+  if (typeof entity !== 'object' || Array.isArray(entity)) {
+    return '';
+  }
+
+  return (
+    entity.full_name ||
+    entity.name ||
+    entity.legal_name ||
+    entity.username ||
+    entity.email ||
+    [entity.first_name, entity.last_name].filter(Boolean).join(' ')
+  );
+};
+
 const getPackageSummary = (item) => {
   if (!item?.package_name || !item?.package_quantity) {
     return '';
@@ -215,10 +238,14 @@ const getAgentFullName = (invoice) =>
   invoice?.assigned_agent_name ||
   invoice?.agent_name ||
   invoice?.agent_full_name ||
-  invoice?.assigned_agent?.full_name ||
-  [invoice?.assigned_agent?.first_name, invoice?.assigned_agent?.last_name]
-    .filter(Boolean)
-    .join(' ') ||
+  invoice?.agent?.full_name ||
+  invoice?.delivery_responsible_name ||
+  invoice?.responsible_name ||
+  getDisplayName(invoice?.assigned_agent) ||
+  getDisplayName(invoice?.agent) ||
+  getDisplayName(invoice?.delivery_responsible) ||
+  getDisplayName(invoice?.manager) ||
+  getDisplayName(invoice?.created_by) ||
   TEXT.noData;
 
 const looksBrokenText = (value) =>
@@ -282,9 +309,9 @@ const buildInvoiceHtml = (invoice) => {
   const companyContacts = [company?.address, company?.phone, company?.email]
     .filter(Boolean)
     .join(', ');
-  const counterpartyContacts = [counterparty?.address, counterparty?.phone, counterparty?.email]
-    .filter(Boolean)
-    .join(', ');
+  const counterpartyContacts = saleInvoice
+    ? ''
+    : [counterparty?.address, counterparty?.phone, counterparty?.email].filter(Boolean).join(', ');
   const signatureContent = signaturesHtml(invoice.signatures);
 
   return `
@@ -447,22 +474,22 @@ const buildInvoiceHtml = (invoice) => {
     <table class="info-table">
       <tbody>
         <tr>
-          <th>${TEXT.company}</th>
-          <td><strong>${escapeHtml(company?.legal_name || company?.name || TEXT.noData)}</strong></td>
           <th>${counterpartyLabel}</th>
           <td><strong>${escapeHtml(counterparty?.legal_name || counterparty?.name || TEXT.noData)}</strong></td>
+          <th>${TEXT.company}</th>
+          <td><strong>${escapeHtml(company?.legal_name || company?.name || TEXT.noData)}</strong></td>
         </tr>
         <tr>
-          <th>${TEXT.inn}</th>
-          <td>${escapeHtml(company?.inn || TEXT.noData)}</td>
           <th>${TEXT.inn}</th>
           <td>${escapeHtml(counterparty?.inn || TEXT.noData)}</td>
+          <th>${TEXT.inn}</th>
+          <td>${escapeHtml(company?.inn || TEXT.noData)}</td>
         </tr>
         <tr>
           <th>Контакты</th>
-          <td>${escapeHtml(companyContacts || TEXT.noData)}</td>
-          <th>Контакты</th>
           <td>${escapeHtml(counterpartyContacts || TEXT.noData)}</td>
+          <th>Контакты</th>
+          <td>${escapeHtml(companyContacts || TEXT.noData)}</td>
         </tr>
         <tr>
           <th>${TEXT.warehouse}</th>
