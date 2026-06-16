@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'kampa-static-v1';
-const RUNTIME_CACHE = 'kampa-runtime-v1';
+const STATIC_CACHE = 'kampa-static-v2';
+const RUNTIME_CACHE = 'kampa-runtime-v2';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.svg', '/favicon.svg', '/maskable-icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const requestUrl = new URL(event.request.url);
+
+  // Never cache API responses; they must stay fresh after status changes.
+  if (requestUrl.pathname.startsWith('/api/')) {
+    return;
+  }
+
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -44,7 +51,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) {
     return;
   }

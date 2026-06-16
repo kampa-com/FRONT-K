@@ -207,7 +207,6 @@ const SaleCreatePage = () => {
         customer: undefined,
         retail_customer_name: prev.retail_customer_name || '',
         retail_customer_phone: prev.retail_customer_phone || '',
-        price_type: 'standard',
         on_credit: false,
         delivery_responsible_type: 'pickup',
         assigned_agent: undefined,
@@ -239,7 +238,6 @@ const SaleCreatePage = () => {
             ...prev,
             sale_type: value,
             customer: undefined,
-            price_type: 'standard',
             retail_customer_name: prev.retail_customer_name || '',
             retail_customer_phone: prev.retail_customer_phone || '',
             on_credit: false,
@@ -268,7 +266,6 @@ const SaleCreatePage = () => {
         setFormData((prev) => ({
           ...prev,
           customer: undefined,
-          price_type: 'standard',
           assigned_agent:
             prev.delivery_responsible_type === 'agent' ? undefined : prev.assigned_agent,
         }));
@@ -278,7 +275,6 @@ const SaleCreatePage = () => {
       getCustomerById(value)
         .unwrap()
         .then((customer) => {
-          const nextPriceType = customer?.price_type || 'standard';
           setSelectedCustomerDetails(customer);
           setCustomerOptions((prev) =>
             mergeSelectOptions(prev, [
@@ -295,7 +291,6 @@ const SaleCreatePage = () => {
           setFormData((prev) => ({
             ...prev,
             customer: value,
-            price_type: nextPriceType,
             assigned_agent:
               isAgent
                 ? currentUser?.id || prev.assigned_agent
@@ -303,23 +298,12 @@ const SaleCreatePage = () => {
                 ? customer?.agent || prev.assigned_agent
                 : prev.assigned_agent,
           }));
-          setItems((prev) =>
-            prev.map((item) => {
-              if (!item.product) {
-                return item;
-              }
-
-              const product = getProductById(products, item.product);
-              return syncItemPricing(item, product, nextPriceType);
-            })
-          );
         })
         .catch(() => {
           setSelectedCustomerDetails(null);
           setFormData((prev) => ({
             ...prev,
             customer: value,
-            price_type: 'standard',
           }));
         });
       return;
