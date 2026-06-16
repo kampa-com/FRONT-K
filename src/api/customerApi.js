@@ -83,6 +83,19 @@ export const customerApi = apiSlice.injectEndpoints({
         'Report',
       ],
     }),
+
+    settleCustomerManualDebt: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/customers/${id}/settle_manual_debt/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Customer', id },
+        { type: 'Customer', id: 'LIST' },
+        'Report',
+      ],
+    }),
   }),
 });
 
@@ -97,4 +110,5 @@ export const {
   useGetCustomerSalesQuery,
   useGetCustomerDebtHistoryQuery,
   useAddCustomerManualDebtMutation,
+  useSettleCustomerManualDebtMutation,
 } = customerApi;

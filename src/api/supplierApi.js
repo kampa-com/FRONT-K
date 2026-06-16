@@ -70,6 +70,32 @@ export const supplierApi = apiSlice.injectEndpoints({
       }),
       providesTags: (result, error, { id }) => [{ type: 'Supplier', id }],
     }),
+
+    addSupplierManualDebt: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/suppliers/${id}/add_manual_debt/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Supplier', id },
+        { type: 'Supplier', id: 'LIST' },
+        'Report',
+      ],
+    }),
+
+    settleSupplierManualDebt: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/suppliers/${id}/settle_manual_debt/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Supplier', id },
+        { type: 'Supplier', id: 'LIST' },
+        'Report',
+      ],
+    }),
   }),
 });
 
@@ -83,4 +109,6 @@ export const {
   useDeleteSupplierMutation,
   useGetSupplierPurchasesQuery,
   useGetSupplierDebtHistoryQuery,
+  useAddSupplierManualDebtMutation,
+  useSettleSupplierManualDebtMutation,
 } = supplierApi;

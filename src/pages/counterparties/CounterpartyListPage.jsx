@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { DatePicker, Input, Modal, Pagination, Select, Spin, Table, message } from 'antd';
@@ -11,13 +11,16 @@ import {
   useGetCustomerDebtHistoryQuery,
   useGetCustomerSalesQuery,
   useGetCustomersQuery,
+  useSettleCustomerManualDebtMutation,
 } from '@/api/customerApi';
 import { useCreatePaymentMutation, useGetCashboxesQuery } from '@/api/financeApi';
 import {
+  useAddSupplierManualDebtMutation,
   useDeleteSupplierMutation,
   useGetSupplierDebtHistoryQuery,
   useGetSupplierPurchasesQuery,
   useGetSuppliersQuery,
+  useSettleSupplierManualDebtMutation,
 } from '@/api/supplierApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
@@ -26,28 +29,28 @@ import styles from './CounterpartyListPage.module.scss';
 const ADMIN_ROLES = ['super_admin', 'company_admin', 'manager'];
 
 const SOURCE_TYPE_LABELS = {
-  sale: 'Продажа',
-  purchase: 'Закупка',
-  payment: 'Платеж',
-  manual: 'Ручной долг',
+  sale: 'РџСЂРѕРґР°Р¶Р°',
+  purchase: 'Р—Р°РєСѓРїРєР°',
+  payment: 'РџР»Р°С‚РµР¶',
+  manual: 'Р СѓС‡РЅРѕР№ РґРѕР»Рі',
 };
 
 const DIRECTION_LABELS = {
-  increase: 'Увеличение',
-  decrease: 'Погашение',
+  increase: 'РЈРІРµР»РёС‡РµРЅРёРµ',
+  decrease: 'РџРѕРіР°С€РµРЅРёРµ',
 };
 
 const PRICE_TYPE_LABELS = {
-  standard: 'Стандартная цена',
-  regional: 'Региональная цена',
-  vip: 'VIP цена',
+  standard: 'РЎС‚Р°РЅРґР°СЂС‚РЅР°СЏ С†РµРЅР°',
+  regional: 'Р РµРіРёРѕРЅР°Р»СЊРЅР°СЏ С†РµРЅР°',
+  vip: 'VIP С†РµРЅР°',
 };
 
 const PAYMENT_METHOD_OPTIONS = [
-  { value: 'cash', label: 'Наличные' },
-  { value: 'bank_transfer', label: 'Банковский перевод' },
-  { value: 'card', label: 'Карта' },
-  { value: 'other', label: 'Другое' },
+  { value: 'cash', label: 'РќР°Р»РёС‡РЅС‹Рµ' },
+  { value: 'bank_transfer', label: 'Р‘Р°РЅРєРѕРІСЃРєРёР№ РїРµСЂРµРІРѕРґ' },
+  { value: 'card', label: 'РљР°СЂС‚Р°' },
+  { value: 'other', label: 'Р”СЂСѓРіРѕРµ' },
 ];
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -57,6 +60,10 @@ const today = () => dayjs().format('YYYY-MM-DD');
 const getPartyInn = (party) => party?.inn || party?.tin || party?.iin || party?.tax_id || '-';
 const getPartyPhone = (party) =>
   party?.phone || party?.phone_number || party?.phoneNumber || party?.contact_phone || '-';
+const MANUAL_DEBT_ACTIONS = {
+  add: 'add',
+  settle: 'settle',
+};
 
 const CounterpartyListPage = ({ partyType = 'all' }) => {
   const navigate = useNavigate();
@@ -74,6 +81,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
     end_date: undefined,
   });
   const [manualDebtParty, setManualDebtParty] = useState(null);
+  const [manualDebtAction, setManualDebtAction] = useState(MANUAL_DEBT_ACTIONS.add);
   const [manualDebtForm, setManualDebtForm] = useState({
     date: today(),
     amount: '',
@@ -97,16 +105,16 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
     partyType === 'customer' ? '/customers' : partyType === 'supplier' ? '/suppliers' : '/counterparties';
   const title =
     partyType === 'customer'
-      ? 'Клиенты'
+      ? 'РљР»РёРµРЅС‚С‹'
       : partyType === 'supplier'
-        ? 'Поставщики'
-        : 'Клиенты и поставщики';
+        ? 'РџРѕСЃС‚Р°РІС‰РёРєРё'
+        : 'РљР»РёРµРЅС‚С‹ Рё РїРѕСЃС‚Р°РІС‰РёРєРё';
   const emptyText =
     partyType === 'customer'
-      ? 'Список клиентов пуст'
+      ? 'РЎРїРёСЃРѕРє РєР»РёРµРЅС‚РѕРІ РїСѓСЃС‚'
       : partyType === 'supplier'
-        ? 'Список поставщиков пуст'
-        : 'Список клиентов и поставщиков пуст';
+        ? 'РЎРїРёСЃРѕРє РїРѕСЃС‚Р°РІС‰РёРєРѕРІ РїСѓСЃС‚'
+        : 'РЎРїРёСЃРѕРє РєР»РёРµРЅС‚РѕРІ Рё РїРѕСЃС‚Р°РІС‰РёРєРѕРІ РїСѓСЃС‚';
 
   const { data: customersData, isLoading: isLoadingCustomers, error: customersError } = useGetCustomersQuery(
     {
@@ -146,6 +154,12 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
   const [deleteCustomer] = useDeleteCustomerMutation();
   const [deleteSupplier] = useDeleteSupplierMutation();
   const [addCustomerManualDebt, { isLoading: isAddingManualDebt }] = useAddCustomerManualDebtMutation();
+  const [settleCustomerManualDebt, { isLoading: isSettlingCustomerManualDebt }] =
+    useSettleCustomerManualDebtMutation();
+  const [addSupplierManualDebt, { isLoading: isAddingSupplierManualDebt }] =
+    useAddSupplierManualDebtMutation();
+  const [settleSupplierManualDebt, { isLoading: isSettlingSupplierManualDebt }] =
+    useSettleSupplierManualDebtMutation();
   const [createPayment, { isLoading: isCreatingPayment }] = useCreatePaymentMutation();
 
   const historyQueryParams = useMemo(
@@ -192,7 +206,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
     .filter((item) => (item.balance !== undefined ? Number(item.balance) > 0 : true))
     .map((item) => ({
       value: item.id,
-      label: `${item.number || `#${item.id}`} · долг ${formatMoney(item.balance || item.total_amount || 0)}`,
+      label: `${item.number || `#${item.id}`} В· РґРѕР»Рі ${formatMoney(item.balance || item.total_amount || 0)}`,
     }));
 
   const totalParties = parties.length;
@@ -200,7 +214,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
 
   useEffect(() => {
     if (customersError || suppliersError) {
-      message.error('Ошибка при загрузке клиентов и поставщиков');
+      message.error('РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ РєР»РёРµРЅС‚РѕРІ Рё РїРѕСЃС‚Р°РІС‰РёРєРѕРІ');
     }
   }, [customersError, suppliersError]);
 
@@ -208,14 +222,14 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
     try {
       if (party.partyType === 'customer') {
         await deleteCustomer(party.id).unwrap();
-        message.success('Клиент удален');
+        message.success('РљР»РёРµРЅС‚ СѓРґР°Р»РµРЅ');
       } else {
         await deleteSupplier(party.id).unwrap();
-        message.success('Поставщик удален');
+        message.success('РџРѕСЃС‚Р°РІС‰РёРє СѓРґР°Р»РµРЅ');
       }
     } catch (error) {
       console.error('Delete party error:', error);
-      message.error('Ошибка при удалении');
+      message.error('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё');
     }
   };
 
@@ -232,6 +246,9 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
 
   const handleCloseManualDebt = () => {
     setManualDebtParty(null);
+    setManualDebtAction(MANUAL_DEBT_ACTIONS.add);
+    setManualDebtAction(MANUAL_DEBT_ACTIONS.add);
+    setManualDebtAction(MANUAL_DEBT_ACTIONS.add);
     setManualDebtForm({
       date: today(),
       amount: '',
@@ -256,23 +273,47 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
       return;
     }
 
-    if (!manualDebtForm.date || Number(manualDebtForm.amount) <= 0) {
+    const amount = Number(manualDebtForm.amount);
+
+    if (!manualDebtForm.date || amount <= 0) {
       message.error('Укажите дату и сумму больше нуля');
       return;
     }
 
     try {
-      await addCustomerManualDebt({
+      const payload = {
         id: manualDebtParty.id,
         date: manualDebtForm.date,
-        amount: manualDebtForm.amount,
+        amount: amount.toFixed(2),
         note: manualDebtForm.note,
-      }).unwrap();
-      message.success('Ручной долг добавлен');
+      };
+
+      if (manualDebtParty.partyType === 'customer') {
+        if (manualDebtAction === MANUAL_DEBT_ACTIONS.settle) {
+          await settleCustomerManualDebt(payload).unwrap();
+        } else {
+          await addCustomerManualDebt(payload).unwrap();
+        }
+      } else if (manualDebtAction === MANUAL_DEBT_ACTIONS.settle) {
+        await settleSupplierManualDebt(payload).unwrap();
+      } else {
+        await addSupplierManualDebt(payload).unwrap();
+      }
+
+      message.success(
+        manualDebtAction === MANUAL_DEBT_ACTIONS.settle
+          ? 'Ручное списание долга выполнено'
+          : 'Ручной долг добавлен'
+      );
       handleCloseManualDebt();
     } catch (error) {
-      console.error('Add manual debt error:', error);
-      message.error(error?.data?.detail || 'Не удалось добавить ручной долг');
+      console.error('Manual debt operation error:', error);
+      message.error(
+        error?.data?.detail ||
+          (manualDebtAction === MANUAL_DEBT_ACTIONS.settle
+            ? 'Не удалось списать долг вручную'
+            : 'Не удалось добавить ручной долг')
+      );
     }
   };
 
@@ -287,7 +328,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
       !paymentDebtForm.cashbox ||
       Number(paymentDebtForm.amount) <= 0
     ) {
-      message.error('Заполните документ, кассу, дату и сумму больше нуля');
+      message.error('Р—Р°РїРѕР»РЅРёС‚Рµ РґРѕРєСѓРјРµРЅС‚, РєР°СЃСЃСѓ, РґР°С‚Сѓ Рё СЃСѓРјРјСѓ Р±РѕР»СЊС€Рµ РЅСѓР»СЏ');
       return;
     }
 
@@ -303,7 +344,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
           ? { sale: paymentDebtForm.document }
           : { purchase: paymentDebtForm.document }),
       }).unwrap();
-      message.success('Платеж создан, долг обновлен');
+      message.success('РџР»Р°С‚РµР¶ СЃРѕР·РґР°РЅ, РґРѕР»Рі РѕР±РЅРѕРІР»РµРЅ');
       handleClosePaymentDebt();
     } catch (error) {
       console.error('Create debt payment error:', error);
@@ -312,66 +353,78 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
           message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
         });
       } else {
-        message.error('Не удалось провести платеж');
+        message.error('РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЃС‚Рё РїР»Р°С‚РµР¶');
       }
     }
   };
 
   const handleAddDebt = (party) => {
-    if (party.partyType === 'customer') {
-      setManualDebtParty(party);
-      return;
-    }
-
-    navigate('/purchases/create', {
-      state: {
-        prefillSupplierId: party.id,
-        prefillSupplierName: party.name,
-      },
-    });
+    setManualDebtParty(party);
+    setManualDebtAction(MANUAL_DEBT_ACTIONS.add);
   };
 
-  const handleReduceDebt = (party) => {
+  const handleSettleDebt = (party) => {
+    setManualDebtParty(party);
+    setManualDebtAction(MANUAL_DEBT_ACTIONS.settle);
+  };
+
+  const handlePaymentDebt = (party) => {
     setPaymentDebtParty(party);
   };
 
-  const getTypeLabel = (type) => (type === 'customer' ? 'Клиент' : 'Поставщик');
+  const isManualDebtSubmitting =
+    isAddingManualDebt ||
+    isSettlingCustomerManualDebt ||
+    isAddingSupplierManualDebt ||
+    isSettlingSupplierManualDebt;
+
+  const manualDebtModalTitle = manualDebtParty
+    ? `${
+        manualDebtAction === MANUAL_DEBT_ACTIONS.settle
+          ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e'
+          : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433'
+      }: ${manualDebtParty.name}`
+    : manualDebtAction === MANUAL_DEBT_ACTIONS.settle
+      ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e'
+      : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433';
+
+  const getTypeLabel = (type) => (type === 'customer' ? 'РљР»РёРµРЅС‚' : 'РџРѕСЃС‚Р°РІС‰РёРє');
   const getTypeClass = (type) => (type === 'customer' ? styles.typeClient : styles.typeSupplier);
   const getEditPath = (party) =>
     partyType === 'all' ? `/counterparties/edit/${party.partyType}/${party.id}` : `${basePath}/edit/${party.id}`;
 
   const historyColumns = [
     {
-      title: 'Дата',
+      title: 'Р”Р°С‚Р°',
       dataIndex: 'date',
       key: 'date',
       render: (value) => formatDate(value),
     },
     {
-      title: 'Источник',
+      title: 'РСЃС‚РѕС‡РЅРёРє',
       key: 'source_type',
       render: (_, record) =>
         record.source_type_display || SOURCE_TYPE_LABELS[record.source_type] || record.source_type || '-',
     },
     {
-      title: 'Направление',
+      title: 'РќР°РїСЂР°РІР»РµРЅРёРµ',
       key: 'direction',
       render: (_, record) =>
         record.direction_display || DIRECTION_LABELS[record.direction] || record.direction || '-',
     },
     {
-      title: 'Сумма',
+      title: 'РЎСѓРјРјР°',
       dataIndex: 'amount',
       key: 'amount',
       render: (value) => formatMoney(value),
     },
     {
-      title: 'Комментарий',
+      title: 'РљРѕРјРјРµРЅС‚Р°СЂРёР№',
       key: 'note',
       render: (_, record) => record.note || '-',
     },
     {
-      title: 'Создал',
+      title: 'РЎРѕР·РґР°Р»',
       key: 'created_by',
       render: (_, record) =>
         record.created_by_name || record.created_by_email || record.created_by || '-',
@@ -387,7 +440,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
         </div>
         <Button onClick={() => navigate(`${basePath}/create`)}>
           <Plus size={20} />
-          Добавить
+          Р”РѕР±Р°РІРёС‚СЊ
         </Button>
       </div>
 
@@ -398,7 +451,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
               <Search className={styles.searchIcon} size={18} />
               <input
                 type="text"
-                placeholder="Поиск по названию или ИНН..."
+                placeholder="РџРѕРёСЃРє РїРѕ РЅР°Р·РІР°РЅРёСЋ РёР»Рё РРќРќ..."
                 className={styles.searchInput}
                 value={searchTerm}
                 onChange={(event) => {
@@ -415,7 +468,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             </div>
           ) : paginatedParties.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
-              {searchTerm ? 'Ничего не найдено' : emptyText}
+              {searchTerm ? 'РќРёС‡РµРіРѕ РЅРµ РЅР°Р№РґРµРЅРѕ' : emptyText}
             </div>
           ) : (
             <>
@@ -423,15 +476,15 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th>Название</th>
-                      <th>Тип</th>
-                      <th>ИНН</th>
-                      <th>Телефон</th>
+                      <th>РќР°Р·РІР°РЅРёРµ</th>
+                      <th>РўРёРї</th>
+                      <th>РРќРќ</th>
+                      <th>РўРµР»РµС„РѕРЅ</th>
                       <th>Email</th>
-                      {showCustomers && <th>Агент</th>}
-                      {showCustomers && <th>Тип цены</th>}
-                      <th>Баланс</th>
-                      <th>Действия</th>
+                      {showCustomers && <th>РђРіРµРЅС‚</th>}
+                      {showCustomers && <th>РўРёРї С†РµРЅС‹</th>}
+                      <th>Р‘Р°Р»Р°РЅСЃ</th>
+                      <th>Р”РµР№СЃС‚РІРёСЏ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -477,24 +530,30 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleAddDebt(party)}
-                                  title={
-                                    party.partyType === 'customer'
-                                      ? 'Добавить ручной долг'
-                                      : 'Оформить закупку в долг'
-                                  }
+                                  title="\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433"
                                 >
                                   <Plus size={14} />
-                                  Добавить долг
+                                  Р”РѕР±Р°РІРёС‚СЊ РґРѕР»Рі
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   disabled={Number(party.balance || 0) <= 0}
-                                  onClick={() => handleReduceDebt(party)}
-                                  title="Погасить часть долга через платеж"
+                                  onClick={() => handleSettleDebt(party)}
+                                  title="\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e"
                                 >
                                   <Minus size={14} />
-                                  Снять долг
+                                  \u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={Number(party.balance || 0) <= 0}
+                                  onClick={() => handlePaymentDebt(party)}
+                                  title="\u041f\u043e\u0433\u0430\u0441\u0438\u0442\u044c \u0434\u043e\u043b\u0433 \u0447\u0435\u0440\u0435\u0437 \u043f\u043b\u0430\u0442\u0435\u0436"
+                                >
+                                  <WalletCards size={14} />
+                                  \u041f\u043b\u0430\u0442\u0435\u0436
                                 </Button>
                               </>
                             )}
@@ -502,7 +561,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                               variant="ghost"
                               size="icon"
                               onClick={() => handleOpenHistory(party)}
-                              title="История долга"
+                              title="РСЃС‚РѕСЂРёСЏ РґРѕР»РіР°"
                             >
                               <FileText size={18} />
                             </Button>
@@ -541,7 +600,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
       </Card>
 
       <Modal
-        title={historyParty ? `История долга: ${historyParty.name}` : 'История долга'}
+        title={historyParty ? `РСЃС‚РѕСЂРёСЏ РґРѕР»РіР°: ${historyParty.name}` : 'РСЃС‚РѕСЂРёСЏ РґРѕР»РіР°'}
         open={Boolean(historyParty)}
         onCancel={() => setHistoryParty(null)}
         footer={null}
@@ -556,28 +615,28 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
           }}
         >
           <Input
-            placeholder="Поиск"
+            placeholder="РџРѕРёСЃРє"
             value={historyFilters.search}
             onChange={(event) =>
               setHistoryFilters((prev) => ({ ...prev, search: event.target.value }))
             }
           />
           <Select
-            placeholder="Источник"
+            placeholder="РСЃС‚РѕС‡РЅРёРє"
             allowClear
             value={historyFilters.source_type}
             onChange={(value) => setHistoryFilters((prev) => ({ ...prev, source_type: value }))}
             options={Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
           />
           <Select
-            placeholder="Направление"
+            placeholder="РќР°РїСЂР°РІР»РµРЅРёРµ"
             allowClear
             value={historyFilters.direction}
             onChange={(value) => setHistoryFilters((prev) => ({ ...prev, direction: value }))}
             options={Object.entries(DIRECTION_LABELS).map(([value, label]) => ({ value, label }))}
           />
           <DatePicker
-            placeholder="Дата от"
+            placeholder="Р”Р°С‚Р° РѕС‚"
             format="DD.MM.YYYY"
             value={historyFilters.start_date ? dayjs(historyFilters.start_date) : null}
             onChange={(value) =>
@@ -588,7 +647,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             }
           />
           <DatePicker
-            placeholder="Дата до"
+            placeholder="Р”Р°С‚Р° РґРѕ"
             format="DD.MM.YYYY"
             value={historyFilters.end_date ? dayjs(historyFilters.end_date) : null}
             onChange={(value) =>
@@ -610,13 +669,13 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
       </Modal>
 
       <Modal
-        title={manualDebtParty ? `Добавить ручной долг: ${manualDebtParty.name}` : 'Добавить ручной долг'}
+        title={manualDebtModalTitle}
         open={Boolean(manualDebtParty)}
         onCancel={handleCloseManualDebt}
         onOk={handleManualDebtSubmit}
-        confirmLoading={isAddingManualDebt}
-        okText="Добавить"
-        cancelText="Отмена"
+        confirmLoading={isManualDebtSubmitting}
+        okText={manualDebtAction === MANUAL_DEBT_ACTIONS.settle ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c' : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c'}
+        cancelText="РћС‚РјРµРЅР°"
       >
         <div style={{ display: 'grid', gap: '12px' }}>
           <Input
@@ -630,7 +689,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             type="number"
             min="0.01"
             step="0.01"
-            placeholder="Сумма"
+            placeholder="РЎСѓРјРјР°"
             value={manualDebtForm.amount}
             onChange={(event) =>
               setManualDebtForm((prev) => ({ ...prev, amount: event.target.value }))
@@ -638,7 +697,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
           />
           <Input.TextArea
             rows={3}
-            placeholder="Комментарий"
+            placeholder="РљРѕРјРјРµРЅС‚Р°СЂРёР№"
             value={manualDebtForm.note}
             onChange={(event) =>
               setManualDebtForm((prev) => ({ ...prev, note: event.target.value }))
@@ -650,15 +709,15 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
       <Modal
         title={
           paymentDebtParty
-            ? `Снять долг: ${paymentDebtParty.name}`
-            : 'Снять долг'
+            ? `РЎРЅСЏС‚СЊ РґРѕР»Рі: ${paymentDebtParty.name}`
+            : 'РЎРЅСЏС‚СЊ РґРѕР»Рі'
         }
         open={Boolean(paymentDebtParty)}
         onCancel={handleClosePaymentDebt}
         onOk={handlePaymentDebtSubmit}
         confirmLoading={isCreatingPayment}
-        okText="Провести платеж"
-        cancelText="Отмена"
+        okText="РџСЂРѕРІРµСЃС‚Рё РїР»Р°С‚РµР¶"
+        cancelText="РћС‚РјРµРЅР°"
       >
         <div style={{ display: 'grid', gap: '12px' }}>
           <Input
@@ -669,7 +728,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             }
           />
           <Select
-            placeholder={paymentDebtParty?.partyType === 'customer' ? 'Продажа' : 'Закупка'}
+            placeholder={paymentDebtParty?.partyType === 'customer' ? 'РџСЂРѕРґР°Р¶Р°' : 'Р—Р°РєСѓРїРєР°'}
             value={paymentDebtForm.document}
             loading={isLoadingCustomerSales || isLoadingSupplierPurchases}
             onChange={(value) => setPaymentDebtForm((prev) => ({ ...prev, document: value }))}
@@ -678,7 +737,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             optionFilterProp="label"
           />
           <Select
-            placeholder="Касса"
+            placeholder="РљР°СЃСЃР°"
             value={paymentDebtForm.cashbox}
             loading={isLoadingCashboxes}
             onChange={(value) => setPaymentDebtForm((prev) => ({ ...prev, cashbox: value }))}
@@ -688,7 +747,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             }))}
           />
           <Select
-            placeholder="Метод оплаты"
+            placeholder="РњРµС‚РѕРґ РѕРїР»Р°С‚С‹"
             value={paymentDebtForm.method}
             onChange={(value) => setPaymentDebtForm((prev) => ({ ...prev, method: value }))}
             options={PAYMENT_METHOD_OPTIONS}
@@ -697,7 +756,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
             type="number"
             min="0.01"
             step="0.01"
-            placeholder="Сумма"
+            placeholder="РЎСѓРјРјР°"
             value={paymentDebtForm.amount}
             onChange={(event) =>
               setPaymentDebtForm((prev) => ({ ...prev, amount: event.target.value }))
@@ -705,7 +764,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
           />
           <Input.TextArea
             rows={3}
-            placeholder="Комментарий"
+            placeholder="РљРѕРјРјРµРЅС‚Р°СЂРёР№"
             value={paymentDebtForm.note}
             onChange={(event) =>
               setPaymentDebtForm((prev) => ({ ...prev, note: event.target.value }))
@@ -718,3 +777,4 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
 };
 
 export default CounterpartyListPage;
+

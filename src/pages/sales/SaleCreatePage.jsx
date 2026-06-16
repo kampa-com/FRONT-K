@@ -50,7 +50,7 @@ const mergeSelectOptions = (current, next) => {
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
 const getProductName = (product) =>
-  product?.name || product?.product_name || product?.title || `РўРѕРІР°СЂ #${product?.id}`;
+  product?.name || product?.product_name || product?.title || `Товар #${product?.id}`;
 const buildProductOption = (product) => ({
   value: product.id,
   label: getProductName(product),
@@ -398,7 +398,7 @@ const SaleCreatePage = () => {
   };
   const calculateTotal = () => items.reduce((sum, item) => sum + calculateItemTotal(item), 0);
 
-  const showApiErrors = (error, fallback = 'РћС€РёР±РєР° РїСЂРё СЃРѕР·РґР°РЅРёРё РїСЂРѕРґР°Р¶Рё') =>
+  const showApiErrors = (error, fallback = 'Ошибка при создании продажи') =>
     showSaleApiErrors(error, message, fallback);
 
   const buildPayload = () => ({
@@ -447,7 +447,7 @@ const SaleCreatePage = () => {
       method: formData.paymentMethod,
       amount: toMoney(paymentAmount),
       sale: sale.id,
-      note: 'РћРїР»Р°С‚Р° РїСЂРё СЃРѕР·РґР°РЅРёРё РїСЂРѕРґР°Р¶Рё',
+      note: 'Оплата при создании продажи',
     }).unwrap();
   };
 
@@ -456,22 +456,22 @@ const SaleCreatePage = () => {
     const shouldConfirm = !isAgent && event.nativeEvent.submitter?.value === 'confirm';
 
     if (!formData.date || !formData.warehouse) {
-      message.error('Р—Р°РїРѕР»РЅРёС‚Рµ РґР°С‚Сѓ, РєР»РёРµРЅС‚Р° Рё СЃРєР»Р°Рґ');
+      message.error('Заполните дату, клиента и склад');
       return;
     }
 
     if (!isRetailSale && !formData.customer) {
-      message.error('Р вЂ”Р В°Р С—Р С•Р В»Р Р…Р С‘РЎвЂљР Вµ Р Т‘Р В°РЎвЂљРЎС“ Р С‘ РЎРѓР С”Р В»Р В°Р Т‘');
+      message.error('Заполните дату, клиента и склад');
       return;
     }
 
     if (isRetailSale && !formData.retail_customer_name.trim()) {
-      message.error('Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ Р С‘Р СРЎРЏ РЎР‚Р С•Р В·Р Р…Р С‘РЎвЂЎР Р…Р С•Р С–Р С• Р С—Р С•Р С”РЎС“Р С—Р В°РЎвЂљР ВµР В»РЎРЏ');
+      message.error('Укажите имя розничного покупателя');
       return;
     }
 
     if (!isRetailSale && formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
-      message.error('Р’С‹Р±РµСЂРёС‚Рµ Р°РіРµРЅС‚Р° РёР»Рё РєР»РёРµРЅС‚Р° СЃ РЅР°Р·РЅР°С‡РµРЅРЅС‹Рј Р°РіРµРЅС‚РѕРј');
+      message.error('Выберите агента или клиента с назначенным агентом');
       return;
     }
 
@@ -494,7 +494,7 @@ const SaleCreatePage = () => {
     });
 
     if (hasInvalidItem) {
-      message.error('Р’ РєР°Р¶РґРѕРј С‚РѕРІР°СЂРµ РІС‹Р±РµСЂРёС‚Рµ С‚РѕРІР°СЂ, РєРѕР»РёС‡РµСЃС‚РІРѕ Рё С†РµРЅСѓ');
+      message.error('В каждом товаре выберите товар, количество и цену');
       return;
     }
 
@@ -502,17 +502,17 @@ const SaleCreatePage = () => {
     const paymentAmount = Number(formData.paymentAmount || 0);
 
     if (paymentAmount < 0) {
-      message.error('РЎСѓРјРјР° РѕРїР»Р°С‚С‹ РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РѕС‚СЂРёС†Р°С‚РµР»СЊРЅРѕР№');
+      message.error('Сумма оплаты не может быть отрицательной');
       return;
     }
 
     if (paymentAmount > total) {
-      message.error('РЎСѓРјРјР° РѕРїР»Р°С‚С‹ РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ Р±РѕР»СЊС€Рµ РёС‚РѕРіР° РїСЂРѕРґР°Р¶Рё');
+      message.error('Сумма оплаты не может быть больше итога продажи');
       return;
     }
 
     if (paymentAmount > 0 && !formData.paymentCashbox) {
-      message.error('Р’С‹Р±РµСЂРёС‚Рµ РєР°СЃСЃСѓ РґР»СЏ РѕРїР»Р°С‚С‹');
+      message.error('Выберите кассу для оплаты');
       return;
     }
 
@@ -528,15 +528,15 @@ const SaleCreatePage = () => {
       const balance = total - paymentAmount;
 
       if (paymentAmount > 0 && balance > 0) {
-        message.success(`РџСЂРѕРґР°Р¶Р° СЃРѕР·РґР°РЅР°. РћРїР»Р°С‡РµРЅРѕ ${toMoney(paymentAmount)}, РґРѕР»Рі ${toMoney(balance)}`);
+        message.success(`Продажа создана. Оплачено ${toMoney(paymentAmount)}, долг ${toMoney(balance)}`);
       } else if (paymentAmount >= total && total > 0) {
-        message.success('РџСЂРѕРґР°Р¶Р° СЃРѕР·РґР°РЅР° Рё РїРѕР»РЅРѕСЃС‚СЊСЋ РѕРїР»Р°С‡РµРЅР°');
+        message.success('Продажа создана и полностью оплачена');
       } else if (isAgent) {
-        message.success('Р—Р°СЏРІРєР° СЃРѕС…СЂР°РЅРµРЅР° РєР°Рє С‡РµСЂРЅРѕРІРёРє Рё РѕС‚РїСЂР°РІР»РµРЅР° Р°РґРјРёРЅСѓ');
+        message.success('Заявка сохранена как черновик и отправлена админу');
       } else if (shouldConfirm) {
-        message.success('РџСЂРѕРґР°Р¶Р° СЃРѕР·РґР°РЅР° Рё РїРѕРґС‚РІРµСЂР¶РґРµРЅР°. РћРїР»Р°С‚С‹ РЅРµС‚, СЃСѓРјРјР° СѓС€Р»Р° РІ РґРѕР»Рі');
+        message.success('Продажа создана и подтверждена. Оплаты нет, сумма ушла в долг');
       } else {
-        message.success('РџСЂРѕРґР°Р¶Р° СЃРѕР·РґР°РЅР°. РћРїР»Р°С‚С‹ РЅРµС‚, СЃСѓРјРјР° СѓС€Р»Р° РІ РґРѕР»Рі');
+        message.success('Продажа создана. Оплаты нет, сумма ушла в долг');
       }
 
       navigate('/sales');
@@ -551,7 +551,7 @@ const SaleCreatePage = () => {
       <div className={styles.header}>
         <Button variant="ghost" onClick={() => navigate('/sales')}>
           <ArrowLeft size={20} />
-          РќР°Р·Р°Рґ
+          Назад
         </Button>
       </div>
 
@@ -559,13 +559,13 @@ const SaleCreatePage = () => {
         title={
           <div className={styles.titleSection}>
             <ShoppingCart className={styles.icon} />
-            <h2 className={styles.title}>РЎРѕР·РґР°РЅРёРµ РїСЂРѕРґР°Р¶Рё</h2>
+            <h2 className={styles.title}>Создание продажи</h2>
           </div>
         }
       >
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>РћСЃРЅРѕРІРЅР°СЏ РёРЅС„РѕСЂРјР°С†РёСЏ</h3>
+            <h3 className={styles.sectionTitle}>Основная информация</h3>
             <div className={styles.grid}>
               <Input
                 name="date"
@@ -578,19 +578,19 @@ const SaleCreatePage = () => {
 
               {!isAgent && (
                 <Select
-                  placeholder="?????? ??????????????"
+                  placeholder="Тип продажи"
                   value={formData.sale_type}
                   onChange={(value) => handleChange('sale_type', value)}
                   disabled={isSubmitting}
                   options={[
-                    { value: 'wholesale', label: '??????????????' },
-                    { value: 'retail', label: '??????????????????' },
+                    { value: 'wholesale', label: 'Оптовая' },
+                    { value: 'retail', label: 'Розничная' },
                   ]}
                 />
               )}
 
               <Select
-                placeholder="РљР»РёРµРЅС‚"
+                placeholder="Клиент"
                 value={formData.customer}
                 onChange={(value) => handleChange('customer', value)}
                 onSearch={setCustomerSearch}
@@ -606,14 +606,14 @@ const SaleCreatePage = () => {
               {isRetailSale && (
                 <>
                   <Input
-                    placeholder="РРјСЏ РїРѕРєСѓРїР°С‚РµР»СЏ"
+                    placeholder="Имя покупателя"
                     value={formData.retail_customer_name}
                     onChange={(event) => handleChange('retail_customer_name', event.target.value)}
                     disabled={isSubmitting}
                     required
                   />
                   <Input
-                    placeholder="РўРµР»РµС„РѕРЅ РїРѕРєСѓРїР°С‚РµР»СЏ"
+                    placeholder="Телефон покупателя"
                     value={formData.retail_customer_phone}
                     onChange={(event) => handleChange('retail_customer_phone', event.target.value)}
                     disabled={isSubmitting}
@@ -622,7 +622,7 @@ const SaleCreatePage = () => {
               )}
 
               <Select
-                placeholder="РўРёРї С†РµРЅС‹"
+                placeholder="Тип цены"
                 value={formData.price_type}
                 onChange={(value) => handleChange('price_type', value)}
                 disabled={isSubmitting}
@@ -630,7 +630,7 @@ const SaleCreatePage = () => {
               />
 
               <Select
-                placeholder="??????????"
+                placeholder="Склад"
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
@@ -643,17 +643,17 @@ const SaleCreatePage = () => {
 
               {!isAgent && (
                 <Select
-                  placeholder="?????????????????????????? ???? ????????????????"
+                  placeholder="Кто отвечает за доставку"
                   value={formData.delivery_responsible_type}
                   onChange={(value) => handleChange('delivery_responsible_type', value)}
                   disabled={isSubmitting || isRetailSale}
-                  options={[{ value: 'agent', label: '??????????' }]}
+                  options={[{ value: 'agent', label: 'Агент' }]}
                 />
               )}
 
               {!isRetailSale && formData.delivery_responsible_type === 'agent' && !isAgent && (
                 <Select
-                  placeholder="??????????"
+                  placeholder="Агент"
                   value={formData.assigned_agent}
                   onChange={(value) => handleChange('assigned_agent', value)}
                   loading={isLoadingUsers}
@@ -671,9 +671,9 @@ const SaleCreatePage = () => {
           </div>
 
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>РћРїР»Р°С‚Р° РїСЂРё СЃРѕР·РґР°РЅРёРё</h3>
+            <h3 className={styles.sectionTitle}>Оплата при создании</h3>
             <div className={styles.paymentHint}>
-              Р•СЃР»Рё РєР»РёРµРЅС‚ РЅРµ РѕРїР»Р°С‚РёР» СЃРµР№С‡Р°СЃ, РѕСЃС‚Р°РІСЊС‚Рµ СЃСѓРјРјСѓ 0. Р”РѕР»Рі Р±СѓРґРµС‚ СЂР°РІРµРЅ РёС‚РѕРіСѓ РїСЂРѕРґР°Р¶Рё.
+              Если клиент не оплатил сейчас, оставьте сумму 0. Долг будет равен итогу продажи.
             </div>
             <div className={styles.grid}>
               <Input
@@ -683,11 +683,11 @@ const SaleCreatePage = () => {
                 value={formData.paymentAmount}
                 onChange={(event) => handleChange('paymentAmount', event.target.value)}
                 disabled={isSubmitting}
-                placeholder="РћРїР»Р°С‡РµРЅРѕ СЃРµР№С‡Р°СЃ"
+                placeholder="Оплачено сейчас"
               />
 
               <Select
-                placeholder="РљР°СЃСЃР°"
+                placeholder="Касса"
                 value={formData.paymentCashbox}
                 onChange={(value) => handleChange('paymentCashbox', value)}
                 loading={isLoadingCashboxes}
@@ -699,33 +699,33 @@ const SaleCreatePage = () => {
               />
 
               <Select
-                placeholder="РњРµС‚РѕРґ РѕРїР»Р°С‚С‹"
+                placeholder="Метод оплаты"
                 value={formData.paymentMethod}
                 onChange={(value) => handleChange('paymentMethod', value)}
                 disabled={isSubmitting || Number(formData.paymentAmount || 0) <= 0}
                 options={[
-                  { value: 'cash', label: 'РќР°Р»РёС‡РЅС‹Рµ' },
-                  { value: 'bank_transfer', label: 'Р‘Р°РЅРєРѕРІСЃРєРёР№ РїРµСЂРµРІРѕРґ' },
-                  { value: 'card', label: 'РљР°СЂС‚Р°' },
-                  { value: 'other', label: 'Р”СЂСѓРіРѕРµ' },
+                  { value: 'cash', label: 'Наличные' },
+                  { value: 'bank_transfer', label: 'Банковский перевод' },
+                  { value: 'card', label: 'Карта' },
+                  { value: 'other', label: 'Другое' },
                 ]}
               />
 
               <div className={styles.debtPreview}>
-                Р”РѕР»Рі РєР»РёРµРЅС‚Р°:{' '}
+                Долг клиента:{' '}
                 <strong>
                   {Math.max(calculateTotal() - Number(formData.paymentAmount || 0), 0).toLocaleString('ru-RU')} KGS
                 </strong>
               </div>
 
               <Select
-                placeholder="РўРѕРІР°СЂ РІ РґРѕР»Рі"
+                placeholder="Товар в долг"
                 value={formData.on_credit}
                 onChange={(value) => handleChange('on_credit', value)}
                 disabled={isSubmitting}
                 options={[
-                  { value: false, label: 'РќРµС‚' },
-                  { value: true, label: 'Р”Р°' },
+                  { value: false, label: 'Нет' },
+                  { value: true, label: 'Да' },
                 ]}
               />
             </div>
@@ -733,27 +733,27 @@ const SaleCreatePage = () => {
 
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
-              <h3 className={styles.sectionTitle}>РўРѕРІР°СЂС‹</h3>
+              <h3 className={styles.sectionTitle}>Товары</h3>
               <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={isSubmitting}>
                 <Plus size={16} />
-                Р”РѕР±Р°РІРёС‚СЊ С‚РѕРІР°СЂ
+                Добавить товар
               </Button>
             </div>
             <div className={styles.paymentHint}>
               {selectedWarehouseName
-                ? `Р’С‹Р±СЂР°РЅ СЃРєР»Р°Рґ: ${selectedWarehouseName}`
-                : 'РЎРЅР°С‡Р°Р»Р° РІС‹Р±РµСЂРёС‚Рµ СЃРєР»Р°Рґ, С‡С‚РѕР±С‹ РІРёРґРµС‚СЊ РѕСЃС‚Р°С‚РѕРє Рё СЃРїРёСЃР°РЅРёРµ РїРѕ РЅСѓР¶РЅРѕРјСѓ СЃРєР»Р°РґСѓ.'}
+                ? `Выбран склад: ${selectedWarehouseName}`
+                : 'Сначала выберите склад, чтобы видеть остаток и списание по нужному складу.'}
             </div>
 
             <div className={styles.itemsTable}>
               <table>
                 <thead>
                   <tr>
-                    <th>РўРѕРІР°СЂ</th>
-                    <th style={{ width: '220px' }}>Р РµР¶РёРј РїСЂРѕРґР°Р¶Рё</th>
-                    <th style={{ width: '170px' }}>РљРѕР»РёС‡РµСЃС‚РІРѕ</th>
-                    <th style={{ width: '140px' }}>Р¦РµРЅР°</th>
-                    <th style={{ width: '140px' }}>РЎСѓРјРјР°</th>
+                    <th>Товар</th>
+                    <th style={{ width: '220px' }}>Режим продажи</th>
+                    <th style={{ width: '170px' }}>Количество</th>
+                    <th style={{ width: '140px' }}>Цена</th>
+                    <th style={{ width: '140px' }}>Сумма</th>
                     <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
@@ -762,17 +762,17 @@ const SaleCreatePage = () => {
                     const product = getProductById(products, item.product);
                     const packages = getActiveProductPackages(product);
                     const baseQuantity = getSaleItemBaseQuantity(product, item);
-                    const unitLabel = product?.unit_display || product?.unit || 'РµРґ.';
+                    const unitLabel = product?.unit_display || product?.unit || 'ед.';
                     const productStock = getProductStock(product);
 
                     return (
                       <tr key={item.id}>
-                        <td data-label="РўРѕРІР°СЂ">
+                        <td data-label="Товар">
                           <div className={styles.itemRowHeader}>
-                            <span className={styles.itemRowIndex}>РўРѕРІР°СЂ #{index + 1}</span>
+                            <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
                           </div>
                           <Select
-                            placeholder="Р’С‹Р±РµСЂРёС‚Рµ С‚РѕРІР°СЂ"
+                            placeholder="Выберите товар"
                             value={item.product}
                             onChange={(value) => {
                               const nextProduct = getProductById(products, value);
@@ -812,22 +812,22 @@ const SaleCreatePage = () => {
                               <div
                                 className={`${styles.stockQuantity} ${isLowStock(productStock) ? styles.lowStockMeta : ''}`}
                               >
-                                РќР° СЃРєР»Р°РґРµ
+                                На складе
                                 {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''}:{' '}
                                 {productStock === null
-                                  ? 'вЂ”'
+                                  ? '—'
                                   : `${productStock.toLocaleString('ru-RU')} ${unitLabel}`}
                               </div>
                             </div>
                           )}
                         </td>
-                        <td data-label="Р РµР¶РёРј">
+                        <td data-label="Режим">
                           <div className={styles.itemCellStack}>
                             <Select
                               value={item.mode}
                               onChange={(value) => {
                                 if (value === PACKAGE_SALE_MODE && packages.length === 0) {
-                                  message.warning('РЈ СЌС‚РѕРіРѕ С‚РѕРІР°СЂР° РїРѕРєР° РЅРµС‚ Р°РєС‚РёРІРЅС‹С… СѓРїР°РєРѕРІРѕРє');
+                                  message.warning('У этого товара пока нет активных упаковок');
                                   return;
                                 }
 
@@ -860,16 +860,16 @@ const SaleCreatePage = () => {
                               options={[
                                 {
                                   value: PACKAGE_SALE_MODE,
-                                  label: 'РЈРїР°РєРѕРІРєРѕР№',
+                                  label: 'Упаковкой',
                                   disabled: packages.length === 0,
                                 },
-                                { value: UNIT_SALE_MODE, label: 'РџРѕС€С‚СѓС‡РЅРѕ' },
+                                { value: UNIT_SALE_MODE, label: 'Поштучно' },
                               ]}
                             />
 
                             {item.mode === PACKAGE_SALE_MODE && (
                               <Select
-                                placeholder="Р’С‹Р±РµСЂРёС‚Рµ СѓРїР°РєРѕРІРєСѓ"
+                                placeholder="Выберите упаковку"
                                 value={item.package}
                                 onChange={(value) => {
                                   const nextItem = syncItemPricing(
@@ -898,7 +898,7 @@ const SaleCreatePage = () => {
                             )}
                           </div>
                         </td>
-                        <td data-label="РљРѕР»РёС‡РµСЃС‚РІРѕ">
+                        <td data-label="Количество">
                           <div className={styles.itemCellStack}>
                             <Input
                               type="number"
@@ -913,13 +913,13 @@ const SaleCreatePage = () => {
                               disabled={isSubmitting}
                             />
                             <div className={styles.itemQuantityHint}>
-                              РЎРѕ СЃРєР»Р°РґР°
-                              {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''} СЃРїРёС€РµС‚СЃСЏ:{' '}
+                              Со склада
+                              {selectedWarehouseName ? ` ${selectedWarehouseName}` : ''} спишется:{' '}
                               {baseQuantity.toLocaleString('ru-RU')} {unitLabel}
                             </div>
                           </div>
                         </td>
-                        <td data-label="Р¦РµРЅР°">
+                        <td data-label="Цена">
                           <Input
                             type="number"
                             min="0"
@@ -932,10 +932,10 @@ const SaleCreatePage = () => {
                             disabled={isSubmitting}
                           />
                         </td>
-                        <td data-label="РЎСѓРјРјР°" className={styles.itemTotal}>
+                        <td data-label="Сумма" className={styles.itemTotal}>
                           {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
                         </td>
-                        <td data-label="Р”РµР№СЃС‚РІРёРµ">
+                        <td data-label="Действие">
                           {items.length > 1 && (
                             <Button
                               htmlType="button"
@@ -958,21 +958,21 @@ const SaleCreatePage = () => {
             <div className={styles.addMoreButton}>
               <Button htmlType="button" variant="outline" onClick={addItem} disabled={isSubmitting}>
                 <Plus size={16} />
-                Р”РѕР±Р°РІРёС‚СЊ С‚РѕРІР°СЂ РµС‰Рµ
+                Добавить товар еще
               </Button>
             </div>
 
             <div className={styles.totalSection}>
-              <span className={styles.totalLabel}>РС‚РѕРіРѕ:</span>
+              <span className={styles.totalLabel}>Итого:</span>
               <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
             </div>
           </div>
 
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>РџСЂРёРјРµС‡Р°РЅРёРµ</h3>
+            <h3 className={styles.sectionTitle}>Примечание</h3>
             <textarea
               name="note"
-              placeholder="Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅР°СЏ РёРЅС„РѕСЂРјР°С†РёСЏ"
+              placeholder="Дополнительная информация"
               value={formData.note}
               onChange={(event) => handleChange('note', event.target.value)}
               className={styles.textarea}
@@ -983,15 +983,15 @@ const SaleCreatePage = () => {
 
           <div className={styles.actions}>
             <Button type="primary" htmlType="submit" loading={isSubmitting}>
-              {isAgent ? 'РћС‚РїСЂР°РІРёС‚СЊ Р·Р°СЏРІРєСѓ Р°РґРјРёРЅСѓ' : 'РЎРѕС…СЂР°РЅРёС‚СЊ РєР°Рє С‡РµСЂРЅРѕРІРёРє'}
+              {isAgent ? 'Отправить заявку админу' : 'Сохранить как черновик'}
             </Button>
             {!isAgent && (
               <Button type="primary" htmlType="submit" value="confirm" loading={isSubmitting}>
-                РЎРѕР·РґР°С‚СЊ Рё СЃРїРёСЃР°С‚СЊ С‚РѕРІР°СЂ
+                Создать и списать товар
               </Button>
             )}
             <Button htmlType="button" variant="outline" onClick={() => navigate('/sales')} disabled={isSubmitting}>
-              РћС‚РјРµРЅР°
+              Отмена
             </Button>
           </div>
         </form>
