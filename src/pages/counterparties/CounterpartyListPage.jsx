@@ -528,7 +528,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleAddDebt(party)}
-                                  title="\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433"
+                                  title="Добавить ручной долг"
                                 >
                                   <Plus size={14} />
                                   Добавить долг
@@ -538,20 +538,20 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                                   size="sm"
                                   disabled={Number(party.balance || 0) <= 0}
                                   onClick={() => handleSettleDebt(party)}
-                                  title="\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e"
+                                  title="Списать долг вручную"
                                 >
                                   <Minus size={14} />
-                                  \u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433
+                                  Списать долг
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   disabled={Number(party.balance || 0) <= 0}
                                   onClick={() => handlePaymentDebt(party)}
-                                  title="\u041f\u043e\u0433\u0430\u0441\u0438\u0442\u044c \u0434\u043e\u043b\u0433 \u0447\u0435\u0440\u0435\u0437 \u043f\u043b\u0430\u0442\u0435\u0436"
+                                  title="Погасить долг через платеж"
                                 >
                                   <WalletCards size={14} />
-                                  \u041f\u043b\u0430\u0442\u0435\u0436
+                                  Платеж
                                 </Button>
                               </>
                             )}
