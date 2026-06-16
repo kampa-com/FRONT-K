@@ -89,8 +89,20 @@ export const warehouseApi = apiSlice.injectEndpoints({
 
     // Получить остаток по ID
     getStockById: builder.query({
-      query: (id) => `/stocks/${id}/`,
-      providesTags: (result, error, id) => [{ type: 'Stock', id }],
+      query: (arg) => {
+        if (typeof arg === 'object' && arg !== null) {
+          const { id, ...params } = arg;
+          return {
+            url: `/stocks/${id}/`,
+            params,
+          };
+        }
+
+        return `/stocks/${arg}/`;
+      },
+      providesTags: (result, error, arg) => [
+        { type: 'Stock', id: typeof arg === 'object' && arg !== null ? arg.id : arg },
+      ],
     }),
 
     // Обновить остаток (обычно используется для корректировки)
@@ -122,6 +134,30 @@ export const warehouseApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Stock'],
     }),
+
+    getStockMovements: builder.query({
+      query: (params) => ({
+        url: '/stock-movements/',
+        params,
+      }),
+      providesTags: ['Stock'],
+    }),
+
+    getWarehouseStockMovements: builder.query({
+      query: ({ warehouseId, ...params }) => ({
+        url: `/warehouses/${warehouseId}/movements/`,
+        params,
+      }),
+      providesTags: ['Stock'],
+    }),
+
+    getStockMovementById: builder.query({
+      query: ({ id, ...params }) => ({
+        url: `/stock-movements/${id}/`,
+        params,
+      }),
+      providesTags: (result, error, { id }) => [{ type: 'Stock', id }],
+    }),
   }),
 });
 
@@ -141,4 +177,7 @@ export const {
   useUpdateStockMutation,
   useAdjustStockMutation,
   useTransferStockMutation,
+  useGetStockMovementsQuery,
+  useGetWarehouseStockMovementsQuery,
+  useGetStockMovementByIdQuery,
 } = warehouseApi;

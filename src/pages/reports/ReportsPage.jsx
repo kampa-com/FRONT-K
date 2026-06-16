@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Button } from '@/components/ui';
 import {
   FileText,
+  History,
   Package,
   ShoppingCart,
   ShoppingBag,
@@ -48,6 +49,13 @@ const ReportsPage = () => {
       description: 'Дебиторская и кредиторская задолженность',
       icon: Users,
       path: '/reports/debts',
+    },
+    {
+      id: 'movements',
+      title: 'Движения остатков',
+      description: 'Готовая история изменений: было, изменение и стало',
+      icon: History,
+      path: '/reports/movements',
     },
   ];
 

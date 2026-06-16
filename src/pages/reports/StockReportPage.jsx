@@ -32,6 +32,7 @@ const StockReportPage = () => {
     product: undefined,
     search: '',
     low_stock_only: undefined,
+    date: '',
   });
   const [draftFilters, setDraftFilters] = useState(filters);
   const [page, setPage] = useState(1);
@@ -44,6 +45,7 @@ const StockReportPage = () => {
         product: filters.product,
         search: filters.search,
         low_stock_only: filters.low_stock_only,
+        date: filters.date,
         page,
         page_size: pageSize,
       }),
@@ -60,6 +62,8 @@ const StockReportPage = () => {
   const lowStock = getBlockResults(data, 'low_stock', ['low_stock']);
   const lowStockCount = getSummaryValue(data, ['low_stock_count'], getBlockCount(data, 'low_stock', lowStock.length));
   const warehouses = toList(warehousesData);
+  const reportAsOfDate =
+    data?.as_of_date || rows[0]?.as_of_date || lowStock[0]?.as_of_date || filters.date || '';
   const totalValue = getSummaryValue(
     data,
     ['total_value_cost'],
@@ -86,9 +90,10 @@ const StockReportPage = () => {
           product: filters.product,
           search: filters.search,
           low_stock_only: filters.low_stock_only,
+          date: filters.date,
         }),
       }).unwrap();
-      downloadBlob(blob, `stock-report-${today()}.xlsx`);
+      downloadBlob(blob, `stock-report-${filters.date || today()}.xlsx`);
     } catch (exportError) {
       console.error('Export stock report error:', exportError);
       message.error('Не удалось выгрузить Excel');
@@ -142,6 +147,13 @@ const StockReportPage = () => {
               options={lowStockOptions}
             />
             <Input
+              type="date"
+              value={draftFilters.date}
+              onChange={(event) =>
+                setDraftFilters((prev) => ({ ...prev, date: event.target.value }))
+              }
+            />
+            <Input
               placeholder="Поиск по товару или SKU"
               value={draftFilters.search}
               onChange={(event) =>
@@ -161,6 +173,12 @@ const StockReportPage = () => {
         </div>
 
         <div className={styles.summary}>
+          {reportAsOfDate ? (
+            <div className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>Срез остатков</span>
+              <span className={styles.summaryValue}>{reportAsOfDate}</span>
+            </div>
+          ) : null}
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Стоимость остатков</span>
             <span className={styles.summaryValue}>{formatMoney(totalValue)}</span>

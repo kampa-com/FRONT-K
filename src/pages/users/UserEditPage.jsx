@@ -10,13 +10,13 @@ import {
 import styles from '@pages/users/UserForm.module.scss';
 
 const roleOptions = [
-  { value: 'manager', label: 'РњРµРЅРµРґР¶РµСЂ' },
-  { value: 'company_admin', label: 'РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ РєРѕРјРїР°РЅРёРё' },
-  { value: 'accountant', label: 'Р‘СѓС…РіР°Р»С‚РµСЂ' },
-  { value: 'employee', label: 'РЎРѕС‚СЂСѓРґРЅРёРє' },
-  { value: 'driver', label: 'Р’РѕРґРёС‚РµР»СЊ' },
-  { value: 'warehouse_worker', label: 'РљР»Р°РґРѕРІС‰РёРє' },
-  { value: 'agent', label: 'РђРіРµРЅС‚' },
+  { value: 'manager', label: 'Менеджер' },
+  { value: 'company_admin', label: 'Администратор компании' },
+  { value: 'accountant', label: 'Бухгалтер' },
+  { value: 'employee', label: 'Сотрудник' },
+  { value: 'driver', label: 'Водитель' },
+  { value: 'warehouse_worker', label: 'Кладовщик' },
+  { value: 'agent', label: 'Агент' },
 ];
 
 const UserEditPage = () => {
@@ -62,7 +62,7 @@ const UserEditPage = () => {
         }).unwrap();
       }
 
-      message.success('РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ СѓСЃРїРµС€РЅРѕ РѕР±РЅРѕРІР»РµРЅ');
+      message.success('Пользователь успешно обновлен');
       navigate('/users');
     } catch (error) {
       console.error('Update user error:', error);
@@ -71,7 +71,7 @@ const UserEditPage = () => {
           message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
         });
       } else {
-        message.error('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ');
+        message.error('Ошибка при обновлении пользователя');
       }
     }
   };
@@ -90,54 +90,54 @@ const UserEditPage = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <Button type="text" icon={<ArrowLeft />} onClick={() => navigate(-1)} />
-        <h1 className={styles.title}>Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ</h1>
+        <h1 className={styles.title}>Редактировать пользователя</h1>
       </div>
 
-      <Card title={<h2 className={styles.formTitle}>РћСЃРЅРѕРІРЅР°СЏ РёРЅС„РѕСЂРјР°С†РёСЏ</h2>}>
+      <Card title={<h2 className={styles.formTitle}>Основная информация</h2>}>
         <Form form={form} onFinish={handleSubmit} layout="vertical" className={styles.form}>
           <div className={styles.formGrid}>
             <Form.Item
               name="name"
-              label="РРјСЏ"
-              rules={[{ required: true, message: 'РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РІРІРµРґРёС‚Рµ РёРјСЏ' }]}
+              label="Имя"
+              rules={[{ required: true, message: 'Пожалуйста, введите имя' }]}
             >
-              <Input placeholder="РРІР°РЅ РРІР°РЅРѕРІ" />
+              <Input placeholder="Иван Иванов" />
             </Form.Item>
 
             <Form.Item
               name="email"
               label="Email"
               rules={[
-                { required: true, message: 'РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РІРІРµРґРёС‚Рµ email' },
-                { type: 'email', message: 'Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ email' },
+                { required: true, message: 'Пожалуйста, введите email' },
+                { type: 'email', message: 'Введите корректный email' },
               ]}
             >
               <Input placeholder="user@example.com" />
             </Form.Item>
 
-            <Form.Item name="phone" label="РўРµР»РµС„РѕРЅ">
+            <Form.Item name="phone" label="Телефон">
               <Input placeholder="+996 555 123 456" />
             </Form.Item>
 
             <Form.Item
               name="role"
-              label="Р РѕР»СЊ"
-              rules={[{ required: true, message: 'РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РІС‹Р±РµСЂРёС‚Рµ СЂРѕР»СЊ' }]}
+              label="Роль"
+              rules={[{ required: true, message: 'Пожалуйста, выберите роль' }]}
             >
               <Select options={roleOptions} />
             </Form.Item>
 
             <Form.Item
               name="password"
-              label="РќРѕРІС‹Р№ РїР°СЂРѕР»СЊ (РѕСЃС‚Р°РІСЊС‚Рµ РїСѓСЃС‚С‹Рј, РµСЃР»Рё РЅРµ С…РѕС‚РёС‚Рµ РјРµРЅСЏС‚СЊ)"
-              rules={[{ min: 8, message: 'РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ РјРёРЅРёРјСѓРј 8 СЃРёРјРІРѕР»РѕРІ' }]}
+              label="Новый пароль (оставьте пустым, если не хотите менять)"
+              rules={[{ min: 8, message: 'Пароль должен содержать минимум 8 символов' }]}
             >
               <Input.Password placeholder="********" />
             </Form.Item>
 
             <Form.Item
               name="password_confirm"
-              label="РџРѕРґС‚РІРµСЂРґРёС‚Рµ РЅРѕРІС‹Р№ РїР°СЂРѕР»СЊ"
+              label="Подтвердите новый пароль"
               dependencies={['password']}
               rules={[
                 ({ getFieldValue }) => ({
@@ -148,7 +148,7 @@ const UserEditPage = () => {
                     if (!value || getFieldValue('password') === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error('РџР°СЂРѕР»Рё РЅРµ СЃРѕРІРїР°РґР°СЋС‚'));
+                    return Promise.reject(new Error('Пароли не совпадают'));
                   },
                 }),
               ]}
@@ -159,10 +159,10 @@ const UserEditPage = () => {
 
           <div className={styles.formActions}>
             <Button type="primary" htmlType="submit" loading={isUpdating || isSettingPassword}>
-              РЎРѕС…СЂР°РЅРёС‚СЊ
+              Сохранить
             </Button>
             <Button onClick={() => navigate('/users')} disabled={isUpdating || isSettingPassword}>
-              РћС‚РјРµРЅР°
+              Отмена
             </Button>
           </div>
         </Form>

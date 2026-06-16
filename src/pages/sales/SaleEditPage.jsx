@@ -60,8 +60,10 @@ import {
 import styles from './SaleCreatePage.module.scss';
 import MarkSalePaidModal from './MarkSalePaidModal';
 
+const createTempItemId = () => `tmp-sale-item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 const newSaleItem = () => ({
-  id: Date.now() + Math.random(),
+  id: createTempItemId(),
   product: undefined,
   mode: UNIT_SALE_MODE,
   quantity: '1.00',
@@ -86,7 +88,7 @@ const isPersistedEntityId = (value) =>
   value !== undefined &&
   value !== null &&
   value !== '' &&
-  (typeof value === 'number' || /^\d+$/.test(String(value)));
+  ((typeof value === 'number' && Number.isInteger(value)) || /^\d+$/.test(String(value)));
 const getItemProductId = (item) => getEntityId(item.product);
 const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;

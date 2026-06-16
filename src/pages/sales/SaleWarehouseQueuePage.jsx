@@ -13,21 +13,6 @@ import {
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleListPage.module.scss';
 
-const getSaleItems = (sale) => (Array.isArray(sale?.items) ? sale.items : []);
-
-const getSaleItemLabel = (item, index) => {
-  const quantity = item?.package_name && item?.package_quantity
-    ? `${item.package_quantity} ${item.package_name}`
-    : `${item.quantity || 0} ${item.unit_display || item.unit || 'ед.'}`;
-
-  const baseQuantity =
-    item?.package_name && item?.quantity
-      ? ` (${item.quantity} ${item.unit_display || item.unit || 'ед.'})`
-      : '';
-
-  return `${item.product_name || item.product?.name || `Товар #${index + 1}`}: ${quantity}${baseQuantity}`;
-};
-
 const SaleWarehouseQueuePage = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
@@ -84,7 +69,6 @@ const SaleWarehouseQueuePage = () => {
                     <th>Дата</th>
                     <th>Клиент</th>
                     <th>Склад</th>
-                    <th>Товары</th>
                     <th>Доставка</th>
                     <th>Статус</th>
                     <th>Сумма</th>
@@ -98,19 +82,6 @@ const SaleWarehouseQueuePage = () => {
                       <td>{new Date(sale.date).toLocaleDateString('ru-RU')}</td>
                       <td>{sale.customer_name || '-'}</td>
                       <td>{sale.warehouse_name || '-'}</td>
-                      <td>
-                        {getSaleItems(sale).length > 0 ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {getSaleItems(sale).map((item, index) => (
-                              <span key={item.id || `${sale.id}-${index}`}>
-                                {getSaleItemLabel(item, index)}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          '-'
-                        )}
-                      </td>
                       <td>{getDeliveryResponsibleLabel(sale)}</td>
                       <td>{getSaleStatusLabel(sale.status, sale.status_display)}</td>
                       <td className={styles.total}>

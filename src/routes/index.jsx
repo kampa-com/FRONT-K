@@ -55,6 +55,7 @@ import SalesReportPage from '@pages/reports/SalesReportPage';
 import PurchasesReportPage from '@pages/reports/PurchasesReportPage';
 import ProfitReportPage from '@pages/reports/ProfitReportPage';
 import DebtsReportPage from '@pages/reports/DebtsReportPage';
+import MovementsReportPage from '@pages/reports/MovementsReportPage';
 
 export const router = createBrowserRouter([
   {
@@ -231,6 +232,14 @@ export const router = createBrowserRouter([
             element: (
               <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
                 <DebtsReportPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'movements',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager', 'accountant']}>
+                <MovementsReportPage />
               </ProtectedRoute>
             ),
           },

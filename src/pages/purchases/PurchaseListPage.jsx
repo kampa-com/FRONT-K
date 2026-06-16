@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Form, Modal, Pagination, Select, Spin, message } from 'antd';
+import { Alert, Form, Input as AntInput, Modal, Pagination, Select, Spin, message } from 'antd';
 import {
   ChevronDown,
   CheckCircle2,
@@ -51,6 +51,9 @@ const PurchaseListPage = () => {
   const currentUser = useSelector(selectCurrentUser);
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
+  const [numberFilter, setNumberFilter] = useState('');
+  const [supplierNameFilter, setSupplierNameFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedPurchase, setSelectedPurchase] = useState(null);
@@ -68,6 +71,9 @@ const PurchaseListPage = () => {
   const params = {
     page,
     page_size: pageSize,
+    ...(numberFilter.trim() ? { number: numberFilter.trim() } : {}),
+    ...(supplierNameFilter.trim() ? { supplier_name: supplierNameFilter.trim() } : {}),
+    ...(dateFilter ? { date: dateFilter } : {}),
     ...(onCreditFilter !== undefined ? { on_credit: onCreditFilter } : {}),
   };
 
@@ -281,6 +287,30 @@ const PurchaseListPage = () => {
 
       <Card>
         <div className={styles.filterBar}>
+          <AntInput
+            placeholder="Номер"
+            value={numberFilter}
+            onChange={(event) => {
+              setPage(1);
+              setNumberFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            placeholder="Поставщик"
+            value={supplierNameFilter}
+            onChange={(event) => {
+              setPage(1);
+              setSupplierNameFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            type="date"
+            value={dateFilter}
+            onChange={(event) => {
+              setPage(1);
+              setDateFilter(event.target.value);
+            }}
+          />
           <label>Фильтр:</label>
           <Select
             placeholder="Закупка в долг"

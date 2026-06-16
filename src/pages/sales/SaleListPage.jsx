@@ -57,6 +57,10 @@ const SaleListPage = () => {
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [saleTypeFilter] = useState(undefined);
+  const [numberFilter, setNumberFilter] = useState('');
+  const [customerNameFilter, setCustomerNameFilter] = useState('');
+  const [agentFilter, setAgentFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [rejectingSale, setRejectingSale] = useState(null);
@@ -84,11 +88,37 @@ const SaleListPage = () => {
       next.sale_type = saleTypeFilter;
     }
 
+    if (numberFilter.trim()) {
+      next.number = numberFilter.trim();
+    }
+
+    if (customerNameFilter.trim()) {
+      next.customer_name = customerNameFilter.trim();
+    }
+
+    if (agentFilter.trim()) {
+      next.agent = agentFilter.trim();
+    }
+
+    if (dateFilter) {
+      next.date = dateFilter;
+    }
+
     next.page = page;
     next.page_size = pageSize;
 
     return next;
-  }, [onCreditFilter, page, pageSize, saleTypeFilter, statusFilter]);
+  }, [
+    agentFilter,
+    customerNameFilter,
+    dateFilter,
+    numberFilter,
+    onCreditFilter,
+    page,
+    pageSize,
+    saleTypeFilter,
+    statusFilter,
+  ]);
 
   const { data, isLoading, error, refetch } = useGetSalesQuery(params, {
     skip: !canAccessSalesList,
@@ -290,7 +320,40 @@ const SaleListPage = () => {
 
       <Card>
         <div className={styles.filterBar}>
-          <label>Фильтры:</label>
+          <AntInput
+            placeholder="Номер"
+            value={numberFilter}
+            onChange={(event) => {
+              setPage(1);
+              setNumberFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            placeholder="Клиент"
+            value={customerNameFilter}
+            onChange={(event) => {
+              setPage(1);
+              setCustomerNameFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            placeholder="Агент"
+            value={agentFilter}
+            onChange={(event) => {
+              setPage(1);
+              setAgentFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            type="date"
+            value={dateFilter}
+            onChange={(event) => {
+              setPage(1);
+              setDateFilter(event.target.value);
+            }}
+          />
+          {/* <label>Фильтры:</label> */}
+          
           <Select
             placeholder="Статус"
             value={statusFilter}

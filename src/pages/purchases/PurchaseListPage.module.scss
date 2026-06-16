@@ -151,6 +151,11 @@
   gap: $spacing-md;
   margin-bottom: $spacing-md;
 
+  :global(.ant-input) {
+    width: 100%;
+    max-width: 220px;
+  }
+
   :global(.ant-select) {
     width: 100%;
     max-width: 220px;
