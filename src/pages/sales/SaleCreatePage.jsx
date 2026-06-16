@@ -540,6 +540,7 @@ const SaleCreatePage = () => {
       </div>
 
       <Card
+        className={styles.saleCard}
         title={
           <div className={styles.titleSection}>
             <ShoppingCart className={styles.icon} />
@@ -631,7 +632,10 @@ const SaleCreatePage = () => {
                   value={formData.delivery_responsible_type}
                   onChange={(value) => handleChange('delivery_responsible_type', value)}
                   disabled={isSubmitting || isRetailSale}
-                  options={[{ value: 'agent', label: 'Агент' }]}
+                  options={[
+                    { value: 'agent', label: 'Агент' },
+                    { value: 'pickup', label: 'Самовывоз' },
+                  ]}
                 />
               )}
 

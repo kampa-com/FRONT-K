@@ -4,18 +4,43 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
+
+  @media (max-width: 767px) {
+    gap: $spacing-md;
+  }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+  @media (max-width: 767px) {
+    gap: $spacing-sm;
+  }
 }
 
 .titleSection {
   display: flex;
   align-items: center;
   gap: $spacing-md;
+}
+
+.headerActions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+
+  @media (max-width: 767px) {
+    width: 100%;
+    margin-left: 0;
+    gap: $spacing-sm;
+
+    > * {
+      width: 100%;
+    }
+  }
 }
 
 .icon {
@@ -109,6 +134,23 @@
   justify-content: space-between;
 }
 
+.saleListCard {
+  @media (max-width: 767px) {
+    :global(.ant-card-head) {
+      padding: 0 $spacing-md;
+      min-height: 56px;
+    }
+
+    :global(.ant-card-head-title) {
+      padding: $spacing-md 0;
+    }
+
+    :global(.ant-card-body) {
+      padding: $spacing-md;
+    }
+  }
+}
+
 .filterBar {
   display: flex;
   align-items: center;
@@ -124,13 +166,23 @@
     width: 100%;
     max-width: 220px;
   }
+
+  @media (max-width: 767px) {
+    gap: $spacing-sm;
+    margin-bottom: $spacing-sm;
+
+    :global(.ant-input),
+    :global(.ant-select) {
+      max-width: none;
+      width: 100%;
+    }
+  }
 }
 
 @media (max-width: 767px) {
   .header {
     flex-direction: column;
     align-items: flex-start;
-    gap: $spacing-md;
   }
 
   .filterBar {

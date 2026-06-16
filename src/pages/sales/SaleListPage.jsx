@@ -288,7 +288,7 @@ const SaleListPage = () => {
           <ShoppingCart className={styles.icon} />
           <h1 className={styles.title}>Продажи</h1>
         </div>
-        <div style={{ display: 'flex', gap: '12px', marginLeft: 'auto', flexWrap: 'wrap' }}>
+        <div className={styles.headerActions}>
           {canUseWarehouseQueue(currentUser?.role) && (
             <Button variant="outline" onClick={() => navigate('/sales/warehouse-queue')}>
               <Truck size={18} />
@@ -305,10 +305,6 @@ const SaleListPage = () => {
             <PackageCheck size={18} />
             Доставки
           </Button>
-          <Button variant="outline" onClick={() => navigate('/sales/create', { state: { saleType: 'retail' } })}>
-            <ShoppingCart size={18} />
-            Касса по штрихкоду
-          </Button>
           {canCreateSaleRequest && (
             <Button onClick={() => navigate('/sales/create')}>
               <Plus size={18} />
@@ -318,7 +314,7 @@ const SaleListPage = () => {
         </div>
       </div>
 
-      <Card>
+      <Card className={styles.saleListCard}>
         <div className={styles.filterBar}>
           <AntInput
             placeholder="Номер"

@@ -4,6 +4,10 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
+
+  @media (max-width: 760px) {
+    gap: $spacing-md;
+  }
 }
 
 .header {
@@ -13,6 +17,24 @@
 
   @media (max-width: 767px) {
     align-items: flex-start;
+    gap: $spacing-sm;
+  }
+}
+
+.saleCard {
+  @media (max-width: 760px) {
+    :global(.ant-card-head) {
+      padding: 0 $spacing-md;
+      min-height: 56px;
+    }
+
+    :global(.ant-card-head-title) {
+      padding: $spacing-md 0;
+    }
+
+    :global(.ant-card-body) {
+      padding: $spacing-md;
+    }
   }
 }
 
@@ -41,12 +63,20 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xl;
+
+  @media (max-width: 760px) {
+    gap: $spacing-lg;
+  }
 }
 
 .section {
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
+
+  @media (max-width: 760px) {
+    gap: $spacing-sm;
+  }
 }
 
 .sectionHeader {
@@ -57,6 +87,7 @@
   @media (max-width: 640px) {
     flex-direction: column;
     align-items: stretch;
+    gap: $spacing-sm;
   }
 }
 
@@ -267,6 +298,10 @@
   color: $text-secondary;
   font-size: $font-sm;
   line-height: 1.5;
+
+  @media (max-width: 760px) {
+    padding: $spacing-sm;
+  }
 }
 
 .debtPreview {
@@ -281,6 +316,10 @@
 
   strong {
     color: $text-primary;
+  }
+
+  @media (max-width: 760px) {
+    padding: $spacing-sm;
   }
 }
 
@@ -306,12 +345,14 @@
   padding-top: $spacing-md;
   border-top: 1px solid $border;
 
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
     flex-direction: column;
+    gap: $spacing-sm;
+    padding-top: $spacing-sm;
   }
 
   > * {
-    @media (max-width: 640px) {
+    @media (max-width: 760px) {
       width: 100%;
     }
   }
@@ -345,17 +386,14 @@
     }
 
     td {
-      display: grid;
-      grid-template-columns: minmax(86px, 108px) minmax(0, 1fr);
-      gap: $spacing-sm;
-      align-items: start;
+      display: block;
       padding: $spacing-sm 0;
       white-space: normal;
 
       &::before {
         content: attr(data-label);
-        grid-column: 1;
-        grid-row: 1;
+        display: block;
+        margin-bottom: 6px;
         color: $text-secondary;
         font-size: $font-xs;
         font-weight: 700;
@@ -364,7 +402,8 @@
       }
 
       > * {
-        grid-column: 2;
+        display: block;
+        width: 100%;
         min-width: 0;
       }
 
@@ -383,5 +422,18 @@
 
   .itemTotal {
     text-align: left;
+  }
+
+  .itemRowHeader {
+    margin-bottom: $spacing-sm;
+  }
+
+  .itemCellStack {
+    gap: $spacing-sm;
+  }
+
+  .itemQuantityHint,
+  .stockQuantity {
+    font-size: $font-xs;
   }
 }
