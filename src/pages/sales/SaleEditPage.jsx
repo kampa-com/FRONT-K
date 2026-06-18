@@ -135,6 +135,8 @@ const paymentMethodOptions = [
   { value: 'other', label: 'Другое' },
 ];
 
+const SHOW_STATUS_MANAGEMENT = false;
+
 const SaleEditPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -874,7 +876,7 @@ const SaleEditPage = () => {
             </div>
           )}
 
-          {isAdmin && (
+          {isAdmin && SHOW_STATUS_MANAGEMENT && (
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <h3 className={styles.sectionTitle}>Управление статусом</h3>

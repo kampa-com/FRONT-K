@@ -740,8 +740,8 @@ const SaleCreatePage = () => {
                     <th>Товар</th>
                     <th style={{ width: '220px' }}>Режим продажи</th>
                     <th style={{ width: '170px' }}>Количество</th>
-                    <th style={{ width: '140px' }}>Цена</th>
-                    <th style={{ width: '140px' }}>Сумма</th>
+                    {!isAgent && <th style={{ width: '140px' }}>Цена</th>}
+                    {!isAgent && <th style={{ width: '140px' }}>Сумма</th>}
                     <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
@@ -907,22 +907,26 @@ const SaleCreatePage = () => {
                             </div>
                           </div>
                         </td>
-                        <td data-label="Цена">
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={item.price}
-                            onChange={(event) => {
-                              handleItemChange(item.id, 'price', event.target.value);
-                              handleItemChange(item.id, 'manualPrice', true);
-                            }}
-                            disabled={isSubmitting}
-                          />
-                        </td>
-                        <td data-label="Сумма" className={styles.itemTotal}>
-                          {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
-                        </td>
+                        {!isAgent && (
+                          <td data-label="Цена">
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={item.price}
+                              onChange={(event) => {
+                                handleItemChange(item.id, 'price', event.target.value);
+                                handleItemChange(item.id, 'manualPrice', true);
+                              }}
+                              disabled={isSubmitting}
+                            />
+                          </td>
+                        )}
+                        {!isAgent && (
+                          <td data-label="Сумма" className={styles.itemTotal}>
+                            {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                          </td>
+                        )}
                         <td data-label="Действие">
                           {items.length > 1 && (
                             <Button
@@ -950,10 +954,12 @@ const SaleCreatePage = () => {
               </Button>
             </div>
 
-            <div className={styles.totalSection}>
-              <span className={styles.totalLabel}>Итого:</span>
-              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
-            </div>
+            {!isAgent && (
+              <div className={styles.totalSection}>
+                <span className={styles.totalLabel}>Итого:</span>
+                <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+              </div>
+            )}
           </div>
 
           <div className={styles.section}>

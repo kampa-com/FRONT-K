@@ -8,8 +8,29 @@ import { useDeleteProductMutation, useGetProductsQuery } from '@/api/productApi'
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { getRows, getTotal } from '@/utils/apiList';
+import { getActiveProductPackages } from '@/utils/productPackages';
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import styles from './ProductListPage.module.scss';
+
+const formatBoxQuantity = (value) => {
+  const numeric = Number(value || 0);
+  return Number.isInteger(numeric) ? String(numeric) : numeric.toFixed(2);
+};
+
+const getStockInBoxesText = (product, stock) => {
+  if (stock === null || stock === undefined) {
+    return null;
+  }
+
+  const primaryPackage = getActiveProductPackages(product)[0];
+  const unitsPerPackage = Number(primaryPackage?.units_count || 0);
+
+  if (!primaryPackage || unitsPerPackage <= 0) {
+    return null;
+  }
+
+  return `${formatBoxQuantity(stock / unitsPerPackage)} ${primaryPackage.name}`;
+};
 
 const ProductListPage = () => {
   const navigate = useNavigate();
@@ -162,6 +183,7 @@ const ProductListPage = () => {
                     ) : (
                       products.map((product) => {
                         const stock = getProductStock(product);
+                        const stockInBoxesText = getStockInBoxesText(product, stock);
 
                         return (
                           <tr key={product.id}>
@@ -177,6 +199,9 @@ const ProductListPage = () => {
                               >
                                 {stock ?? '-'}
                               </span>
+                              {stockInBoxesText ? (
+                                <div className={styles.stockMeta}>{stockInBoxesText}</div>
+                              ) : null}
                             </td>
                             <td>{product.unit_display || product.unit}</td>
                             <td className={styles.price}>

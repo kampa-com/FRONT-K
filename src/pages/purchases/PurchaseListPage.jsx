@@ -53,6 +53,7 @@ const PurchaseListPage = () => {
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [numberFilter, setNumberFilter] = useState('');
   const [supplierNameFilter, setSupplierNameFilter] = useState('');
+  const [productNameFilter, setProductNameFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -73,6 +74,7 @@ const PurchaseListPage = () => {
     page_size: pageSize,
     ...(numberFilter.trim() ? { number: numberFilter.trim() } : {}),
     ...(supplierNameFilter.trim() ? { supplier_name: supplierNameFilter.trim() } : {}),
+    ...(productNameFilter.trim() ? { product_name: productNameFilter.trim() } : {}),
     ...(dateFilter ? { date: dateFilter } : {}),
     ...(onCreditFilter !== undefined ? { on_credit: onCreditFilter } : {}),
   };
@@ -301,6 +303,14 @@ const PurchaseListPage = () => {
             onChange={(event) => {
               setPage(1);
               setSupplierNameFilter(event.target.value);
+            }}
+          />
+          <AntInput
+            placeholder="Товар"
+            value={productNameFilter}
+            onChange={(event) => {
+              setPage(1);
+              setProductNameFilter(event.target.value);
             }}
           />
           <AntInput

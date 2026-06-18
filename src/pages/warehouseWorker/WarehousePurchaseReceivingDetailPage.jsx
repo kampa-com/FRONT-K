@@ -21,6 +21,42 @@ const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const toQty = (value) => Number(value || 0).toFixed(2);
 
+const normalizeQty = (value) => {
+  const numeric = Number(value || 0);
+  return Number.isInteger(numeric) ? String(numeric) : numeric.toFixed(2);
+};
+
+const getItemPackageMeta = (item) => {
+  if (!item?.package_name || !item?.package_quantity) {
+    return null;
+  }
+
+  const packageQuantity = Number(item.package_quantity || 0);
+  const baseQuantity = Number(item.quantity || 0);
+
+  if (packageQuantity <= 0 || baseQuantity <= 0) {
+    return null;
+  }
+
+  return {
+    packageName: item.package_name,
+    unitsPerPackage: baseQuantity / packageQuantity,
+  };
+};
+
+const formatQuantityWithBoxes = (value, item) => {
+  const quantity = Number(value || 0);
+  const baseText = `${toQty(quantity)} ${getItemUnit(item)}`;
+  const packageMeta = getItemPackageMeta(item);
+
+  if (!packageMeta || packageMeta.unitsPerPackage <= 0) {
+    return baseText;
+  }
+
+  const packageCount = quantity / packageMeta.unitsPerPackage;
+  return `${baseText} (${normalizeQty(packageCount)} ${packageMeta.packageName})`;
+};
+
 const WarehousePurchaseReceivingDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -162,7 +198,7 @@ const WarehousePurchaseReceivingDetailPage = () => {
                   <h3>{getItemName(item, index)}</h3>
                 </div>
                 <span className={styles.itemQty}>
-                  {toQty(item.quantity)} {getItemUnit(item)}
+                  {formatQuantityWithBoxes(item.quantity, item)}
                 </span>
               </div>
 
@@ -170,7 +206,7 @@ const WarehousePurchaseReceivingDetailPage = () => {
                 <div>
                   <span>Заказано</span>
                   <strong>
-                    {toQty(item.quantity)} {getItemUnit(item)}
+                    {formatQuantityWithBoxes(item.quantity, item)}
                   </strong>
                 </div>
                 <div>
@@ -180,13 +216,13 @@ const WarehousePurchaseReceivingDetailPage = () => {
                 <div>
                   <span>Принято</span>
                   <strong>
-                    {toQty(item.accepted_quantity ?? 0)} {getItemUnit(item)}
+                    {formatQuantityWithBoxes(item.accepted_quantity ?? 0, item)}
                   </strong>
                 </div>
                 <div>
                   <span>Возврат поставщику</span>
                   <strong>
-                    {toQty(item.returned_quantity ?? 0)} {getItemUnit(item)}
+                    {formatQuantityWithBoxes(item.returned_quantity ?? 0, item)}
                   </strong>
                 </div>
               </div>

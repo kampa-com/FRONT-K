@@ -111,6 +111,12 @@
   font-weight: 700;
 }
 
+.stockMeta {
+  margin-top: 4px;
+  font-size: $font-xs;
+  color: $text-secondary;
+}
+
 .lowStock {
   color: $destructive;
 }

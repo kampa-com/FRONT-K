@@ -59,6 +59,7 @@ const SaleListPage = () => {
   const [saleTypeFilter] = useState(undefined);
   const [numberFilter, setNumberFilter] = useState('');
   const [customerNameFilter, setCustomerNameFilter] = useState('');
+  const [productNameFilter, setProductNameFilter] = useState('');
   const [agentFilter, setAgentFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -96,6 +97,10 @@ const SaleListPage = () => {
       next.customer_name = customerNameFilter.trim();
     }
 
+    if (productNameFilter.trim()) {
+      next.product_name = productNameFilter.trim();
+    }
+
     if (agentFilter.trim()) {
       next.agent = agentFilter.trim();
     }
@@ -116,6 +121,7 @@ const SaleListPage = () => {
     onCreditFilter,
     page,
     pageSize,
+    productNameFilter,
     saleTypeFilter,
     statusFilter,
   ]);
@@ -333,6 +339,14 @@ const SaleListPage = () => {
             }}
           />
           <AntInput
+            placeholder="Товар"
+            value={productNameFilter}
+            onChange={(event) => {
+              setPage(1);
+              setProductNameFilter(event.target.value);
+            }}
+          />
+          <AntInput
             placeholder="Агент"
             value={agentFilter}
             onChange={(event) => {
@@ -374,7 +388,6 @@ const SaleListPage = () => {
             ]}
           />
         </div>
-
         {isLoading ? (
           <div style={{ textAlign: 'center', padding: '50px' }}>
             <Spin size="large" />
@@ -645,3 +658,4 @@ const SaleListPage = () => {
 };
 
 export default SaleListPage;
+
