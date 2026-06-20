@@ -147,8 +147,7 @@ export const getAvailableSaleActions = (sale, user) => {
 
   return {
     confirm:
-      sale.status === 'draft' &&
-      ((admin && isSubmittedToAdmin(sale)) || (agent && !isSubmittedToAdmin(sale))),
+      sale.status === 'draft' && (admin || (agent && !isSubmittedToAdmin(sale))),
     cancel: canCancelSale(sale, user),
     unload: warehouseRole && sale.status === 'confirmed',
     markDelivered: deliveryOwner && sale.status === 'shipped',
