@@ -561,18 +561,28 @@ const PurchaseEditPage = () => {
                               (current) => String(current.id) === String(value)
                             );
                             const nextPackages = getActiveProductPackages(nextProduct);
+                            const defaultPackage = nextPackages[0];
                             setItems((prev) =>
                               prev.map((current) =>
                                 current.id === item.id
                                   ? {
                                       ...current,
                                       product: value,
-                                      mode: UNIT_PURCHASE_MODE,
+                                      mode: defaultPackage
+                                        ? PACKAGE_PURCHASE_MODE
+                                        : UNIT_PURCHASE_MODE,
                                       quantity: '1.00',
-                                      package: nextPackages[0]?.id,
+                                      package: defaultPackage?.id,
                                       package_quantity: '1.00',
-                                      packageUnitsCount: nextPackages[0]?.units_count || '',
-                                      price: toMoney(nextProduct?.purchase_price),
+                                      packageUnitsCount: defaultPackage?.units_count || '',
+                                      price: defaultPackage
+                                        ? toMoney(
+                                            getPackagePurchaseUnitPrice(nextProduct, {
+                                              ...current,
+                                              package: defaultPackage.id,
+                                            })
+                                          )
+                                        : toMoney(nextProduct?.purchase_price),
                                     }
                                   : current
                               )

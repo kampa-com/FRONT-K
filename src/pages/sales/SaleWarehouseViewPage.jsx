@@ -127,7 +127,7 @@ const SaleWarehouseViewPage = () => {
             </div>
           </div>
           <div className={styles.statusRow}>
-            <span className={styles.statusBadge}>{getSaleStatusLabel(sale.status, sale.status_display)}</span>
+            <span className={styles.statusBadge}>{getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}</span>
             <span className={styles.statusBadge}>{getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}</span>
           </div>
         </div>

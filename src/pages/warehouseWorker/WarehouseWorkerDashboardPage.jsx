@@ -58,14 +58,51 @@ const getItemLabel = (item, index) =>
 
 const getItemUnitLabel = (item) => item.unit_display || item.unit || 'ед.';
 
+const normalizeQty = (value) => {
+  const numeric = Number(value || 0);
+  return Number.isInteger(numeric) ? String(numeric) : numeric.toFixed(2);
+};
+
+const getItemPackageMeta = (item) => {
+  if (!item?.package_name || !item?.package_quantity) {
+    return null;
+  }
+
+  const packageQuantity = Number(item.package_quantity || 0);
+  const baseQuantity = Number(item.quantity || 0);
+
+  if (packageQuantity <= 0 || baseQuantity <= 0) {
+    return null;
+  }
+
+  return {
+    packageName: item.package_name,
+    unitsPerPackage: baseQuantity / packageQuantity,
+  };
+};
+
+const formatQuantityWithBoxes = (value, item) => {
+  const quantity = Number(value || 0);
+  const baseText = `${normalizeQty(quantity)} ${getItemUnitLabel(item)}`;
+  const packageMeta = getItemPackageMeta(item);
+
+  if (!packageMeta || packageMeta.unitsPerPackage <= 0) {
+    return baseText;
+  }
+
+  return `${baseText} (${normalizeQty(quantity / packageMeta.unitsPerPackage)} ${packageMeta.packageName})`;
+};
+
+const formatStockWithBoxes = (stock, item) => {
+  if (stock === null || stock === undefined) {
+    return '-';
+  }
+
+  return formatQuantityWithBoxes(stock, item);
+};
+
 const getAcceptedDraftValue = (drafts, purchaseId, item) =>
   drafts[purchaseId]?.[item.id] ?? String(item.accepted_quantity ?? item.quantity ?? '0');
-
-const getReturnedDisplayValue = (acceptedQuantity, item) => {
-  const ordered = Number(item.quantity || 0);
-  const accepted = Number(acceptedQuantity || 0);
-  return Math.max(ordered - accepted, 0).toFixed(2);
-};
 
 const WarehouseWorkerDashboardPage = () => {
   const [notes, setNotes] = useState({});
@@ -443,14 +480,20 @@ const WarehouseWorkerDashboardPage = () => {
                                 <div className={styles.itemEditorMain}>
                                   <strong>{getItemLabel(item, index)}</strong>
                                   <span>
-                                    Заказано: {item.quantity} {getItemUnitLabel(item)}
+                                    Заказано: {formatQuantityWithBoxes(item.quantity, item)}
                                   </span>
                                   <span>
-                                    Остаток: {stock ?? '-'} {getItemUnitLabel(item)}
+                                    Остаток: {formatStockWithBoxes(stock, item)}
                                   </span>
                                   <span>
-                                    Возврат поставщику: {getReturnedDisplayValue(acceptedValue, item)}{' '}
-                                    {getItemUnitLabel(item)}
+                                    ??????? ??????????:{' '}
+                                    {formatQuantityWithBoxes(
+                                      Math.max(
+                                        Number(item.quantity || 0) - Number(acceptedValue || 0),
+                                        0
+                                      ),
+                                      item
+                                    )}
                                   </span>
                                 </div>
                                 <label className={styles.itemEditorField}>
@@ -536,7 +579,7 @@ const WarehouseWorkerDashboardPage = () => {
                                 key={item.id || `${sale.id}-${index}`}
                                 className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
                               >
-                                {getItemLabel(item, index)} · остаток: {stock ?? '-'}
+                                {getItemLabel(item, index)} ? ???????: {formatStockWithBoxes(stock, item)}
                               </span>
                             );
                           })}
@@ -593,7 +636,7 @@ const WarehouseWorkerDashboardPage = () => {
                                 key={item.id || `${sale.id}-${index}`}
                                 className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
                               >
-                                {getItemLabel(item, index)} · остаток: {stock ?? '-'}
+                                {getItemLabel(item, index)} ? ???????: {formatStockWithBoxes(stock, item)}
                               </span>
                             );
                           })}

@@ -131,7 +131,7 @@ const SalePaymentReviewPage = () => {
                       <td>{formatDateTime(sale.payment_marked_at)}</td>
                       <td>{sale.payment_marked_by_name || '-'}</td>
                       <td>
-                        <div>{getSaleStatusLabel(sale.status, sale.status_display)}</div>
+                        <div>{getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}</div>
                         <div style={{ color: '#6b7280', fontSize: '12px' }}>
                           {getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}
                         </div>

@@ -142,6 +142,7 @@ const SaleEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const currentUser = useSelector(selectCurrentUser);
+  const isAgent = currentUser?.role === 'agent';
   const isWarehouseRole = ['warehouse_worker', 'warehouse_keeper'].includes(currentUser?.role);
   const backPath = location.state?.from || (isWarehouseRole ? '/sales/warehouse-queue' : '/sales');
   const [formData, setFormData] = useState({
@@ -255,6 +256,21 @@ const SaleEditPage = () => {
   const canEditCurrentSale = saleData ? canEditSale(saleData, currentUser) : false;
   const isSubmitting = isUpdating;
   const hasMoreCustomers = Boolean(customersData?.next);
+
+  useEffect(() => {
+    if (!isAgent || !currentUser?.id) {
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      sale_type: 'wholesale',
+      delivery_responsible_type: 'agent',
+      assigned_agent: currentUser.id,
+      retail_customer_name: '',
+      retail_customer_phone: '',
+    }));
+  }, [currentUser?.id, isAgent]);
 
   useEffect(() => {
     const timerId = setTimeout(() => {
@@ -429,6 +445,18 @@ const SaleEditPage = () => {
 
   const handleChange = (field, value) => {
     if (field === 'sale_type') {
+      if (isAgent) {
+        setFormData((prev) => ({
+          ...prev,
+          sale_type: 'wholesale',
+          delivery_responsible_type: 'agent',
+          assigned_agent: currentUser?.id || prev.assigned_agent,
+          retail_customer_name: '',
+          retail_customer_phone: '',
+        }));
+        return;
+      }
+
       setFormData((prev) => {
         if (value === 'retail') {
           return {
@@ -464,7 +492,11 @@ const SaleEditPage = () => {
           ...prev,
           customer: undefined,
           assigned_agent:
-            prev.delivery_responsible_type === 'agent' ? undefined : prev.assigned_agent,
+            isAgent
+              ? currentUser?.id || prev.assigned_agent
+              : prev.delivery_responsible_type === 'agent'
+              ? undefined
+              : prev.assigned_agent,
         }));
         return;
       }
@@ -491,7 +523,9 @@ const SaleEditPage = () => {
             ...prev,
             customer: value,
             assigned_agent:
-              prev.delivery_responsible_type === 'agent'
+              isAgent
+                ? currentUser?.id || prev.assigned_agent
+                : prev.delivery_responsible_type === 'agent'
                 ? customer?.agent || prev.assigned_agent
                 : prev.assigned_agent,
           }));
@@ -507,6 +541,15 @@ const SaleEditPage = () => {
     }
 
     if (field === 'delivery_responsible_type') {
+      if (isAgent) {
+        setFormData((prev) => ({
+          ...prev,
+          delivery_responsible_type: 'agent',
+          assigned_agent: currentUser?.id || prev.assigned_agent,
+        }));
+        return;
+      }
+
       if (isRetailSale) {
         setFormData((prev) => ({
           ...prev,
@@ -792,7 +835,7 @@ const SaleEditPage = () => {
     ? [
         {
           value: saleData?.status,
-          label: getSaleStatusLabel(saleData?.status, saleData?.status_display),
+          label: getSaleStatusLabel(saleData?.status, saleData?.status_display, saleData?.submitted_to_admin_at),
         },
       ]
     : SALE_SET_STATUS_OPTIONS;
@@ -884,7 +927,7 @@ const SaleEditPage = () => {
               <div className={styles.totalSection}>
                 <span>
                   Статус продажи:{' '}
-                  <strong>{getSaleStatusLabel(saleData?.status, saleData?.status_display)}</strong>
+                  <strong>{getSaleStatusLabel(saleData?.status, saleData?.status_display, saleData?.submitted_to_admin_at)}</strong>
                 </span>
                 <span>
                   Доставка:{' '}
@@ -1030,7 +1073,8 @@ const SaleEditPage = () => {
                 disabled={!canEditCurrentSale || isSubmitting}
               />
 
-              <Select
+              {!isAgent && (
+                <Select
                 placeholder="Тип продажи"
                 value={formData.sale_type}
                 onChange={(value) => handleChange('sale_type', value)}
@@ -1040,6 +1084,7 @@ const SaleEditPage = () => {
                   { value: 'retail', label: 'Розничная' },
                 ]}
               />
+              )}
 
               <Select
                 placeholder="Клиент (необязательно)"
@@ -1104,7 +1149,8 @@ const SaleEditPage = () => {
                 }))}
               />
 
-              <Select
+              {!isAgent && (
+                <Select
                 placeholder="Ответственный за доставку"
                 value={formData.delivery_responsible_type}
                 onChange={(value) => handleChange('delivery_responsible_type', value)}
@@ -1114,8 +1160,9 @@ const SaleEditPage = () => {
                   { value: 'pickup', label: 'Самовывоз' },
                 ]}
               />
+              )}
 
-              {!isRetailSale && formData.delivery_responsible_type === 'agent' && (
+              {!isRetailSale && formData.delivery_responsible_type === 'agent' && !isAgent && (
                 <Select
                   placeholder="Агент"
                   value={formData.assigned_agent}

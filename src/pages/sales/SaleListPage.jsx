@@ -187,8 +187,13 @@ const SaleListPage = () => {
 
   const handleConfirmSale = async (sale) => {
     try {
-      await confirmSale(sale.id).unwrap();
-      message.success('Продажа подтверждена и отправлена на склад');
+      const response = await confirmSale(sale.id).unwrap();
+      await refetch();
+      message.success(
+        response?.submitted_to_admin_at
+          ? 'Черновик отправлен админу'
+          : 'Продажа подтверждена и отправлена на склад'
+      );
     } catch (err) {
       console.error('Confirm sale error:', err);
       showApiErrors(err, message, 'Не удалось подтвердить продажу');
@@ -573,7 +578,7 @@ const SaleListPage = () => {
                       </td>
                       <td>
                         <span className={`${styles.statusBadge} ${styles[`status${tone[0].toUpperCase()}${tone.slice(1)}`]}`}>
-                          {getSaleStatusLabel(sale.status, sale.status_display)}
+                          {getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}
                         </span>
                       </td>
                       <td>

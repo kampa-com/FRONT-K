@@ -147,7 +147,7 @@ const SaleDeliveriesPage = () => {
                       <span
                         className={`${styles.statusBadge} ${styles[`status${tone[0].toUpperCase()}${tone.slice(1)}`]}`}
                       >
-                        {getSaleStatusLabel(sale.status, sale.status_display)}
+                        {getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}
                       </span>
                     </div>
 

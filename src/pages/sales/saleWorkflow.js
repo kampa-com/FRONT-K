@@ -41,6 +41,8 @@ export const DELIVERY_RESPONSIBLE_OPTIONS = [
 
 export const getEntityId = (value) => value?.id || value || null;
 
+export const isSubmittedToAdmin = (sale) => Boolean(sale?.submitted_to_admin_at);
+
 export const isAdminSaleRole = (role) => ADMIN_SALE_ROLES.includes(role);
 export const canUseWarehouseQueue = (role) => WAREHOUSE_SALE_ROLES.includes(role);
 export const canUseDeliveryCabinet = (role) => DELIVERY_SALE_ROLES.includes(role);
@@ -48,7 +50,10 @@ export const canReviewPayments = (role) => PAYMENT_REVIEW_ROLES.includes(role);
 
 const hasBrokenEncoding = (value) => /(?:Гђ|Г‘|Р)/.test(value?.slice(0, 2) || '');
 
-export const getSaleStatusLabel = (status, statusDisplay) =>
+export const getSaleStatusLabel = (status, statusDisplay, submittedToAdminAt = null) =>
+  (status === 'draft' && submittedToAdminAt
+    ? '\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e \u0430\u0434\u043c\u0438\u043d\u0443'
+    : null) ||
   (statusDisplay && !hasBrokenEncoding(statusDisplay) ? statusDisplay : null) ||
   SALE_STATUS_OPTIONS.find((option) => option.value === status)?.label ||
   status ||
@@ -92,11 +97,16 @@ export const canEditSale = (sale, user) => {
     return !FINAL_SALE_STATUSES.includes(sale.status);
   }
 
-  return sale.status === 'draft' && user.role === ROLES.AGENT;
+  return sale.status === 'draft' && !isSubmittedToAdmin(sale) && user.role === ROLES.AGENT;
 };
 
-export const canDeleteSale = (sale, user) =>
-  isAdminSaleRole(user?.role) && !FINAL_SALE_STATUSES.includes(sale?.status);
+export const canDeleteSale = (sale, user) => {
+  if (isAdminSaleRole(user?.role)) {
+    return !FINAL_SALE_STATUSES.includes(sale?.status);
+  }
+
+  return user?.role === ROLES.AGENT && sale?.status === 'draft' && !isSubmittedToAdmin(sale);
+};
 
 export const canCancelSale = (sale, user) =>
   isAdminSaleRole(user?.role) && !FINAL_SALE_STATUSES.includes(sale?.status);
@@ -125,6 +135,7 @@ export const canOperateDelivery = (sale, user) => {
 export const getAvailableSaleActions = (sale, user) => {
   const role = user?.role;
   const admin = isAdminSaleRole(role);
+  const agent = role === ROLES.AGENT;
   const deliveryOwner = canOperateDelivery(sale, user);
   const warehouseRole = canUseWarehouseQueue(role);
   const paymentReviewer = canReviewPayments(role);
@@ -135,7 +146,9 @@ export const getAvailableSaleActions = (sale, user) => {
     role === ROLES.WAREHOUSE_KEEPER;
 
   return {
-    confirm: admin && sale.status === 'draft',
+    confirm:
+      sale.status === 'draft' &&
+      ((admin && isSubmittedToAdmin(sale)) || (agent && !isSubmittedToAdmin(sale))),
     cancel: canCancelSale(sale, user),
     unload: warehouseRole && sale.status === 'confirmed',
     markDelivered: deliveryOwner && sale.status === 'shipped',

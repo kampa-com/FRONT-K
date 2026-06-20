@@ -26,6 +26,42 @@ const getItemName = (item, index) =>
 const getItemUnit = (item) => item.unit_display || item.unit || 'ед.';
 const toQty = (value) => Number(value || 0).toFixed(2);
 
+const normalizeQty = (value) => {
+  const numeric = Number(value || 0);
+  return Number.isInteger(numeric) ? String(numeric) : numeric.toFixed(2);
+};
+
+const getItemPackageMeta = (item) => {
+  if (!item?.package_name || !item?.package_quantity) {
+    return null;
+  }
+
+  const packageQuantity = Number(item.package_quantity || 0);
+  const baseQuantity = Number(item.quantity || 0);
+
+  if (packageQuantity <= 0 || baseQuantity <= 0) {
+    return null;
+  }
+
+  return {
+    packageName: item.package_name,
+    unitsPerPackage: baseQuantity / packageQuantity,
+  };
+};
+
+const formatQuantityWithBoxes = (value, item) => {
+  const quantity = Number(value || 0);
+  const baseText = `${toQty(quantity)} ${getItemUnit(item)}`;
+  const packageMeta = getItemPackageMeta(item);
+
+  if (!packageMeta || packageMeta.unitsPerPackage <= 0) {
+    return baseText;
+  }
+
+  const packageCount = quantity / packageMeta.unitsPerPackage;
+  return `${baseText} (${normalizeQty(packageCount)} ${packageMeta.packageName})`;
+};
+
 const buildInitialAcceptedMap = (purchase) =>
   getPurchaseItems(purchase).reduce((acc, item) => {
     if (!item?.id) {
@@ -283,10 +319,10 @@ const WarehouseReceivingPage = () => {
                     </span>
                     <span>
                       Возврат поставщику:{' '}
-                      {toQty(
-                        Math.max(Number(item.quantity || 0) - Number(acceptedDrafts[item.id] || 0), 0)
-                      )}{' '}
-                      {getItemUnit(item)}
+                      {formatQuantityWithBoxes(
+                        Math.max(Number(item.quantity || 0) - Number(acceptedDrafts[item.id] || 0), 0),
+                        item
+                      )}
                     </span>
                   </div>
                   <label className={styles.itemEditorField}>

@@ -83,7 +83,7 @@ const SaleWarehouseQueuePage = () => {
                       <td>{sale.customer_name || '-'}</td>
                       <td>{sale.warehouse_name || '-'}</td>
                       <td>{getDeliveryResponsibleLabel(sale)}</td>
-                      <td>{getSaleStatusLabel(sale.status, sale.status_display)}</td>
+                      <td>{getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}</td>
                       <td className={styles.total}>
                         {Number(sale.total_amount || 0).toLocaleString('ru-RU')} сом
                       </td>
