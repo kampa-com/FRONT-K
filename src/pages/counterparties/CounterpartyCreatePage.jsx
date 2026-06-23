@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input, Card } from '@/components/ui';
 import { Select, Switch, message } from 'antd';
 import { Users, ArrowLeft } from 'lucide-react';
 import { useCreateCustomerMutation } from '@/api/customerApi';
 import { useCreateSupplierMutation } from '@/api/supplierApi';
+import { selectCurrentUser } from '@/store/slices/authSlice';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from './CounterpartyCreatePage.module.scss';
 
@@ -44,11 +46,13 @@ const buildPayload = (formData) => {
 
 const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
   const basePath = partyType === 'supplier' ? '/suppliers' : '/customers';
   const [formData, setFormData] = useState(getEmptyForm(partyType));
   const [createCustomer, { isLoading: isCreatingCustomer }] = useCreateCustomerMutation();
   const [createSupplier, { isLoading: isCreatingSupplier }] = useCreateSupplierMutation();
   const isLoading = isCreatingCustomer || isCreatingSupplier;
+  const isAgentCustomerFlow = partyType === 'customer' && currentUser?.role === 'agent';
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -61,7 +65,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
         message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
       });
     } else {
-      message.error('Ошибка при создании');
+      message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u0441\u043e\u0437\u0434\u0430\u043d\u0438\u0438');
     }
   };
 
@@ -72,10 +76,10 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
     try {
       if (formData.type === 'supplier') {
         await createSupplier(payload).unwrap();
-        message.success('Поставщик создан');
+        message.success('\u041f\u043e\u0441\u0442\u0430\u0432\u0449\u0438\u043a \u0441\u043e\u0437\u0434\u0430\u043d');
       } else {
         await createCustomer(payload).unwrap();
-        message.success('Клиент создан');
+        message.success('\u041a\u043b\u0438\u0435\u043d\u0442 \u0441\u043e\u0437\u0434\u0430\u043d');
       }
 
       navigate(basePath);
@@ -90,7 +94,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
       <div className={styles.header}>
         <Button variant="ghost" onClick={() => navigate(basePath)}>
           <ArrowLeft size={20} />
-          Назад
+          \u041d\u0430\u0437\u0430\u0434
         </Button>
       </div>
 
@@ -99,18 +103,20 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
           <div className={styles.titleSection}>
             <Users className={styles.icon} />
             <h2 className={styles.title}>
-              {partyType === 'supplier' ? 'Создание поставщика' : 'Создание клиента'}
+              {partyType === 'supplier'
+                ? '\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u043f\u043e\u0441\u0442\u0430\u0432\u0449\u0438\u043a\u0430'
+                : '\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u0430'}
             </h2>
           </div>
         }
       >
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Основная информация</h3>
+            <h3 className={styles.sectionTitle}>\u041e\u0441\u043d\u043e\u0432\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f</h3>
             <div className={styles.grid}>
               <Input
                 name="name"
-                placeholder="Название"
+                placeholder="\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435"
                 value={formData.name}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -119,7 +125,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="legal_name"
-                placeholder="Юридическое название"
+                placeholder="\u042e\u0440\u0438\u0434\u0438\u0447\u0435\u0441\u043a\u043e\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435"
                 value={formData.legal_name}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -127,7 +133,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="inn"
-                placeholder="ИНН"
+                placeholder="\u0418\u041d\u041d"
                 value={formData.inn}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -135,7 +141,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="contact_person"
-                placeholder="Контактное лицо"
+                placeholder="\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u043d\u043e\u0435 \u043b\u0438\u0446\u043e"
                 value={formData.contact_person}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -144,7 +150,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
               <Input
                 name="phone"
                 type="tel"
-                placeholder="Телефон"
+                placeholder="\u0422\u0435\u043b\u0435\u0444\u043e\u043d"
                 value={formData.phone}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -161,7 +167,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="address"
-                placeholder="Адрес"
+                placeholder="\u0410\u0434\u0440\u0435\u0441"
                 value={formData.address}
                 onChange={handleChange}
                 className={styles.fullWidth}
@@ -170,7 +176,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               {partyType === 'customer' && (
                 <div className={styles.inputGroup}>
-                  <label className={styles.label}>Тип цены</label>
+                  <label className={styles.label}>\u0422\u0438\u043f \u0446\u0435\u043d\u044b</label>
                   <Select
                     value={formData.price_type}
                     onChange={(value) => setFormData((prev) => ({ ...prev, price_type: value }))}
@@ -181,7 +187,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
               )}
 
               <div className={styles.inputGroup}>
-                <label className={styles.label}>Активен</label>
+                <label className={styles.label}>\u0410\u043a\u0442\u0438\u0432\u0435\u043d</label>
                 <Switch
                   checked={formData.is_active}
                   onChange={(checked) => setFormData((prev) => ({ ...prev, is_active: checked }))}
@@ -191,11 +197,19 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
             </div>
           </div>
 
+          {isAgentCustomerFlow && (
+            <div className={styles.section}>
+              <p className={styles.sectionTitle}>
+                \u041a\u043b\u0438\u0435\u043d\u0442 \u0431\u0443\u0434\u0435\u0442 \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438 \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d \u043a \u0432\u0430\u043c \u043a\u0430\u043a \u043a \u0430\u0433\u0435\u043d\u0442\u0443.
+              </p>
+            </div>
+          )}
+
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Примечание</h3>
+            <h3 className={styles.sectionTitle}>\u041f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435</h3>
             <textarea
               name="note"
-              placeholder="Дополнительная информация"
+              placeholder="\u0414\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f"
               value={formData.note}
               onChange={handleChange}
               className={styles.textarea}
@@ -206,10 +220,10 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
           <div className={styles.actions}>
             <Button type="primary" htmlType="submit" loading={isLoading}>
-              Создать
+              \u0421\u043e\u0437\u0434\u0430\u0442\u044c
             </Button>
             <Button htmlType="button" variant="outline" onClick={() => navigate(basePath)} disabled={isLoading}>
-              Отмена
+              \u041e\u0442\u043c\u0435\u043d\u0430
             </Button>
           </div>
         </form>

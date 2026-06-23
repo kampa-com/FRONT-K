@@ -35,7 +35,7 @@ export const customerApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: [{ type: 'Customer', id: 'LIST' }],
+      invalidatesTags: ['Customer', { type: 'Customer', id: 'LIST' }, { type: 'Customer', id: 'SELECT' }],
     }),
 
     updateCustomer: builder.mutation({
@@ -45,8 +45,10 @@ export const customerApi = apiSlice.injectEndpoints({
         body: data,
       }),
       invalidatesTags: (result, error, { id }) => [
+        'Customer',
         { type: 'Customer', id },
         { type: 'Customer', id: 'LIST' },
+        { type: 'Customer', id: 'SELECT' },
       ],
     }),
 
@@ -55,7 +57,7 @@ export const customerApi = apiSlice.injectEndpoints({
         url: `/customers/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: [{ type: 'Customer', id: 'LIST' }],
+      invalidatesTags: ['Customer', { type: 'Customer', id: 'LIST' }, { type: 'Customer', id: 'SELECT' }],
     }),
 
     getCustomerSales: builder.query({

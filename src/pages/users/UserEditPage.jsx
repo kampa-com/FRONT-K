@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, message, Spin } from 'antd';
+import { Button, Card, Form, Input, Select, Spin, message } from 'antd';
 import { ArrowLeft } from 'lucide-react';
+import { useGetCustomersQuery } from '@/api/customerApi';
 import {
   useGetUserByIdQuery,
+  usePartialUpdateUserMutation,
   useSetUserPasswordMutation,
-  useUpdateUserMutation,
 } from '@/api/userApi';
+import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from '@pages/users/UserForm.module.scss';
 
 const roleOptions = [
@@ -19,14 +21,63 @@ const roleOptions = [
   { value: 'agent', label: 'Агент' },
 ];
 
+const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
+
+const getAssignedCustomerIds = (userData) => {
+  if (Array.isArray(userData?.assigned_customer_ids)) {
+    return userData.assigned_customer_ids;
+  }
+
+  if (Array.isArray(userData?.assigned_customers)) {
+    return userData.assigned_customers.map((customer) => customer?.id).filter(Boolean);
+  }
+
+  if (Array.isArray(userData?.customers)) {
+    return userData.customers.map((customer) => customer?.id).filter(Boolean);
+  }
+
+  if (Array.isArray(userData?.customers?.results)) {
+    return userData.customers.results.map((customer) => customer?.id).filter(Boolean);
+  }
+
+  return [];
+};
+
+const getCustomerOptionLabel = (customer) => {
+  const name = customer?.name || customer?.full_name || customer?.legal_name;
+  const phone = customer?.phone || customer?.phone_number || customer?.contact_phone;
+
+  if (name && phone) {
+    return `${name} (${phone})`;
+  }
+
+  return name || phone || customer?.email || `ID ${customer?.id}`;
+};
+
 const UserEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [form] = Form.useForm();
 
   const { data: userData, isLoading: isLoadingUser } = useGetUserByIdQuery(id);
-  const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
+  const [updateUser, { isLoading: isUpdating }] = usePartialUpdateUserMutation();
   const [setUserPassword, { isLoading: isSettingPassword }] = useSetUserPasswordMutation();
+  const selectedRole = Form.useWatch('role', form) || userData?.role || 'manager';
+  const shouldShowAgentPriceType = selectedRole === 'agent';
+  const shouldShowAssignedCustomers = selectedRole === 'agent';
+  const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
+  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery(
+    { page_size: 500 },
+    { skip: !shouldShowAssignedCustomers }
+  );
+  const customerOptions = useMemo(
+    () =>
+      toList(customersData).map((customer) => ({
+        value: customer.id,
+        label: getCustomerOptionLabel(customer),
+      })),
+    [customersData]
+  );
 
   useEffect(() => {
     if (!userData) {
@@ -38,6 +89,8 @@ const UserEditPage = () => {
       email: userData.email,
       phone: userData.phone || '',
       role: userData.role,
+      agent_price_type: userData.agent_price_type || 'standard',
+      assigned_customer_ids: getAssignedCustomerIds(userData),
     });
   }, [userData, form]);
 
@@ -50,6 +103,12 @@ const UserEditPage = () => {
         last_name: nameParts.slice(1).join(' ') || '',
         phone: values.phone,
         role: values.role,
+        ...(values.role === 'agent'
+          ? {
+              agent_price_type: values.agent_price_type || 'standard',
+              assigned_customer_ids: values.assigned_customer_ids || [],
+            }
+          : {}),
       };
 
       await updateUser({ id, ...userUpdateData }).unwrap();
@@ -126,6 +185,34 @@ const UserEditPage = () => {
             >
               <Select options={roleOptions} />
             </Form.Item>
+
+            {shouldShowAgentPriceType && (
+              <Form.Item
+                name="agent_price_type"
+                label="Тип цены агента"
+                rules={[{ required: true, message: 'Выберите тип цены агента' }]}
+              >
+                <Select options={agentPriceOptions} />
+              </Form.Item>
+            )}
+
+            {shouldShowAssignedCustomers && (
+              <Form.Item
+                name="assigned_customer_ids"
+                label="Клиенты агента"
+                extra="Выбранные клиенты будут привязаны к этому агенту. Остальные будут отвязаны."
+              >
+                <Select
+                  mode="multiple"
+                  allowClear
+                  showSearch
+                  optionFilterProp="label"
+                  loading={isLoadingCustomers}
+                  placeholder="Выберите клиентов"
+                  options={customerOptions}
+                />
+              </Form.Item>
+            )}
 
             <Form.Item
               name="password"

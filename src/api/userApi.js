@@ -33,6 +33,14 @@ export const userApi = apiSlice.injectEndpoints({
       providesTags: ['Sale'],
     }),
 
+    getMyDebts: builder.query({
+      query: (params) => ({
+        url: '/users/my_debts/',
+        params,
+      }),
+      providesTags: ['Customer'],
+    }),
+
     getMyReturns: builder.query({
       query: (params) => ({
         url: '/users/my_returns/',
@@ -123,6 +131,7 @@ export const {
   useGetUsersQuery,
   useGetMyCustomersQuery,
   useGetMySalesQuery,
+  useGetMyDebtsQuery,
   useGetMyReturnsQuery,
   useGetUserByIdQuery,
   useUpdateProfileMutation,

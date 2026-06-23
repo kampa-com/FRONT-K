@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 import { Card, Tag } from 'antd';
-import { Mail, Shield, User } from 'lucide-react';
+import { DollarSign, Mail, Shield, User } from 'lucide-react';
 import { selectCurrentUser } from '@store/slices/authSlice';
+import { PRICE_TYPE_LABELS } from '@/utils/pricing';
 import styles from './ProfilePage.module.scss';
 
 const ROLE_LABELS = {
@@ -28,9 +29,24 @@ const ProfilePage = () => {
   const facts = [
     { label: 'ФИО', value: fullName, icon: User },
     { label: 'Email', value: currentUser?.email || 'Не указан', icon: Mail },
-    { label: 'Роль', value: ROLE_LABELS[currentUser?.role] || currentUser?.role || 'Не указана', icon: Shield },
+    {
+      label: 'Роль',
+      value: ROLE_LABELS[currentUser?.role] || currentUser?.role || 'Не указана',
+      icon: Shield,
+    },
     { label: 'Телефон', value: currentUser?.phone || 'Не указан', icon: User },
   ];
+
+  if (currentUser?.role === 'agent') {
+    facts.push({
+      label: 'Тип цены агента',
+      value:
+        currentUser?.agent_price_type_display ||
+        PRICE_TYPE_LABELS[currentUser?.agent_price_type || 'standard'] ||
+        'Не указан',
+      icon: DollarSign,
+    });
+  }
 
   return (
     <div className={styles.container}>

@@ -20,3 +20,14 @@ export const getProductPrice = (product, priceType = 'standard') => {
 
   return product?.selling_price ?? '0.00';
 };
+
+export const getEffectivePriceType = (product, fallback = 'standard') =>
+  product?.effective_price_type || fallback;
+
+export const getEffectiveProductPrice = (product, fallbackPriceType = 'standard') => {
+  if (product?.effective_price !== undefined && product?.effective_price !== null && product?.effective_price !== '') {
+    return product.effective_price;
+  }
+
+  return getProductPrice(product, getEffectivePriceType(product, fallbackPriceType));
+};

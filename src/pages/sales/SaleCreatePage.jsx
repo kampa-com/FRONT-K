@@ -19,7 +19,7 @@ import {
   UNIT_SALE_MODE,
 } from '@/utils/productPackages';
 import { getProductStock, isLowStock } from '@/utils/productStock';
-import { PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
+import { PRICE_TYPE_LABELS, PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { showApiErrors as showSaleApiErrors } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
@@ -80,6 +80,9 @@ const SaleCreatePage = () => {
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
   const isAgent = currentUser?.role === 'agent';
+  const agentPriceType = currentUser?.agent_price_type || 'standard';
+  const agentPriceTypeLabel =
+    currentUser?.agent_price_type_display || PRICE_TYPE_LABELS[agentPriceType] || agentPriceType;
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     sale_type: 'wholesale',
@@ -92,7 +95,7 @@ const SaleCreatePage = () => {
     paymentMethod: 'cash',
     note: '',
     on_credit: false,
-    price_type: 'standard',
+    price_type: agentPriceType,
     delivery_responsible_type: 'agent',
     assigned_agent: undefined,
   });
@@ -148,8 +151,9 @@ const SaleCreatePage = () => {
       assigned_agent: currentUser.id,
       retail_customer_name: '',
       retail_customer_phone: '',
+      price_type: agentPriceType,
     }));
-  }, [currentUser?.id, isAgent]);
+  }, [agentPriceType, currentUser?.id, isAgent]);
 
   useEffect(() => {
     const timerId = setTimeout(() => {
@@ -396,9 +400,9 @@ const SaleCreatePage = () => {
         }
       : {}),
     warehouse: formData.warehouse,
-    price_type: formData.price_type,
+    ...(!isAgent ? { price_type: formData.price_type } : {}),
     delivery_responsible_type: isRetailSale ? 'pickup' : formData.delivery_responsible_type,
-    ...(!isRetailSale && formData.delivery_responsible_type === 'agent' && formData.assigned_agent
+    ...(!isAgent && !isRetailSale && formData.delivery_responsible_type === 'agent' && formData.assigned_agent
       ? { assigned_agent: formData.assigned_agent }
       : {}),
     note: formData.note || '',
@@ -454,7 +458,7 @@ const SaleCreatePage = () => {
       return;
     }
 
-    if (!isRetailSale && formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
+    if (!isAgent && !isRetailSale && formData.delivery_responsible_type === 'agent' && !formData.assigned_agent) {
       message.error('Выберите агента или клиента с назначенным агентом');
       return;
     }
@@ -606,13 +610,19 @@ const SaleCreatePage = () => {
                 </>
               )}
 
-              <Select
-                placeholder="Тип цены"
-                value={formData.price_type}
-                onChange={(value) => handleChange('price_type', value)}
-                disabled={isSubmitting}
-                options={PRICE_TYPE_OPTIONS}
-              />
+              {isAgent ? (
+                <div className={styles.debtPreview}>
+                  {'\u0422\u0438\u043f \u0446\u0435\u043d\u044b: '}<strong>{agentPriceTypeLabel}</strong>
+                </div>
+              ) : (
+                <Select
+                  placeholder={'\u0422\u0438\u043f \u0446\u0435\u043d\u044b'}
+                  value={formData.price_type}
+                  onChange={(value) => handleChange('price_type', value)}
+                  disabled={isSubmitting}
+                  options={PRICE_TYPE_OPTIONS}
+                />
+              )}
 
               <Select
                 placeholder="Склад"
@@ -907,26 +917,22 @@ const SaleCreatePage = () => {
                             </div>
                           </div>
                         </td>
-                        {!isAgent && (
-                          <td data-label="Цена">
-                            <Input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={item.price}
-                              onChange={(event) => {
-                                handleItemChange(item.id, 'price', event.target.value);
-                                handleItemChange(item.id, 'manualPrice', true);
-                              }}
-                              disabled={isSubmitting}
-                            />
-                          </td>
-                        )}
-                        {!isAgent && (
-                          <td data-label="Сумма" className={styles.itemTotal}>
-                            {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
-                          </td>
-                        )}
+                        <td data-label="Цена">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.price}
+                            onChange={(event) => {
+                              handleItemChange(item.id, 'price', event.target.value);
+                              handleItemChange(item.id, 'manualPrice', true);
+                            }}
+                            disabled={isSubmitting || isAgent}
+                          />
+                        </td>
+                        <td data-label="Сумма" className={styles.itemTotal}>
+                          {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                        </td>
                         <td data-label="Действие">
                           {items.length > 1 && (
                             <Button
@@ -954,12 +960,10 @@ const SaleCreatePage = () => {
               </Button>
             </div>
 
-            {!isAgent && (
-              <div className={styles.totalSection}>
-                <span className={styles.totalLabel}>Итого:</span>
-                <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
-              </div>
-            )}
+            <div className={styles.totalSection}>
+              <span className={styles.totalLabel}>Итого:</span>
+              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+            </div>
           </div>
 
           <div className={styles.section}>
@@ -995,3 +999,4 @@ const SaleCreatePage = () => {
 };
 
 export default SaleCreatePage;
+

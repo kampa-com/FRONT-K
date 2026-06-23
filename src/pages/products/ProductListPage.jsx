@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Pagination, Select, Spin, message } from 'antd';
+import { Pagination, Select, Spin, Tag, message } from 'antd';
 import { Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
 import { useDeleteProductMutation, useGetProductsQuery } from '@/api/productApi';
@@ -9,6 +9,7 @@ import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { getRows, getTotal } from '@/utils/apiList';
 import { getActiveProductPackages } from '@/utils/productPackages';
+import { getEffectivePriceType, getEffectiveProductPrice, PRICE_TYPE_LABELS } from '@/utils/pricing';
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import styles from './ProductListPage.module.scss';
 
@@ -31,6 +32,8 @@ const getStockInBoxesText = (product, stock) => {
 
   return `${formatBoxQuantity(stock / unitsPerPackage)} ${primaryPackage.name}`;
 };
+
+const formatMoney = (value) => `${parseFloat(value || 0).toLocaleString('ru-RU')} KGS`;
 
 const ProductListPage = () => {
   const navigate = useNavigate();
@@ -164,9 +167,8 @@ const ProductListPage = () => {
                       <th>Склад</th>
                       <th>Остаток</th>
                       <th>Ед. изм.</th>
-                      <th>Стандарт</th>
-                      <th>Регион</th>
-                      <th>VIP</th>
+                      <th>Цена</th>
+                      <th>Тип цены</th>
                       {!isReadOnly && <th>Действия</th>}
                     </tr>
                   </thead>
@@ -174,7 +176,7 @@ const ProductListPage = () => {
                     {products.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 9 : 10}
+                          colSpan={isReadOnly ? 8 : 9}
                           style={{ textAlign: 'center', padding: '40px' }}
                         >
                           Товары не найдены
@@ -184,6 +186,14 @@ const ProductListPage = () => {
                       products.map((product) => {
                         const stock = getProductStock(product);
                         const stockInBoxesText = getStockInBoxesText(product, stock);
+                        const effectivePriceType = getEffectivePriceType(
+                          product,
+                          currentUser?.agent_price_type || 'standard'
+                        );
+                        const effectivePriceLabel =
+                          product.effective_price_type_display ||
+                          PRICE_TYPE_LABELS[effectivePriceType] ||
+                          effectivePriceType;
 
                         return (
                           <tr key={product.id}>
@@ -204,20 +214,11 @@ const ProductListPage = () => {
                               ) : null}
                             </td>
                             <td>{product.unit_display || product.unit}</td>
-                            <td className={styles.price}>
-                              {parseFloat(product.selling_price || 0).toLocaleString('ru-RU')} KGS
-                            </td>
-                            <td className={styles.price}>
-                              {parseFloat(
-                                product.regional_price || product.selling_price || 0
-                              ).toLocaleString('ru-RU')}{' '}
-                              KGS
-                            </td>
-                            <td className={styles.price}>
-                              {parseFloat(product.vip_price || product.selling_price || 0).toLocaleString(
-                                'ru-RU'
-                              )}{' '}
-                              KGS
+                            <td className={styles.price}>{formatMoney(getEffectiveProductPrice(product, effectivePriceType))}</td>
+                            <td>
+                              <Tag color={effectivePriceType === 'vip' ? 'gold' : effectivePriceType === 'regional' ? 'blue' : 'default'}>
+                                {effectivePriceLabel}
+                              </Tag>
                             </td>
                             {!isReadOnly && (
                               <td>

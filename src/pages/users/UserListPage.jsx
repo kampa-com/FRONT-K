@@ -4,6 +4,7 @@ import { Button, Input, Space, Table, Tag, message } from 'antd';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useDeleteUserMutation, useGetUsersQuery } from '@/api/userApi';
 import { getRows, getTotal } from '@/utils/apiList';
+import { PRICE_TYPE_LABELS } from '@/utils/pricing';
 import styles from '@pages/users/UserListPage.module.scss';
 
 const ROLE_LABELS = {
@@ -104,6 +105,14 @@ const UserListPage = () => {
       render: (role) => <Tag color={getRoleTagColor(role)}>{ROLE_LABELS[role] || role}</Tag>,
     },
     {
+      title: 'Тип цены агента',
+      key: 'agent_price_type',
+      render: (_, record) =>
+        record.role === 'agent'
+          ? record.agent_price_type_display || PRICE_TYPE_LABELS[record.agent_price_type || 'standard'] || '-'
+          : '—',
+    },
+    {
       title: 'Телефон',
       key: 'phone',
       render: (_, record) => getUserPhone(record),
@@ -175,7 +184,7 @@ const UserListPage = () => {
         dataSource={users}
         rowKey="id"
         loading={isLoading}
-        scroll={{ x: 900 }}
+        scroll={{ x: 1080 }}
         pagination={{
           current: page,
           pageSize,

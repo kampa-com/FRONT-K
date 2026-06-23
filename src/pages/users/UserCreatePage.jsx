@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Form, Input, Select, message } from 'antd';
 import { ArrowLeft } from 'lucide-react';
 import { useCreateUserMutation } from '@/api/userApi';
+import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from '@pages/users/UserForm.module.scss';
 
 const roleOptions = [
@@ -18,6 +20,9 @@ const UserCreatePage = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [createUser, { isLoading }] = useCreateUserMutation();
+  const selectedRole = Form.useWatch('role', form) || 'manager';
+  const shouldShowAgentPriceType = selectedRole === 'agent';
+  const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
 
   const handleSubmit = async (values) => {
     try {
@@ -28,6 +33,9 @@ const UserCreatePage = () => {
         last_name: values.last_name || '',
         phone: values.phone,
         role: values.role,
+        ...(values.role === 'agent'
+          ? { agent_price_type: values.agent_price_type || 'standard' }
+          : {}),
       };
 
       await createUser(userData).unwrap();
@@ -53,7 +61,13 @@ const UserCreatePage = () => {
       </div>
 
       <Card title={<h2 className={styles.formTitle}>Основная информация</h2>}>
-        <Form form={form} onFinish={handleSubmit} layout="vertical" className={styles.form}>
+        <Form
+          form={form}
+          onFinish={handleSubmit}
+          layout="vertical"
+          className={styles.form}
+          initialValues={{ role: 'manager', agent_price_type: 'standard' }}
+        >
           <div className={styles.formGrid}>
             <Form.Item
               name="first_name"
@@ -89,11 +103,20 @@ const UserCreatePage = () => {
             <Form.Item
               name="role"
               label="Роль"
-              initialValue="manager"
               rules={[{ required: true, message: 'Пожалуйста, выберите роль' }]}
             >
               <Select options={roleOptions} />
             </Form.Item>
+
+            {shouldShowAgentPriceType && (
+              <Form.Item
+                name="agent_price_type"
+                label="Тип цены агента"
+                rules={[{ required: true, message: 'Выберите тип цены агента' }]}
+              >
+                <Select options={agentPriceOptions} />
+              </Form.Item>
+            )}
 
             <Form.Item
               name="password"
