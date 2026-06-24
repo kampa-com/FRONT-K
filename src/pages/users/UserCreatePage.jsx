@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, message } from 'antd';
+import { Alert, Button, Card, Form, Input, Select, message } from 'antd';
 import { ArrowLeft } from 'lucide-react';
 import { useCreateUserMutation } from '@/api/userApi';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
@@ -148,6 +148,16 @@ const UserCreatePage = () => {
               <Input.Password placeholder="********" />
             </Form.Item>
           </div>
+
+          {shouldShowAgentPriceType && (
+            <Alert
+              type="info"
+              showIcon
+              message="Клиентов можно назначить после создания агента"
+              description="Сначала создайте агента, затем откройте его редактирование и выберите клиентов в поле назначения."
+              style={{ marginBottom: 16 }}
+            />
+          )}
 
           <div className={styles.formActions}>
             <Button type="primary" htmlType="submit" loading={isLoading}>

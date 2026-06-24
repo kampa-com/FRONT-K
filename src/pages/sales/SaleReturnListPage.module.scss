@@ -293,3 +293,47 @@
     width: 100%;
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 760px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+  }
+
+  .titleSection {
+    gap: $spacing-sm;
+  }
+
+  .filters,
+  .formGrid,
+  .section {
+    gap: $spacing-sm;
+  }
+
+  .sectionTitle {
+    font-size: $font-md;
+  }
+
+  .table tr,
+  .itemsTable table tr,
+  .drawerTable tr {
+    padding: 8px;
+  }
+
+  .totalSection {
+    padding: 10px 12px;
+  }
+
+  .totalValue {
+    font-size: $font-lg;
+  }
+
+  .textarea {
+    min-height: 64px;
+    padding: 8px 10px;
+    font-size: $font-sm;
+  }
+}

@@ -437,3 +437,76 @@
     font-size: $font-xs;
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 760px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+    line-height: 1.2;
+  }
+
+  .saleCard :global(.ant-card-head) {
+    padding: 0 12px;
+    min-height: 48px;
+  }
+
+  .saleCard :global(.ant-card-head-title) {
+    padding: 12px 0;
+    font-size: $font-md;
+  }
+
+  .saleCard :global(.ant-card-body) {
+    padding: 12px;
+  }
+
+  .form {
+    gap: $spacing-md;
+  }
+
+  .sectionTitle {
+    font-size: $font-md;
+  }
+
+  .grid {
+    gap: $spacing-sm;
+  }
+
+  .label {
+    font-size: $font-xs;
+  }
+
+  .itemsTable {
+    border-radius: 10px;
+  }
+
+  .itemsTable table {
+    min-width: 560px;
+  }
+
+  .itemsTable th,
+  .itemsTable td {
+    padding: 8px;
+    font-size: $font-xs;
+  }
+
+  .totalSection {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .totalLabel {
+    font-size: $font-md;
+  }
+
+  .totalValue {
+    font-size: $font-lg;
+  }
+
+  .textarea {
+    padding: 8px 10px;
+    font-size: $font-sm;
+  }
+}

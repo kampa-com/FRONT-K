@@ -202,3 +202,38 @@
     }
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 767px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+  }
+
+  .saleListCard :global(.ant-card-head) {
+    padding: 0 12px;
+    min-height: 48px;
+  }
+
+  .saleListCard :global(.ant-card-head-title) {
+    padding: 12px 0;
+    font-size: $font-md;
+  }
+
+  .saleListCard :global(.ant-card-body) {
+    padding: 12px;
+  }
+
+  .table th,
+  .table td {
+    padding: 8px;
+    font-size: $font-xs;
+  }
+
+  .actionMenuButton {
+    min-width: 0;
+    width: 100%;
+  }
+}

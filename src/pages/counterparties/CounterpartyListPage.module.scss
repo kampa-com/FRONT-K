@@ -210,3 +210,42 @@
     }
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 767px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+  }
+
+  .filters {
+    gap: $spacing-sm;
+    margin-bottom: $spacing-sm;
+  }
+
+  .searchInput {
+    padding: 10px 12px 10px 38px;
+    font-size: $font-sm;
+  }
+
+  .searchIcon {
+    left: 12px;
+  }
+
+  .typeFilters {
+    gap: 6px;
+  }
+
+  .filterBtn {
+    padding: 7px 10px;
+    font-size: $font-xs;
+  }
+
+  .table th,
+  .table td {
+    padding: 8px;
+    font-size: $font-xs;
+  }
+}

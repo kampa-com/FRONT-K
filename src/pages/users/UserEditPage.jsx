@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, Form, Input, Select, Spin, message } from 'antd';
 import { ArrowLeft } from 'lucide-react';
-import { useGetCustomersQuery } from '@/api/customerApi';
+import { useGetCustomersSelectQuery } from '@/api/customerApi';
 import {
   useGetUserByIdQuery,
   usePartialUpdateUserMutation,
@@ -21,26 +21,57 @@ const roleOptions = [
   { value: 'agent', label: 'Агент' },
 ];
 
-const toList = (data) => (Array.isArray(data) ? data : data?.results || []);
-
-const getAssignedCustomerIds = (userData) => {
-  if (Array.isArray(userData?.assigned_customer_ids)) {
-    return userData.assigned_customer_ids;
+const toList = (data) => {
+  if (Array.isArray(data)) {
+    return data;
   }
 
-  if (Array.isArray(userData?.assigned_customers)) {
-    return userData.assigned_customers.map((customer) => customer?.id).filter(Boolean);
+  if (Array.isArray(data?.results)) {
+    return data.results;
   }
 
-  if (Array.isArray(userData?.customers)) {
-    return userData.customers.map((customer) => customer?.id).filter(Boolean);
+  if (Array.isArray(data?.customers)) {
+    return data.customers;
   }
 
-  if (Array.isArray(userData?.customers?.results)) {
-    return userData.customers.results.map((customer) => customer?.id).filter(Boolean);
+  if (Array.isArray(data?.customers?.results)) {
+    return data.customers.results;
   }
 
   return [];
+};
+
+const normalizeId = (value) => {
+  if (value === null || value === undefined || value === '') {
+    return undefined;
+  }
+
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value);
+  }
+
+  return value;
+};
+
+const getAssignedCustomerIds = (userData) => {
+  const rawValues =
+    userData?.assigned_customer_ids ||
+    userData?.assigned_customers ||
+    userData?.customers?.results ||
+    userData?.customers ||
+    [];
+
+  if (!Array.isArray(rawValues)) {
+    return [];
+  }
+
+  return rawValues
+    .map((item) => normalizeId(typeof item === 'object' ? item?.id : item))
+    .filter((value) => value !== undefined);
 };
 
 const getCustomerOptionLabel = (customer) => {
@@ -66,14 +97,14 @@ const UserEditPage = () => {
   const shouldShowAgentPriceType = selectedRole === 'agent';
   const shouldShowAssignedCustomers = selectedRole === 'agent';
   const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
-  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersQuery(
-    { page_size: 500 },
+  const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery(
+    { page_size: 1000 },
     { skip: !shouldShowAssignedCustomers }
   );
   const customerOptions = useMemo(
     () =>
       toList(customersData).map((customer) => ({
-        value: customer.id,
+        value: normalizeId(customer.id),
         label: getCustomerOptionLabel(customer),
       })),
     [customersData]
@@ -106,7 +137,9 @@ const UserEditPage = () => {
         ...(values.role === 'agent'
           ? {
               agent_price_type: values.agent_price_type || 'standard',
-              assigned_customer_ids: values.assigned_customer_ids || [],
+              assigned_customer_ids: (values.assigned_customer_ids || [])
+                .map(normalizeId)
+                .filter((value) => value !== undefined),
             }
           : {}),
       };

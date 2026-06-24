@@ -79,3 +79,47 @@
     flex-direction: column;
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 767px) {
+  .container {
+    padding: 10px;
+  }
+
+  .title {
+    margin-bottom: 12px;
+    font-size: 22px;
+  }
+
+  .profileCard {
+    border-radius: 12px;
+  }
+
+  .hero {
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .email {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .facts {
+    gap: 10px;
+  }
+
+  .factCard {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .factValue {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+}

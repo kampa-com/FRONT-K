@@ -186,3 +186,53 @@
     }
   }
 }
+/* agent-mobile-compact */
+@media (max-width: 760px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+  }
+
+  .hero {
+    padding: 12px;
+    gap: $spacing-sm;
+    border-radius: 10px;
+  }
+
+  .counter {
+    min-width: 0;
+    padding: 10px;
+
+    strong {
+      font-size: $font-xl;
+    }
+  }
+
+  .deliveryGrid {
+    grid-template-columns: 1fr;
+    gap: $spacing-sm;
+  }
+
+  .factList {
+    gap: 8px;
+
+    div {
+      gap: 8px;
+      padding: 8px 10px;
+    }
+  }
+
+  .note {
+    min-height: 60px;
+    margin: $spacing-sm 0;
+    padding: 8px 10px;
+    font-size: $font-sm;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+}
