@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, Form, Input, Select, Spin, message } from 'antd';
 import { ArrowLeft } from 'lucide-react';
@@ -8,6 +8,7 @@ import {
   usePartialUpdateUserMutation,
   useSetUserPasswordMutation,
 } from '@/api/userApi';
+import { useDebounce } from '@/hooks/useDebounce';
 import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from '@pages/users/UserForm.module.scss';
 
@@ -130,10 +131,39 @@ const getCustomerOptionLabel = (customer) => {
   return name || phone || customer?.email || `ID ${customer?.id}`;
 };
 
+const toCustomerOption = (customer) => {
+  const value = normalizeId(customer?.value ?? customer?.id);
+
+  if (value === undefined) {
+    return null;
+  }
+
+  return {
+    value,
+    label: customer?.label || getCustomerOptionLabel(customer),
+  };
+};
+
+const mergeSelectOptions = (current, next) => {
+  const map = new Map(current.map((item) => [String(item.value), item]));
+
+  next.forEach((item) => {
+    if (item?.value !== undefined) {
+      map.set(String(item.value), item);
+    }
+  });
+
+  return Array.from(map.values());
+};
+
 const UserEditPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [form] = Form.useForm();
+  const [customerSearch, setCustomerSearch] = useState('');
+  const debouncedCustomerSearch = useDebounce(customerSearch.trim(), 300);
+  const [customerPage, setCustomerPage] = useState(1);
+  const [customerOptions, setCustomerOptions] = useState([]);
 
   const { data: userData, isLoading: isLoadingUser } = useGetUserByIdQuery(id);
   const [updateUser, { isLoading: isUpdating }] = usePartialUpdateUserMutation();
@@ -144,28 +174,32 @@ const UserEditPage = () => {
   const isAgentRole = selectedRole === 'agent' || persistedRole === 'agent' || hasAgentFields(userData);
   const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery(
-    { page_size: 1000 },
+    {
+      page: customerPage,
+      page_size: 20,
+      ...(debouncedCustomerSearch ? { search: debouncedCustomerSearch } : {}),
+    },
     { skip: !isAgentRole }
   );
   const assignedCustomers = useMemo(() => getAssignedCustomers(userData), [userData]);
-  const customerOptions = useMemo(() => {
-    const optionsMap = new Map();
+  const assignedCustomerOptions = useMemo(
+    () => assignedCustomers.map(toCustomerOption).filter(Boolean),
+    [assignedCustomers]
+  );
+  const hasMoreCustomers = Boolean(customersData?.next);
 
-    [...toList(customersData), ...assignedCustomers].forEach((customer) => {
-      const value = normalizeId(customer?.value ?? customer?.id);
+  useEffect(() => {
+    setCustomerPage(1);
+    setCustomerOptions(assignedCustomerOptions);
+  }, [assignedCustomerOptions, debouncedCustomerSearch]);
 
-      if (value === undefined) {
-        return;
-      }
+  useEffect(() => {
+    const nextOptions = toList(customersData).map(toCustomerOption).filter(Boolean);
 
-      optionsMap.set(value, {
-        value,
-        label: customer?.label || getCustomerOptionLabel(customer),
-      });
-    });
-
-    return Array.from(optionsMap.values());
-  }, [assignedCustomers, customersData]);
+    setCustomerOptions((prev) =>
+      mergeSelectOptions(customerPage === 1 ? assignedCustomerOptions : prev, nextOptions)
+    );
+  }, [assignedCustomerOptions, customerPage, customersData]);
 
   useEffect(() => {
     if (!userData) {
@@ -296,7 +330,23 @@ const UserEditPage = () => {
                   mode="multiple"
                   allowClear
                   showSearch
-                  optionFilterProp="label"
+                  filterOption={false}
+                  onSearch={setCustomerSearch}
+                  onPopupScroll={(event) => {
+                    if (!hasMoreCustomers || isLoadingCustomers) {
+                      return;
+                    }
+
+                    const target = event.target;
+                    const reachedBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 16;
+
+                    if (reachedBottom) {
+                      setCustomerPage((prev) => prev + 1);
+                    }
+                  }}
+                  onSelect={(value, option) => {
+                    setCustomerOptions((prev) => mergeSelectOptions(prev, [{ value, label: option?.label }]));
+                  }}
                   loading={isLoadingCustomers}
                   placeholder={'\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432'}
                   options={customerOptions}
