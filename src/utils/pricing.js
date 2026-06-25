@@ -1,7 +1,7 @@
 export const PRICE_TYPE_OPTIONS = [
-  { value: 'standard', label: 'Стандартная цена' },
-  { value: 'regional', label: 'Региональная цена' },
-  { value: 'vip', label: 'VIP цена' },
+  { value: 'standard', label: '\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f \u0446\u0435\u043d\u0430' },
+  { value: 'regional', label: '\u0420\u0435\u0433\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u0430\u044f \u0446\u0435\u043d\u0430' },
+  { value: 'vip', label: 'VIP \u0446\u0435\u043d\u0430' },
 ];
 
 export const PRICE_TYPE_LABELS = PRICE_TYPE_OPTIONS.reduce(

@@ -8,15 +8,15 @@ import { PRICE_TYPE_LABELS } from '@/utils/pricing';
 import styles from '@pages/users/UserListPage.module.scss';
 
 const ROLE_LABELS = {
-  super_admin: 'Супер-администратор',
-  company_admin: 'Администратор компании',
-  manager: 'Менеджер',
-  accountant: 'Бухгалтер',
-  employee: 'Сотрудник',
-  driver: 'Водитель',
-  warehouse_worker: 'Кладовщик',
-  warehouse_keeper: 'Кладовщик',
-  agent: 'Агент',
+  super_admin: '\u0421\u0443\u043f\u0435\u0440-\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440',
+  company_admin: '\u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438',
+  manager: '\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440',
+  accountant: '\u0411\u0443\u0445\u0433\u0430\u043b\u0442\u0435\u0440',
+  employee: '\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a',
+  driver: '\u0412\u043e\u0434\u0438\u0442\u0435\u043b\u044c',
+  warehouse_worker: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a',
+  warehouse_keeper: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a',
+  agent: '\u0410\u0433\u0435\u043d\u0442',
 };
 
 const getRoleTagColor = (role) => {
@@ -73,22 +73,22 @@ const UserListPage = () => {
   const totalUsers = getTotal(data);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Вы уверены, что хотите удалить этого пользователя?')) {
+    if (!window.confirm('\u0412\u044b \u0443\u0432\u0435\u0440\u0435\u043d\u044b, \u0447\u0442\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u044d\u0442\u043e\u0433\u043e \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f?')) {
       return;
     }
 
     try {
       await deleteUser(id).unwrap();
-      message.success('Пользователь успешно удален');
+      message.success('\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u0443\u0434\u0430\u043b\u0435\u043d');
     } catch (deleteError) {
       console.error('Delete user error:', deleteError);
-      message.error('Ошибка при удалении пользователя');
+      message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0438 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f');
     }
   };
 
   const columns = [
     {
-      title: 'Имя',
+      title: '\u0418\u043c\u044f',
       key: 'full_name',
       render: (_, record) => getUserFullName(record),
       sorter: (a, b) => getUserFullName(a).localeCompare(getUserFullName(b)),
@@ -99,34 +99,34 @@ const UserListPage = () => {
       key: 'email',
     },
     {
-      title: 'Роль',
+      title: '\u0420\u043e\u043b\u044c',
       dataIndex: 'role',
       key: 'role',
       render: (role) => <Tag color={getRoleTagColor(role)}>{ROLE_LABELS[role] || role}</Tag>,
     },
     {
-      title: 'Тип цены агента',
+      title: '\u0422\u0438\u043f \u0446\u0435\u043d\u044b \u0430\u0433\u0435\u043d\u0442\u0430',
       key: 'agent_price_type',
       render: (_, record) =>
         record.role === 'agent'
           ? record.agent_price_type_display || PRICE_TYPE_LABELS[record.agent_price_type || 'standard'] || '-'
-          : '—',
+          : '\u2014',
     },
     {
-      title: 'Телефон',
+      title: '\u0422\u0435\u043b\u0435\u0444\u043e\u043d',
       key: 'phone',
       render: (_, record) => getUserPhone(record),
     },
     {
-      title: 'Статус',
+      title: '\u0421\u0442\u0430\u0442\u0443\u0441',
       dataIndex: 'is_active',
       key: 'is_active',
       render: (isActive) => (
-        <Tag color={isActive ? 'green' : 'red'}>{isActive ? 'Активен' : 'Неактивен'}</Tag>
+        <Tag color={isActive ? 'green' : 'red'}>{isActive ? '\u0410\u043a\u0442\u0438\u0432\u0435\u043d' : '\u041d\u0435\u0430\u043a\u0442\u0438\u0432\u0435\u043d'}</Tag>
       ),
     },
     {
-      title: 'Действия',
+      title: '\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044f',
       key: 'actions',
       render: (_, record) => (
         <Space size="middle">
@@ -147,7 +147,7 @@ const UserListPage = () => {
   ];
 
   if (error) {
-    message.error('Ошибка загрузки пользователей');
+    message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0438 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439');
   }
 
   return (
@@ -155,17 +155,17 @@ const UserListPage = () => {
       <div className={styles.header}>
         <div className={styles.titleSection}>
           <Users className={styles.icon} />
-          <h1 className={styles.title}>Пользователи</h1>
+          <h1 className={styles.title}>{'\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0438'}</h1>
         </div>
         <Button type="primary" onClick={() => navigate('/users/create')}>
           <Plus size={20} />
-          Добавить пользователя
+          {'\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f'}
         </Button>
       </div>
 
       <div className={styles.filters}>
         <Input.Search
-          placeholder="Поиск по имени или email"
+          placeholder={'\u041f\u043e\u0438\u0441\u043a \u043f\u043e \u0438\u043c\u0435\u043d\u0438 \u0438\u043b\u0438 email'}
           onChange={(event) => {
             setPage(1);
             setSearchText(event.target.value);
@@ -190,7 +190,7 @@ const UserListPage = () => {
           pageSize,
           total: totalUsers,
           showSizeChanger: true,
-          showTotal: (total) => `Всего ${total} пользователей`,
+          showTotal: (total) => `\u0412\u0441\u0435\u0433\u043e ${total} \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439`,
           onChange: (nextPage, nextPageSize) => {
             setPage(nextPage);
             setPageSize(nextPageSize);

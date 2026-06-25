@@ -752,7 +752,6 @@ const SaleCreatePage = () => {
                     <th style={{ width: '170px' }}>Количество</th>
                     {!isAgent && <th style={{ width: '140px' }}>Цена</th>}
                     {!isAgent && <th style={{ width: '140px' }}>Сумма</th>}
-                    <th style={{ width: '50px' }} />
                   </tr>
                 </thead>
                 <tbody>
@@ -768,6 +767,18 @@ const SaleCreatePage = () => {
                         <td data-label="Товар">
                           <div className={styles.itemRowHeader}>
                             <span className={styles.itemRowIndex}>Товар #{index + 1}</span>
+                            {items.length > 1 && (
+                              <Button
+                                htmlType="button"
+                                variant="ghost"
+                                size="icon"
+                                className={styles.removeItemButton}
+                                onClick={() => removeItem(item.id)}
+                                disabled={isSubmitting}
+                              >
+                                <Trash2 size={16} />
+                              </Button>
+                            )}
                           </div>
                           <Select
                             placeholder="Выберите товар"
@@ -933,31 +944,11 @@ const SaleCreatePage = () => {
                         <td data-label="Сумма" className={styles.itemTotal}>
                           {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
                         </td>
-                        <td data-label="Действие">
-                          {items.length > 1 && (
-                            <Button
-                              htmlType="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeItem(item.id)}
-                              disabled={isSubmitting}
-                            >
-                              <Trash2 size={18} />
-                            </Button>
-                          )}
-                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
-
-            <div className={styles.addMoreButton}>
-              <Button htmlType="button" variant="outline" onClick={addItem} disabled={isSubmitting}>
-                <Plus size={16} />
-                Добавить товар еще
-              </Button>
             </div>
 
             <div className={styles.totalSection}>

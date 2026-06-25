@@ -12,13 +12,13 @@ import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from '@pages/users/UserForm.module.scss';
 
 const roleOptions = [
-  { value: 'manager', label: 'Менеджер' },
-  { value: 'company_admin', label: 'Администратор компании' },
-  { value: 'accountant', label: 'Бухгалтер' },
-  { value: 'employee', label: 'Сотрудник' },
-  { value: 'driver', label: 'Водитель' },
-  { value: 'warehouse_worker', label: 'Кладовщик' },
-  { value: 'agent', label: 'Агент' },
+  { value: 'manager', label: '\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440' },
+  { value: 'company_admin', label: '\u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438' },
+  { value: 'accountant', label: '\u0411\u0443\u0445\u0433\u0430\u043b\u0442\u0435\u0440' },
+  { value: 'employee', label: '\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a' },
+  { value: 'driver', label: '\u0412\u043e\u0434\u0438\u0442\u0435\u043b\u044c' },
+  { value: 'warehouse_worker', label: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a' },
+  { value: 'agent', label: '\u0410\u0433\u0435\u043d\u0442' },
 ];
 
 const toList = (data) => {
@@ -57,6 +57,9 @@ const normalizeId = (value) => {
   return value;
 };
 
+const roleValues = new Set(roleOptions.map((option) => option.value));
+const roleLabels = new Map(roleOptions.map((option) => [option.label, option.value]));
+
 const getAssignedCustomerIds = (userData) => {
   const rawValues =
     userData?.assigned_customer_ids ||
@@ -72,6 +75,48 @@ const getAssignedCustomerIds = (userData) => {
   return rawValues
     .map((item) => normalizeId(typeof item === 'object' ? item?.id : item))
     .filter((value) => value !== undefined);
+};
+
+const getAssignedCustomers = (userData) => {
+  const rawValues =
+    userData?.assigned_customers ||
+    userData?.customers?.results ||
+    userData?.customers ||
+    [];
+
+  return Array.isArray(rawValues) ? rawValues.filter((item) => item && typeof item === 'object') : [];
+};
+
+const hasAgentFields = (userData) =>
+  Boolean(
+    userData?.agent_price_type ||
+      userData?.agent_price_type_display ||
+      userData?.assigned_customers_count ||
+      getAssignedCustomerIds(userData).length ||
+      getAssignedCustomers(userData).length
+  );
+
+const normalizeRole = (userData) => {
+  const rawRole =
+    userData?.role?.value ??
+    userData?.role?.code ??
+    userData?.role ??
+    userData?.role_value ??
+    userData?.role_code ??
+    userData?.role_key ??
+    userData?.role_display ??
+    userData?.role_name;
+  const normalizedRole = typeof rawRole === 'string' ? rawRole.trim() : rawRole;
+
+  if (roleValues.has(normalizedRole)) {
+    return normalizedRole;
+  }
+
+  if (roleLabels.has(normalizedRole)) {
+    return roleLabels.get(normalizedRole);
+  }
+
+  return hasAgentFields(userData) ? 'agent' : normalizedRole;
 };
 
 const getCustomerOptionLabel = (customer) => {
@@ -93,22 +138,34 @@ const UserEditPage = () => {
   const { data: userData, isLoading: isLoadingUser } = useGetUserByIdQuery(id);
   const [updateUser, { isLoading: isUpdating }] = usePartialUpdateUserMutation();
   const [setUserPassword, { isLoading: isSettingPassword }] = useSetUserPasswordMutation();
-  const selectedRole = Form.useWatch('role', form) || userData?.role || 'manager';
-  const shouldShowAgentPriceType = selectedRole === 'agent';
-  const shouldShowAssignedCustomers = selectedRole === 'agent';
+  const watchedRole = Form.useWatch('role', form);
+  const persistedRole = normalizeRole(userData);
+  const selectedRole = watchedRole || form.getFieldValue('role') || persistedRole || 'manager';
+  const isAgentRole = selectedRole === 'agent' || persistedRole === 'agent' || hasAgentFields(userData);
   const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery(
     { page_size: 1000 },
-    { skip: !shouldShowAssignedCustomers }
+    { skip: !isAgentRole }
   );
-  const customerOptions = useMemo(
-    () =>
-      toList(customersData).map((customer) => ({
-        value: normalizeId(customer.id),
-        label: getCustomerOptionLabel(customer),
-      })),
-    [customersData]
-  );
+  const assignedCustomers = useMemo(() => getAssignedCustomers(userData), [userData]);
+  const customerOptions = useMemo(() => {
+    const optionsMap = new Map();
+
+    [...toList(customersData), ...assignedCustomers].forEach((customer) => {
+      const value = normalizeId(customer?.value ?? customer?.id);
+
+      if (value === undefined) {
+        return;
+      }
+
+      optionsMap.set(value, {
+        value,
+        label: customer?.label || getCustomerOptionLabel(customer),
+      });
+    });
+
+    return Array.from(optionsMap.values());
+  }, [assignedCustomers, customersData]);
 
   useEffect(() => {
     if (!userData) {
@@ -119,7 +176,7 @@ const UserEditPage = () => {
       name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
       email: userData.email,
       phone: userData.phone || '',
-      role: userData.role,
+      role: normalizeRole(userData),
       agent_price_type: userData.agent_price_type || 'standard',
       assigned_customer_ids: getAssignedCustomerIds(userData),
     });
@@ -154,7 +211,7 @@ const UserEditPage = () => {
         }).unwrap();
       }
 
-      message.success('Пользователь успешно обновлен');
+      message.success('\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d');
       navigate('/users');
     } catch (error) {
       console.error('Update user error:', error);
@@ -163,7 +220,7 @@ const UserEditPage = () => {
           message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
         });
       } else {
-        message.error('Ошибка при обновлении пользователя');
+        message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f');
       }
     }
   };
@@ -182,58 +239,58 @@ const UserEditPage = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <Button type="text" icon={<ArrowLeft />} onClick={() => navigate(-1)} />
-        <h1 className={styles.title}>Редактировать пользователя</h1>
+        <h1 className={styles.title}>{'\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f'}</h1>
       </div>
 
-      <Card title={<h2 className={styles.formTitle}>Основная информация</h2>}>
+      <Card title={<h2 className={styles.formTitle}>{'\u041e\u0441\u043d\u043e\u0432\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f'}</h2>}>
         <Form form={form} onFinish={handleSubmit} layout="vertical" className={styles.form}>
           <div className={styles.formGrid}>
             <Form.Item
               name="name"
-              label="Имя"
-              rules={[{ required: true, message: 'Пожалуйста, введите имя' }]}
+              label={'\u0418\u043c\u044f'}
+              rules={[{ required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f' }]}
             >
-              <Input placeholder="Иван Иванов" />
+              <Input placeholder={'\u0418\u0432\u0430\u043d \u0418\u0432\u0430\u043d\u043e\u0432'} />
             </Form.Item>
 
             <Form.Item
               name="email"
               label="Email"
               rules={[
-                { required: true, message: 'Пожалуйста, введите email' },
-                { type: 'email', message: 'Введите корректный email' },
+                { required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u0432\u0435\u0434\u0438\u0442\u0435 email' },
+                { type: 'email', message: '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 email' },
               ]}
             >
               <Input placeholder="user@example.com" />
             </Form.Item>
 
-            <Form.Item name="phone" label="Телефон">
+            <Form.Item name="phone" label={'\u0422\u0435\u043b\u0435\u0444\u043e\u043d'}>
               <Input placeholder="+996 555 123 456" />
             </Form.Item>
 
             <Form.Item
               name="role"
-              label="Роль"
-              rules={[{ required: true, message: 'Пожалуйста, выберите роль' }]}
+              label={'\u0420\u043e\u043b\u044c'}
+              rules={[{ required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0440\u043e\u043b\u044c' }]}
             >
               <Select options={roleOptions} />
             </Form.Item>
 
-            {shouldShowAgentPriceType && (
+            {isAgentRole && (
               <Form.Item
                 name="agent_price_type"
-                label="Тип цены агента"
-                rules={[{ required: true, message: 'Выберите тип цены агента' }]}
+                label={'\u0422\u0438\u043f \u0446\u0435\u043d\u044b \u0430\u0433\u0435\u043d\u0442\u0430'}
+                rules={[{ required: true, message: '\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0442\u0438\u043f \u0446\u0435\u043d\u044b \u0430\u0433\u0435\u043d\u0442\u0430' }]}
               >
                 <Select options={agentPriceOptions} />
               </Form.Item>
             )}
 
-            {shouldShowAssignedCustomers && (
+            {isAgentRole && (
               <Form.Item
                 name="assigned_customer_ids"
-                label="Клиенты агента"
-                extra="Выбранные клиенты будут привязаны к этому агенту. Остальные будут отвязаны."
+                label={'\u041a\u043b\u0438\u0435\u043d\u0442\u044b \u0430\u0433\u0435\u043d\u0442\u0430'}
+                extra={'\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u044b \u0431\u0443\u0434\u0443\u0442 \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u044b \u043a \u044d\u0442\u043e\u043c\u0443 \u0430\u0433\u0435\u043d\u0442\u0443. \u041e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 \u0431\u0443\u0434\u0443\u0442 \u043e\u0442\u0432\u044f\u0437\u0430\u043d\u044b.'}
               >
                 <Select
                   mode="multiple"
@@ -241,7 +298,7 @@ const UserEditPage = () => {
                   showSearch
                   optionFilterProp="label"
                   loading={isLoadingCustomers}
-                  placeholder="Выберите клиентов"
+                  placeholder={'\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432'}
                   options={customerOptions}
                 />
               </Form.Item>
@@ -249,15 +306,15 @@ const UserEditPage = () => {
 
             <Form.Item
               name="password"
-              label="Новый пароль (оставьте пустым, если не хотите менять)"
-              rules={[{ min: 8, message: 'Пароль должен содержать минимум 8 символов' }]}
+              label={'\u041d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c (\u043e\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043f\u0443\u0441\u0442\u044b\u043c, \u0435\u0441\u043b\u0438 \u043d\u0435 \u0445\u043e\u0442\u0438\u0442\u0435 \u043c\u0435\u043d\u044f\u0442\u044c)'}
+              rules={[{ min: 8, message: '\u041f\u0430\u0440\u043e\u043b\u044c \u0434\u043e\u043b\u0436\u0435\u043d \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043c\u0438\u043d\u0438\u043c\u0443\u043c 8 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432' }]}
             >
               <Input.Password placeholder="********" />
             </Form.Item>
 
             <Form.Item
               name="password_confirm"
-              label="Подтвердите новый пароль"
+              label={'\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'}
               dependencies={['password']}
               rules={[
                 ({ getFieldValue }) => ({
@@ -268,7 +325,7 @@ const UserEditPage = () => {
                     if (!value || getFieldValue('password') === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error('Пароли не совпадают'));
+                    return Promise.reject(new Error('\u041f\u0430\u0440\u043e\u043b\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442'));
                   },
                 }),
               ]}
@@ -279,10 +336,10 @@ const UserEditPage = () => {
 
           <div className={styles.formActions}>
             <Button type="primary" htmlType="submit" loading={isUpdating || isSettingPassword}>
-              Сохранить
+              {'\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c'}
             </Button>
             <Button onClick={() => navigate('/users')} disabled={isUpdating || isSettingPassword}>
-              Отмена
+              {'\u041e\u0442\u043c\u0435\u043d\u0430'}
             </Button>
           </div>
         </Form>
