@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input, Card } from '@/components/ui';
@@ -94,7 +94,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
       <div className={styles.header}>
         <Button variant="ghost" onClick={() => navigate(basePath)}>
           <ArrowLeft size={20} />
-          \u041d\u0430\u0437\u0430\u0434
+          Назад
         </Button>
       </div>
 
@@ -112,7 +112,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
       >
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>\u041e\u0441\u043d\u043e\u0432\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f</h3>
+            <h3 className={styles.sectionTitle}>Основная информация</h3>
             <div className={styles.grid}>
               <Input
                 name="name"
@@ -176,7 +176,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               {partyType === 'customer' && (
                 <div className={styles.inputGroup}>
-                  <label className={styles.label}>\u0422\u0438\u043f \u0446\u0435\u043d\u044b</label>
+                  <label className={styles.label}>Тип цены</label>
                   <Select
                     value={formData.price_type}
                     onChange={(value) => setFormData((prev) => ({ ...prev, price_type: value }))}
@@ -187,7 +187,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
               )}
 
               <div className={styles.inputGroup}>
-                <label className={styles.label}>\u0410\u043a\u0442\u0438\u0432\u0435\u043d</label>
+                <label className={styles.label}>Активен</label>
                 <Switch
                   checked={formData.is_active}
                   onChange={(checked) => setFormData((prev) => ({ ...prev, is_active: checked }))}
@@ -200,13 +200,13 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
           {isAgentCustomerFlow && (
             <div className={styles.section}>
               <p className={styles.sectionTitle}>
-                \u041a\u043b\u0438\u0435\u043d\u0442 \u0431\u0443\u0434\u0435\u0442 \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438 \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d \u043a \u0432\u0430\u043c \u043a\u0430\u043a \u043a \u0430\u0433\u0435\u043d\u0442\u0443.
+                Клиент будет автоматически привязан к вам как к агенту.
               </p>
             </div>
           )}
 
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>\u041f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435</h3>
+            <h3 className={styles.sectionTitle}>Примечание</h3>
             <textarea
               name="note"
               placeholder="\u0414\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f"
@@ -220,10 +220,10 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
           <div className={styles.actions}>
             <Button type="primary" htmlType="submit" loading={isLoading}>
-              \u0421\u043e\u0437\u0434\u0430\u0442\u044c
+              Создать
             </Button>
             <Button htmlType="button" variant="outline" onClick={() => navigate(basePath)} disabled={isLoading}>
-              \u041e\u0442\u043c\u0435\u043d\u0430
+              Отмена
             </Button>
           </div>
         </form>
@@ -233,3 +233,5 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 };
 
 export default CounterpartyCreatePage;
+
+
