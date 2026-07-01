@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Spin, message } from 'antd';
 import { CheckCircle2, Eye, RotateCcw, UserRoundCheck, Users, XCircle } from 'lucide-react';
@@ -20,12 +20,12 @@ const getSaleDebt = (sale) =>
   toNumber(sale?.balance ?? sale?.debt ?? sale?.amount_due ?? toNumber(sale?.total_amount) - getSalePaidAmount(sale));
 const getSaleItems = (sale) => (Array.isArray(sale?.items) ? sale.items : []);
 const getItemLabel = (item, index) =>
-  item.product_name || item.product?.name || item.name || `РўРѕРІР°СЂ #${item.product || index + 1}`;
+  item.product_name || item.product?.name || item.name || `Товар #${item.product || index + 1}`;
 
 const deliveryLabels = {
-  pending: 'РћР¶РёРґР°РµС‚',
-  delivered: 'Р”РѕСЃС‚Р°РІР»РµРЅ',
-  not_delivered: 'РќРµ РґРѕСЃС‚Р°РІР»РµРЅ',
+  pending: 'Ожидает',
+  delivered: 'Доставлен',
+  not_delivered: 'Не доставлен',
 };
 
 const getDeliveryClass = (status) =>
@@ -87,7 +87,7 @@ const AgentDashboardPage = () => {
 
   useEffect(() => {
     if (customersError || salesError || returnsError) {
-      message.error('РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ РєР°Р±РёРЅРµС‚Р° Р°РіРµРЅС‚Р°');
+      message.error('Ошибка при загрузке кабинета агента');
     }
   }, [customersError, salesError, returnsError]);
 
@@ -102,7 +102,7 @@ const AgentDashboardPage = () => {
         delivery_status: deliveryStatus,
         note: notes[sale.id] || '',
       }).unwrap();
-      message.success(deliveryStatus === 'delivered' ? 'Р”РѕСЃС‚Р°РІРєР° РѕС‚РјРµС‡РµРЅР°' : 'РќРµРґРѕСЃС‚Р°РІРєР° РѕС‚РјРµС‡РµРЅР°');
+      message.success(deliveryStatus === 'delivered' ? 'Доставка отмечена' : 'Недоставка отмечена');
       setNote(sale.id, '');
     } catch (error) {
       console.error('Update delivery status error:', error);
@@ -111,7 +111,7 @@ const AgentDashboardPage = () => {
           message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
         });
       } else {
-        message.error('РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ РґРѕСЃС‚Р°РІРєСѓ');
+        message.error('Не удалось обновить доставку');
       }
     }
   };
@@ -123,11 +123,11 @@ const AgentDashboardPage = () => {
       <div className={styles.header}>
         <div className={styles.titleSection}>
           <UserRoundCheck className={styles.icon} />
-          <h1 className={styles.title}>РљР°Р±РёРЅРµС‚ Р°РіРµРЅС‚Р°</h1>
+          <h1 className={styles.title}>Кабинет агента</h1>
         </div>
         <Button onClick={() => navigate('/sales/returns')}>
           <RotateCcw size={18} />
-          РћС„РѕСЂРјРёС‚СЊ РІРѕР·РІСЂР°С‚
+          Оформить возврат
         </Button>
       </div>
 
@@ -135,7 +135,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>РњРѕРё РєР»РёРµРЅС‚С‹</span>
+              <span className={styles.summaryLabel}>Мои клиенты</span>
               <span className={styles.summaryValue}>{summary.customers}</span>
             </div>
           </CardContent>
@@ -143,7 +143,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>РџСЂРѕРґР°Р¶Рё</span>
+              <span className={styles.summaryLabel}>Продажи</span>
               <span className={styles.summaryValue}>{formatAmount(summary.salesTotal)}</span>
             </div>
           </CardContent>
@@ -151,7 +151,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>РџРѕР»СѓС‡РµРЅРѕ</span>
+              <span className={styles.summaryLabel}>Получено</span>
               <span className={styles.summaryValue}>{formatAmount(summary.paidTotal)}</span>
             </div>
           </CardContent>
@@ -159,7 +159,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>Р”РѕР»Рі РєР»РёРµРЅС‚РѕРІ</span>
+              <span className={styles.summaryLabel}>Долг клиентов</span>
               <span className={`${styles.summaryValue} ${styles.debtValue}`}>
                 {formatAmount(summary.debtTotal)}
               </span>
@@ -170,7 +170,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>РћР¶РёРґР°СЋС‚ РґРѕСЃС‚Р°РІРєРё</span>
+              <span className={styles.summaryLabel}>Ожидают доставки</span>
               <span className={styles.summaryValue}>{summary.pendingSales}</span>
             </div>
           </CardContent>
@@ -178,7 +178,7 @@ const AgentDashboardPage = () => {
         <Card>
           <CardContent>
             <div className={styles.summaryItem}>
-              <span className={styles.summaryLabel}>РњРѕРё РІРѕР·РІСЂР°С‚С‹</span>
+              <span className={styles.summaryLabel}>Мои возвраты</span>
               <span className={styles.summaryValue}>{summary.returns}</span>
             </div>
           </CardContent>
@@ -196,10 +196,10 @@ const AgentDashboardPage = () => {
               <div className={styles.section}>
                 <div className={styles.titleSection}>
                   <Users size={20} className={styles.icon} />
-                  <h2 className={styles.sectionTitle}>РљР»РёРµРЅС‚С‹</h2>
+                  <h2 className={styles.sectionTitle}>Клиенты</h2>
                 </div>
                 {customers.length === 0 ? (
-                  <div className={styles.empty}>РљР»РёРµРЅС‚РѕРІ РїРѕРєР° РЅРµС‚</div>
+                  <div className={styles.empty}>Клиентов пока нет</div>
                 ) : (
                   <div className={styles.cardList}>
                     {customers.map((customer) => (
@@ -207,13 +207,13 @@ const AgentDashboardPage = () => {
                         <div className={styles.itemHeader}>
                           <strong>{customer.name}</strong>
                           <span className={styles.debtValue}>
-                            Р”РѕР»Рі: {formatAmount(customer.balance ?? customer.debt)}
+                            Долг: {formatAmount(customer.balance ?? customer.debt)}
                           </span>
                         </div>
                         <div className={styles.muted}>
-                          {customer.phone || customer.email || 'РљРѕРЅС‚Р°РєС‚С‹ РЅРµ СѓРєР°Р·Р°РЅС‹'}
+                          {customer.phone || customer.email || 'Контакты не указаны'}
                         </div>
-                        <div className={styles.muted}>{customer.address || 'РђРґСЂРµСЃ РЅРµ СѓРєР°Р·Р°РЅ'}</div>
+                        <div className={styles.muted}>{customer.address || 'Адрес не указан'}</div>
                       </div>
                     ))}
                   </div>
@@ -225,9 +225,9 @@ const AgentDashboardPage = () => {
           <Card>
             <CardContent>
               <div className={styles.section}>
-                <h2 className={styles.sectionTitle}>РџСЂРѕРґР°Р¶Рё Рё РґРѕСЃС‚Р°РІРєР°</h2>
+                <h2 className={styles.sectionTitle}>Продажи и доставка</h2>
                 {sales.length === 0 ? (
-                  <div className={styles.empty}>РџСЂРѕРґР°Р¶ РїРѕРєР° РЅРµС‚</div>
+                  <div className={styles.empty}>Продаж пока нет</div>
                 ) : (
                   <div className={styles.cardList}>
                     {sales.map((sale) => (
@@ -236,7 +236,7 @@ const AgentDashboardPage = () => {
                           <div>
                             <div className={styles.number}>{sale.number}</div>
                             <div className={styles.muted}>
-                              {sale.customer_name || '-'} В· {formatDate(sale.date)}
+                              {sale.customer_name || '-'} · {formatDate(sale.date)}
                             </div>
                           </div>
                           <span className={`${styles.statusBadge} ${getDeliveryClass(sale.delivery_status)}`}>
@@ -246,10 +246,10 @@ const AgentDashboardPage = () => {
                           </span>
                         </div>
                         <div className={styles.saleAmounts}>
-                          <span>РЎСѓРјРјР°: <strong>{formatAmount(sale.total_amount)}</strong></span>
-                          <span>РћРїР»Р°С‡РµРЅРѕ: <strong>{formatAmount(getSalePaidAmount(sale))}</strong></span>
+                          <span>Сумма: <strong>{formatAmount(sale.total_amount)}</strong></span>
+                          <span>Оплачено: <strong>{formatAmount(getSalePaidAmount(sale))}</strong></span>
                           <span className={styles.debtValue}>
-                            Р”РѕР»Рі: <strong>{formatAmount(getSaleDebt(sale))}</strong>
+                            Долг: <strong>{formatAmount(getSaleDebt(sale))}</strong>
                           </span>
                         </div>
 
@@ -263,26 +263,26 @@ const AgentDashboardPage = () => {
                                   key={item.id || `${sale.id}-${index}`}
                                   className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
                                 >
-                                  {getItemLabel(item, index)} В· РѕСЃС‚Р°С‚РѕРє: {stock ?? '-'}
+                                  {getItemLabel(item, index)} · остаток: {stock ?? '-'}
                                 </span>
                               );
                             })}
                             {getSaleItems(sale).length > 2 && (
-                              <span className={styles.itemPill}>РµС‰С‘ {getSaleItems(sale).length - 2}</span>
+                              <span className={styles.itemPill}>ещё {getSaleItems(sale).length - 2}</span>
                             )}
                           </div>
                         )}
 
                         <textarea
                           className={styles.note}
-                          placeholder="РљРѕРјРјРµРЅС‚Р°СЂРёР№ РїРѕ РґРѕСЃС‚Р°РІРєРµ"
+                          placeholder="Комментарий по доставке"
                           value={notes[sale.id] || ''}
                           onChange={(event) => setNote(sale.id, event.target.value)}
                         />
                         <div className={styles.actions}>
                           <Button size="sm" variant="outline" onClick={() => setSelectedSale(sale)}>
                             <Eye size={16} />
-                            РўРѕРІР°СЂС‹
+                            Товары
                           </Button>
                           {sale.status === 'shipped' && (
                             <>
@@ -293,7 +293,7 @@ const AgentDashboardPage = () => {
                                 onClick={() => handleDeliveryStatus(sale, 'delivered')}
                               >
                                 <CheckCircle2 size={16} />
-                                Р”РѕС€РµР»
+                                Дошел
                               </Button>
                               <Button
                                 size="sm"
@@ -304,19 +304,19 @@ const AgentDashboardPage = () => {
                                 onClick={() => handleDeliveryStatus(sale, 'not_delivered')}
                               >
                                 <XCircle size={16} />
-                                РќРµ РґРѕС€РµР»
+                                Не дошел
                               </Button>
                             </>
                           )}
                           {sale.status === 'delivered' && (
                             <Button size="sm" onClick={() => setPaymentSale(sale)}>
                               <CheckCircle2 size={16} />
-                              РћРїР»Р°С‡РµРЅРѕ
+                              Оплачено
                             </Button>
                           )}
                           <Button size="sm" variant="outline" onClick={() => navigate('/sales/returns')}>
                             <RotateCcw size={16} />
-                            Р’РѕР·РІСЂР°С‚
+                            Возврат
                           </Button>
                         </div>
                       </div>
@@ -330,9 +330,9 @@ const AgentDashboardPage = () => {
           <Card>
             <CardContent>
               <div className={styles.section}>
-                <h2 className={styles.sectionTitle}>Р’РѕР·РІСЂР°С‚С‹</h2>
+                <h2 className={styles.sectionTitle}>Возвраты</h2>
                 {returns.length === 0 ? (
-                  <div className={styles.empty}>Р’РѕР·РІСЂР°С‚РѕРІ РїРѕРєР° РЅРµС‚</div>
+                  <div className={styles.empty}>Возвратов пока нет</div>
                 ) : (
                   <div className={styles.cardList}>
                     {returns.map((saleReturn) => (
@@ -340,12 +340,12 @@ const AgentDashboardPage = () => {
                         <div className={styles.itemHeader}>
                           <div>
                             <div className={styles.number}>{saleReturn.number}</div>
-                            <div className={styles.muted}>РџСЂРѕРґР°Р¶Р° {saleReturn.sale_number || saleReturn.sale}</div>
+                            <div className={styles.muted}>Продажа {saleReturn.sale_number || saleReturn.sale}</div>
                           </div>
                           <strong>{formatAmount(saleReturn.total_amount)}</strong>
                         </div>
                         <div className={styles.muted}>
-                          {saleReturn.resolution_display || saleReturn.resolution} В·{' '}
+                          {saleReturn.resolution_display || saleReturn.resolution} ·{' '}
                           {saleReturn.status_display || saleReturn.status}
                         </div>
                       </div>
