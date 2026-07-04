@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Form, Input as AntInput, Modal, Pagination, Select, Spin, message } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import { Form, Input as AntInput, Modal, Pagination, Select, Spin, message } from 'antd';
 import {
   ChevronDown,
   CheckCircle2,
@@ -47,7 +47,6 @@ const DRIVER_ASSIGN_MODES = [
 
 const PurchaseListPage = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const currentUser = useSelector(selectCurrentUser);
   const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
@@ -61,10 +60,6 @@ const PurchaseListPage = () => {
   const [assigningPurchase, setAssigningPurchase] = useState(null);
   const [assignMode, setAssignMode] = useState('internal');
   const [assignForm] = Form.useForm();
-  const [showReceptionResetBanner, setShowReceptionResetBanner] = useState(
-    Boolean(location.state?.purchaseReceptionReset)
-  );
-
   const canAccessPurchasesList = ['super_admin', 'company_admin', 'manager'].includes(
     currentUser?.role
   );
@@ -271,21 +266,6 @@ const PurchaseListPage = () => {
           )}
         </div>
       </div>
-
-      {showReceptionResetBanner && (
-        <Alert
-          type="warning"
-          showIcon
-          closable
-          onClose={() => setShowReceptionResetBanner(false)}
-          message="Закупка изменена. Требуется повторная приёмка на склад."
-          description={
-            location.state?.purchaseNumber
-              ? `Закупка ${location.state.purchaseNumber} переведена в статус ожидания приёмки.`
-              : undefined
-          }
-        />
-      )}
 
       <Card>
         <div className={styles.filterBar}>

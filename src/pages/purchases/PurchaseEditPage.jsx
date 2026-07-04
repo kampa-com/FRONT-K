@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Modal, Select, Spin, message } from 'antd';
+import { Select, Spin, message } from 'antd';
 import { ArrowLeft, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetProductsQuery, useLazyGetProductByIdQuery } from '@/api/productApi';
@@ -146,7 +146,6 @@ const PurchaseEditPage = () => {
   }, [productOptions, purchaseData, hydratedProducts]);
   const isAdmin = isAdminPurchaseRole(currentUser?.role);
   const isFinalPurchaseStatus = FINAL_PURCHASE_STATUSES.includes(purchaseData?.status);
-  const isReceived = purchaseData?.status === 'received';
   const isEditable = isAdmin && !isFinalPurchaseStatus;
   const isSubmitting = isUpdating || isSettingStatus;
 
@@ -284,14 +283,6 @@ const PurchaseEditPage = () => {
   const addItem = () => setItems((prev) => [...prev, newPurchaseItem()]);
   const removeItem = (itemId) => setItems((prev) => prev.filter((item) => item.id !== itemId));
 
-  const hasInventoryChanges = () => {
-    const initial = initialPurchase.current;
-    return (
-      !valuesMatch(formData.warehouse, initial?.formData.warehouse) ||
-      buildItemsSignature(items) !== initial?.itemsSignature
-    );
-  };
-
   const buildPayload = () => {
     const initial = initialPurchase.current?.formData || {};
     const payload = {};
@@ -326,19 +317,6 @@ const PurchaseEditPage = () => {
     return payload;
   };
 
-  const confirmReceivingReset = () =>
-    new Promise((resolve) => {
-      Modal.confirm({
-        title: 'Изменить принятую закупку?',
-        content:
-          'После изменения товаров или склада закупка будет снята с приёмки. Её потребуется принять на склад заново.',
-        okText: 'Сохранить изменения',
-        cancelText: 'Отмена',
-        onOk: () => resolve(true),
-        onCancel: () => resolve(false),
-      });
-    });
-
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -367,29 +345,15 @@ const PurchaseEditPage = () => {
     }
 
     try {
-      const inventoryChanged = hasInventoryChanges();
-
-      if (isReceived && inventoryChanged && !(await confirmReceivingReset())) {
-        return;
-      }
-
       const payload = buildPayload();
       if (Object.keys(payload).length === 0) {
         message.info('Изменений нет');
         return;
       }
 
-      const updatedPurchase = await updatePurchase({ id, ...payload }).unwrap();
+      await updatePurchase({ id, ...payload }).unwrap();
       message.success('Закупка обновлена');
-      navigate('/purchases', {
-        state:
-          inventoryChanged && ['arrived', 'confirmed'].includes(updatedPurchase?.status)
-            ? {
-                purchaseReceptionReset: true,
-                purchaseNumber: updatedPurchase.number || purchaseData?.number,
-              }
-            : undefined,
-      });
+      navigate('/purchases');
     } catch (error) {
       console.error('Update purchase error:', error);
       showApiErrors(error);
@@ -445,14 +409,6 @@ const PurchaseEditPage = () => {
                   }
                 />
               </div>
-            </div>
-          )}
-
-          {isReceived && (
-            <div className={styles.paymentHint}>
-              Закупка уже принята на склад. Изменение товаров или склада отменит приёмку, и
-              закупку потребуется принять заново. Изменение комментария или типа оплаты склад
-              не затрагивает.
             </div>
           )}
 

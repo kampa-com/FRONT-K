@@ -951,6 +951,13 @@ const SaleCreatePage = () => {
               </table>
             </div>
 
+            <div className={styles.sectionHeader}>
+              <span />
+              <Button htmlType="button" variant="outline" size="sm" onClick={addItem} disabled={isSubmitting}>
+                <Plus size={16} />
+                Добавить товар
+              </Button>
+            </div>
             <div className={styles.totalSection}>
               <span className={styles.totalLabel}>Итого:</span>
               <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
