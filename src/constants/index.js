@@ -82,6 +82,7 @@ export const ROUTES = {
   WAREHOUSES: '/warehouses',
   WAREHOUSE_CREATE: '/warehouses/create',
   WAREHOUSE_EDIT: '/warehouses/edit',
+  WAREHOUSE_SCAN: '/warehouses/scan',
 
   COUNTERPARTIES: '/counterparties',
   COUNTERPARTY_CREATE: '/counterparties/create',

@@ -7,6 +7,7 @@ import {
   Home,
   Package,
   RotateCcw,
+  ScanLine,
   ShoppingBag,
   ShoppingCart,
   Truck,
@@ -25,6 +26,12 @@ const menuItems = [
   { icon: Users, label: 'Поставщики', to: ROUTES.SUPPLIERS },
   { icon: Package, label: 'Товары', to: ROUTES.PRODUCTS },
   { icon: Warehouse, label: 'Склады', to: ROUTES.WAREHOUSES },
+  {
+    icon: ScanLine,
+    label: 'Сканирование',
+    to: ROUTES.WAREHOUSE_SCAN,
+    roles: ['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper'],
+  },
   { icon: Users, label: 'Сотрудники', to: ROUTES.USERS },
   { type: 'separator', label: 'Документы' },
   { icon: ShoppingCart, label: 'Продажи', to: ROUTES.SALES },
@@ -87,8 +94,8 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
 
   const limitedRoutesByRole = {
     agent: [ROUTES.HOME, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_DELIVERIES, ROUTES.SALE_RETURNS],
-    warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
-    warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+    warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+    warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
     driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
   };
 

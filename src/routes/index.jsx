@@ -23,6 +23,7 @@ import CompanyEditPage from '@pages/companies/CompanyEditPage';
 import WarehouseListPage from '@pages/warehouses/WarehouseListPage';
 import WarehouseCreatePage from '@pages/warehouses/WarehouseCreatePage';
 import WarehouseEditPage from '@pages/warehouses/WarehouseEditPage';
+import StockScanPage from '@pages/warehouses/StockScanPage';
 
 import CounterpartyListPage from '@pages/counterparties/CounterpartyListPage';
 import CounterpartyCreatePage from '@pages/counterparties/CounterpartyCreatePage';
@@ -102,6 +103,16 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <WarehouseListPage /> },
           { path: 'create', element: <WarehouseCreatePage /> },
+          {
+            path: 'scan',
+            element: (
+              <ProtectedRoute
+                allowedRoles={['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper']}
+              >
+                <StockScanPage />
+              </ProtectedRoute>
+            ),
+          },
           { path: 'edit/:id', element: <WarehouseEditPage /> },
         ],
       },

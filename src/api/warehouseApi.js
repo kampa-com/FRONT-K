@@ -125,6 +125,16 @@ export const warehouseApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Stock'],
     }),
 
+    // Списание/приход остатка по отсканированному штрих-коду
+    scanStock: builder.mutation({
+      query: (data) => ({
+        url: '/stocks/scan/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Stock'],
+    }),
+
     // Перемещение между складами
     transferStock: builder.mutation({
       query: (data) => ({
@@ -176,6 +186,7 @@ export const {
   useGetStockByIdQuery,
   useUpdateStockMutation,
   useAdjustStockMutation,
+  useScanStockMutation,
   useTransferStockMutation,
   useGetStockMovementsQuery,
   useGetWarehouseStockMovementsQuery,

@@ -1,0 +1,138 @@
+@import '../../assets/styles/variables.scss';
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  font-size: $font-xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $spacing-lg;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.centered {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: $spacing-xl;
+}
+
+.scanner {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.label {
+  font-size: $font-sm;
+  font-weight: 500;
+  color: $text-secondary;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.productHead {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-md;
+}
+
+.productIcon {
+  color: $success;
+  flex-shrink: 0;
+}
+
+.productName {
+  font-size: $font-lg;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.productMeta {
+  font-size: $font-sm;
+  color: $text-muted;
+  margin-top: $spacing-xs;
+}
+
+.stockRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-md;
+  background: $bg-muted;
+  border-radius: $border-radius;
+  font-size: $font-md;
+
+  strong {
+    font-size: $font-lg;
+    color: $text-primary;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-md;
+  padding-top: $spacing-sm;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-sm $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+    font-size: $font-sm;
+  }
+
+  th {
+    color: $text-secondary;
+    font-weight: 600;
+  }
+}

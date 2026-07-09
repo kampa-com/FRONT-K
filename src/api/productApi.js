@@ -65,11 +65,17 @@ export const productApi = apiSlice.injectEndpoints({
       providesTags: (result, error, id) => [{ type: 'Product', id }],
     }),
 
+    // Найти товар по штрих-коду (товара или упаковки). Можно передать строку
+    // или объект { barcode, warehouse } для остатка по конкретному складу.
     getProductByBarcode: builder.query({
-      query: (barcode) => ({
-        url: '/products/by-barcode/',
-        params: { barcode },
-      }),
+      query: (arg) => {
+        const { barcode, warehouse } =
+          typeof arg === 'object' && arg !== null ? arg : { barcode: arg };
+        return {
+          url: '/products/by-barcode/',
+          params: warehouse ? { barcode, warehouse } : { barcode },
+        };
+      },
       providesTags: ['Product'],
     }),
 
