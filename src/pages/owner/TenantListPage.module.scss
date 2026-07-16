@@ -1,0 +1,104 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.icon {
+  color: $primary;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-xl;
+  color: $text-primary;
+}
+
+.addButton {
+  margin-left: auto;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: $spacing-md;
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.statLabel {
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.statValue {
+  font-size: $font-2xl;
+  color: $text-primary;
+}
+
+.search {
+  margin-bottom: $spacing-md;
+  max-width: 420px;
+}
+
+.nameCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  color: $text-primary;
+  font-weight: $font-medium;
+}
+
+.muted {
+  color: $text-muted;
+  font-size: $font-sm;
+}
+
+.loader {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-xl;
+}
+
+.formSection {
+  margin: $spacing-md 0 $spacing-sm;
+  color: $text-secondary;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .addButton {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .search {
+    max-width: none;
+  }
+}

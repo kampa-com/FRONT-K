@@ -15,6 +15,7 @@ const ROLE_LABELS = {
   warehouse_worker: 'Кладовщик',
   warehouse_keeper: 'Кладовщик',
   agent: 'Агент',
+  cashier: 'Кассир',
 };
 
 const ProfilePage = () => {

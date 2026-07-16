@@ -19,10 +19,21 @@ export default defineConfig({
       '@features': path.resolve(__dirname, './src/features'),
     },
   },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        api: 'modern-compiler',
+      },
+    },
+  },
   server: {
     port: 3000,
     open: true,
     allowedHosts: ['e7df50659b42.ngrok-free.app'],
+    // Dev-сборка не должна оседать в кеше браузера — иначе правки не видны до Ctrl+Shift+R.
+    headers: {
+      'Cache-Control': 'no-store',
+    },
   },
   build: {
     outDir: 'dist',

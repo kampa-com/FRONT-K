@@ -1,4 +1,4 @@
-@import '../../assets/styles/variables.scss';
+@use '../../assets/styles/variables' as *;
 
 .container {
   display: flex;
@@ -229,4 +229,8 @@
   :global(.ant-form-item-control-input) {
     min-height: 40px;
   }
+}
+
+.scanIcon {
+  color: #9ca3af;
 }

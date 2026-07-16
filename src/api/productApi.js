@@ -79,6 +79,19 @@ export const productApi = apiSlice.injectEndpoints({
       providesTags: ['Product'],
     }),
 
+    // Приёмка по штрих-коду. Если товара нет в каталоге — он будет заведён:
+    // название подтягивается из внешних баз (EAN-Search / ean13.info / barcode-list.ru),
+    // от оператора нужны только количество и цены нового товара.
+    // { barcode, warehouse, quantity, name?, purchase_price?, selling_price?, category?, unit?, note? }
+    receiveByBarcode: builder.mutation({
+      query: (data) => ({
+        url: '/products/barcode-receive/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Product', 'Stock'],
+    }),
+
     // Создать товар
     createProduct: builder.mutation({
       query: (data) => ({
@@ -152,6 +165,7 @@ export const {
   useGetProductByIdQuery,
   useLazyGetProductByIdQuery,
   useLazyGetProductByBarcodeQuery,
+  useReceiveByBarcodeMutation,
   useCreateProductMutation,
   useUpdateProductMutation,
   usePartialUpdateProductMutation,

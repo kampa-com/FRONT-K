@@ -14,6 +14,7 @@ const roleOptions = [
   { value: 'driver', label: 'Водитель' },
   { value: 'warehouse_worker', label: 'Кладовщик' },
   { value: 'agent', label: 'Агент' },
+  { value: 'cashier', label: 'Кассир' },
 ];
 
 const UserCreatePage = () => {

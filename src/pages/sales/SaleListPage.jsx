@@ -70,7 +70,7 @@ const SaleListPage = () => {
   const [deliveryNote, setDeliveryNote] = useState('');
   const [selectedSale, setSelectedSale] = useState(null);
   const [paymentSale, setPaymentSale] = useState(null);
-  const canAccessSalesList = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
+  const canAccessSalesList = ['super_admin', 'company_admin', 'manager', 'agent', 'cashier'].includes(
     currentUser?.role
   );
 
@@ -143,7 +143,7 @@ const SaleListPage = () => {
 
   const sales = getRows(data);
   const totalSales = getTotal(data);
-  const canCreateSaleRequest = ['super_admin', 'company_admin', 'manager', 'agent'].includes(
+  const canCreateSaleRequest = ['super_admin', 'company_admin', 'manager', 'agent', 'cashier'].includes(
     currentUser?.role
   );
 

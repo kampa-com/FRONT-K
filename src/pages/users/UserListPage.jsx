@@ -17,6 +17,7 @@ const ROLE_LABELS = {
   warehouse_worker: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a',
   warehouse_keeper: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a',
   agent: '\u0410\u0433\u0435\u043d\u0442',
+  cashier: '\u041a\u0430\u0441\u0441\u0438\u0440',
 };
 
 const getRoleTagColor = (role) => {
@@ -36,6 +37,8 @@ const getRoleTagColor = (role) => {
       return 'gold';
     case 'agent':
       return 'orange';
+    case 'cashier':
+      return 'magenta';
     case 'employee':
     default:
       return 'default';

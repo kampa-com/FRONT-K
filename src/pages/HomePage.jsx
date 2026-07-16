@@ -27,6 +27,7 @@ const ROLE_GROUPS = {
   warehouse: ['warehouse_worker', 'warehouse_keeper'],
   agent: ['agent'],
   driver: ['driver'],
+  cashier: ['cashier'],
 };
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
@@ -48,6 +49,10 @@ const getRoleView = (role) => {
 
   if (ROLE_GROUPS.driver.includes(role)) {
     return 'driver';
+  }
+
+  if (ROLE_GROUPS.cashier.includes(role)) {
+    return 'cashier';
   }
 
   return 'default';
@@ -72,7 +77,8 @@ const QueueCard = ({ title, count, onClick }) => (
   <button type="button" className={styles.queueCard} onClick={onClick}>
     <span className={styles.queueTitle}>{title}</span>
     <span className={styles.queueMeta}>
-      <strong>{formatCount(count)}</strong>
+      {/* Карточка бывает и просто ссылкой — тогда счётчика нет */}
+      {count === undefined ? null : <strong>{formatCount(count)}</strong>}
       <ArrowRight size={16} />
     </span>
   </button>
@@ -96,7 +102,10 @@ const HomePage = () => {
   const currentUser = useSelector(selectCurrentUser);
   const role = currentUser?.role;
   const roleView = getRoleView(role);
-  const { data, isLoading, error } = useGetDashboardQuery();
+  // Сводка по компании кассиру закрыта на бэке — не дёргаем её, чтобы не ловить 403.
+  const { data, isLoading, error } = useGetDashboardQuery(undefined, {
+    skip: roleView === 'cashier',
+  });
   const {
     data: saleQueueData,
     isLoading: isLoadingSaleQueue,
@@ -358,12 +367,35 @@ const HomePage = () => {
     );
   };
 
+  const renderCashier = () => (
+    <>
+      <div className={styles.hero}>
+        <div>
+          <h1 className={styles.title}>Рабочее место кассира</h1>
+          <p className={styles.subtitle}>Продажи, товары и клиенты — всё, что нужно за прилавком.</p>
+        </div>
+      </div>
+
+      <div className={styles.widgets}>
+        <SectionCard title="Быстрый переход">
+          <div className={styles.queueGrid}>
+            <QueueCard title="Касса — пробить чек" onClick={() => navigate('/cashier')} />
+            <QueueCard title="Продажи" onClick={() => navigate('/sales')} />
+            <QueueCard title="Товары и остатки" onClick={() => navigate('/products')} />
+            <QueueCard title="Клиенты" onClick={() => navigate('/customers')} />
+          </div>
+        </SectionCard>
+      </div>
+    </>
+  );
+
   return (
     <div className={styles.container}>
       {roleView === 'admin' && renderAdmin()}
       {roleView === 'warehouse' && renderWarehouse()}
       {roleView === 'agent' && renderAgent()}
       {roleView === 'driver' && renderDriver()}
+      {roleView === 'cashier' && renderCashier()}
       {roleView === 'default' && <EmptyDashboard />}
     </div>
   );

@@ -1,8 +1,19 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Outlet, createBrowserRouter } from 'react-router-dom';
 import MainLayout from '@components/layout/MainLayout';
 import ProtectedRoute from '@components/common/ProtectedRoute';
+import { ROLES } from '@/constants';
+
+// Разделы, закрытые от кассира: деньги, закупки, склады, компании и сотрудники.
+// Прямой URL тоже не поможет — бэкенд эти эндпоинты кассиру не отдаёт.
+const withoutCashier = (
+  <ProtectedRoute deniedRoles={[ROLES.CASHIER]}>
+    <Outlet />
+  </ProtectedRoute>
+);
 
 import HomePage from '@pages/HomePage';
+import CashierDeskPage from '@pages/cashier/CashierDeskPage';
+import TenantListPage from '@pages/owner/TenantListPage';
 import LoginPage from '@pages/auth/LoginPage';
 import NotFoundPage from '@pages/NotFoundPage';
 import ProfilePage from '@pages/profile/ProfilePage';
@@ -75,11 +86,32 @@ export const router = createBrowserRouter([
       { path: 'profile', element: <ProfilePage /> },
       {
         path: 'users',
+        element: withoutCashier,
         children: [
           { index: true, element: <UserListPage /> },
           { path: 'create', element: <UserCreatePage /> },
           { path: 'edit/:id', element: <UserEditPage /> },
         ],
+      },
+      {
+        // Клиенты сервиса — только владельцу KAMPA. Бэкенд остальным отдаёт 403.
+        path: 'tenants',
+        element: (
+          <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]}>
+            <TenantListPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        // Касса: за прилавком стоит кассир, руководство может заглянуть.
+        path: 'cashier',
+        element: (
+          <ProtectedRoute
+            allowedRoles={[ROLES.CASHIER, ROLES.SUPER_ADMIN, ROLES.COMPANY_ADMIN, ROLES.MANAGER]}
+          >
+            <CashierDeskPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'products',
@@ -92,6 +124,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'companies',
+        element: withoutCashier,
         children: [
           { index: true, element: <CompanyListPage /> },
           { path: 'create', element: <CompanyCreatePage /> },
@@ -100,6 +133,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'warehouses',
+        element: withoutCashier,
         children: [
           { index: true, element: <WarehouseListPage /> },
           { path: 'create', element: <WarehouseCreatePage /> },
@@ -134,6 +168,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'suppliers',
+        element: withoutCashier,
         children: [
           { index: true, element: <CounterpartyListPage partyType="supplier" /> },
           { path: 'create', element: <CounterpartyCreatePage partyType="supplier" /> },
@@ -162,6 +197,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'purchases',
+        element: withoutCashier,
         children: [
           { index: true, element: <PurchaseListPage /> },
           { path: 'create', element: <PurchaseCreatePage /> },
@@ -188,6 +224,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'finance',
+        element: withoutCashier,
         children: [
           { index: true, element: <PaymentListPage /> },
           { path: 'payments', element: <PaymentListPage /> },

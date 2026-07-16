@@ -1,12 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Empty, InputNumber, Radio, Select, Spin, Tag, message } from 'antd';
-import { ArrowLeft, PackageCheck, ScanLine } from 'lucide-react';
+import { ArrowLeft, PackageCheck, PackagePlus, ScanLine } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
-import { useLazyGetProductByBarcodeQuery } from '@/api/productApi';
+import {
+  useGetCategoriesQuery,
+  useLazyGetProductByBarcodeQuery,
+  useReceiveByBarcodeMutation,
+} from '@/api/productApi';
 import { useGetWarehousesQuery, useScanStockMutation } from '@/api/warehouseApi';
 import { getRows } from '@/utils/apiList';
 import styles from './StockScanPage.module.scss';
+
+const EMPTY_DRAFT = {
+  barcode: '',
+  name: '',
+  brand: '',
+  source: '',
+  cached: false,
+  purchase_price: null,
+  selling_price: null,
+  category: null,
+};
 
 const StockScanPage = () => {
   const navigate = useNavigate();
@@ -16,6 +31,8 @@ const StockScanPage = () => {
   const [warehouseId, setWarehouseId] = useState(null);
   const [barcode, setBarcode] = useState('');
   const [product, setProduct] = useState(null);
+  // Товара нет в каталоге: черновик карточки, название пришло из внешней базы
+  const [draft, setDraft] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [operation, setOperation] = useState('out');
   const [log, setLog] = useState([]);
@@ -26,8 +43,12 @@ const StockScanPage = () => {
   });
   const warehouses = getRows(warehousesData);
 
+  const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200, is_active: true });
+  const categories = getRows(categoriesData);
+
   const [lookupBarcode, { isFetching: isLooking }] = useLazyGetProductByBarcodeQuery();
   const [scanStock, { isLoading: isApplying }] = useScanStockMutation();
+  const [receiveByBarcode, { isLoading: isReceiving }] = useReceiveByBarcodeMutation();
 
   // Автоматически выбираем первый склад, если он один или ещё не выбран
   useEffect(() => {
@@ -50,6 +71,7 @@ const StockScanPage = () => {
 
   const resetScan = () => {
     setProduct(null);
+    setDraft(null);
     setBarcode('');
     setQuantity(1);
     setTimeout(() => barcodeRef.current?.focus(), 0);
@@ -66,16 +88,89 @@ const StockScanPage = () => {
     try {
       const result = await lookupBarcode({ barcode: code, warehouse: warehouseId }).unwrap();
       setProduct(result);
+      setDraft(null);
       setQuantity(1);
       setTimeout(() => qtyRef.current?.focus(), 0);
     } catch (error) {
+      setProduct(null);
+
+      // Товара нет в каталоге. Бэкенд спрашивает внешние базы штрих-кодов
+      // (EAN-Search / ean13.info / barcode-list.ru) и возвращает название в error.data.external —
+      // остаётся ввести количество и цены, а не заполнять карточку с нуля.
       if (error?.status === 404) {
-        message.error('Товар с таким штрих-кодом не найден');
+        const external = error?.data?.external;
+        setDraft({
+          ...EMPTY_DRAFT,
+          barcode: code,
+          name: external?.name || '',
+          brand: external?.brand || '',
+          source: external?.source || '',
+          cached: Boolean(external?.cached),
+        });
+        setQuantity(1);
+        setOperation('in'); // новый товар можно только принять
+        message.info(
+          external
+            ? `Товара нет в каталоге. Название найдено в базе ${external.source}`
+            : 'Товар не найден ни в каталоге, ни во внешних базах — введите название',
+        );
       } else {
+        setDraft(null);
         message.error('Ошибка при поиске товара');
       }
-      setProduct(null);
+
       setTimeout(() => barcodeRef.current?.focus(), 0);
+    }
+  };
+
+  const handleReceiveNew = async () => {
+    if (!draft) return;
+    if (!draft.name.trim()) {
+      message.warning('Введите название товара');
+      return;
+    }
+    if (draft.purchase_price == null || draft.selling_price == null) {
+      message.warning('Укажите цену закупки и цену продажи');
+      return;
+    }
+    if (!quantity || quantity <= 0) {
+      message.warning('Введите количество больше нуля');
+      return;
+    }
+
+    try {
+      const response = await receiveByBarcode({
+        barcode: draft.barcode,
+        warehouse: warehouseId,
+        quantity,
+        name: draft.name.trim(),
+        purchase_price: draft.purchase_price,
+        selling_price: draft.selling_price,
+        category: draft.category || undefined,
+      }).unwrap();
+
+      message.success(`Товар заведён и принят: ${response.product?.name}`);
+
+      setLog((prev) =>
+        [
+          {
+            key: `${Date.now()}-${response.product?.id}`,
+            name: response.product?.name,
+            operation: 'in',
+            quantity: response.received_quantity,
+            unit: response.product?.unit_display || '',
+            stock: response.stock_quantity,
+          },
+          ...prev,
+        ].slice(0, 20),
+      );
+
+      resetScan();
+    } catch (error) {
+      const data = error?.data || {};
+      const detail =
+        data.detail || data.name?.[0] || data.purchase_price?.[0] || data.quantity?.[0] || data.warehouse?.[0];
+      message.error(detail || 'Не удалось принять товар');
     }
   };
 
@@ -199,6 +294,98 @@ const StockScanPage = () => {
             {isLooking ? (
               <div className={styles.centered}>
                 <Spin />
+              </div>
+            ) : draft ? (
+              /* Штрих-кода нет в каталоге: заводим товар прямо здесь.
+                 Название уже подставлено из внешней базы — нужны цены и количество. */
+              <div className={styles.product}>
+                <div className={styles.productHead}>
+                  <PackagePlus className={styles.productIcon} />
+                  <div>
+                    <div className={styles.productName}>Новый товар</div>
+                    <div className={styles.productMeta}>Штрих-код: {draft.barcode}</div>
+                  </div>
+                </div>
+
+                {draft.source ? (
+                  <Tag color="blue">
+                    Найдено в базе {draft.source}
+                    {draft.cached ? ' (из кеша)' : ''}
+                    {draft.brand ? ` · ${draft.brand}` : ''}
+                  </Tag>
+                ) : (
+                  <Tag color="orange">Во внешних базах не найден — введите название вручную</Tag>
+                )}
+
+                <Input
+                  label="Название товара"
+                  value={draft.name}
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  placeholder="Название из внешней базы"
+                />
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Категория</label>
+                  <Select
+                    value={draft.category}
+                    onChange={(value) => setDraft({ ...draft, category: value })}
+                    options={categories.map((category) => ({
+                      value: category.id,
+                      label: category.name,
+                    }))}
+                    placeholder="Без категории"
+                    allowClear
+                    size="large"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Цена закупки</label>
+                  <InputNumber
+                    value={draft.purchase_price}
+                    onChange={(value) => setDraft({ ...draft, purchase_price: value })}
+                    min={0}
+                    step={1}
+                    size="large"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Цена продажи</label>
+                  <InputNumber
+                    value={draft.selling_price}
+                    onChange={(value) => setDraft({ ...draft, selling_price: value })}
+                    min={0}
+                    step={1}
+                    size="large"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Количество (сколько принять)</label>
+                  <InputNumber
+                    ref={qtyRef}
+                    value={quantity}
+                    onChange={(value) => setQuantity(value)}
+                    onPressEnter={handleReceiveNew}
+                    min={0}
+                    step={1}
+                    size="large"
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div className={styles.actions}>
+                  <Button onClick={handleReceiveNew} loading={isReceiving} disabled={isReceiving}>
+                    Завести и принять на склад
+                  </Button>
+                  <Button variant="outline" onClick={resetScan} disabled={isReceiving}>
+                    Отмена
+                  </Button>
+                </div>
               </div>
             ) : !product ? (
               <Empty

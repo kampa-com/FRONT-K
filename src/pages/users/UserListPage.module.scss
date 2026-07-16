@@ -1,4 +1,4 @@
-@import '../../assets/styles/variables.scss';
+@use '../../assets/styles/variables' as *;
 
 .container {
   padding: 20px;

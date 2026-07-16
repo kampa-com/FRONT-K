@@ -13,6 +13,7 @@ export const ROLES = {
   WAREHOUSE_WORKER: 'warehouse_worker',
   WAREHOUSE_KEEPER: 'warehouse_keeper',
   AGENT: 'agent',
+  CASHIER: 'cashier',
 };
 
 export const DOCUMENT_STATUS = {
@@ -65,6 +66,11 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   REGISTER: '/register',
+
+  CASHIER_DESK: '/cashier',
+
+  // Панель владельца сервиса: компании-клиенты
+  TENANTS: '/tenants',
 
   USERS: '/users',
   USER_CREATE: '/users/create',

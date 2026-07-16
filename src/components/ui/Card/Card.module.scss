@@ -1,4 +1,4 @@
-@import '../../../assets/styles/variables.scss';
+@use '../../../assets/styles/variables' as *;
 
 .card {
   border-radius: $border-radius-lg;

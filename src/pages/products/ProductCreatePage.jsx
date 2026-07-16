@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, Switch, message } from 'antd';
-import { ArrowLeft, Package, Plus, Trash2 } from 'lucide-react';
-import { useCreateProductMutation, useGetCategoriesQuery } from '@/api/productApi';
+import { Button, Card, Form, Input, Select, Spin, Switch, message } from 'antd';
+import { ArrowLeft, Package, Plus, ScanLine, Trash2 } from 'lucide-react';
+import {
+  useCreateProductMutation,
+  useGetCategoriesQuery,
+  useLazyGetProductByBarcodeQuery,
+} from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { getRows } from '@/utils/apiList';
 import styles from './ProductCreatePage.module.scss';
@@ -42,6 +46,10 @@ const ProductCreatePage = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const hasRestoredDraft = useRef(false);
+  // Из какой внешней базы пришло название — показываем это под полем штрих-кода
+  const [barcodeSource, setBarcodeSource] = useState('');
+  const lastLookedUpBarcode = useRef('');
+  const [lookupBarcode, { isFetching: isLookingUp }] = useLazyGetProductByBarcodeQuery();
   const [createProduct, { isLoading }] = useCreateProductMutation();
   const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200 });
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
@@ -81,6 +89,58 @@ const ProductCreatePage = () => {
       localStorage.setItem(PRODUCT_CREATE_DRAFT_KEY, JSON.stringify(draftValues));
     } catch (error) {
       console.error('Persist product draft error:', error);
+    }
+  };
+
+  /**
+   * Скан штрих-кода заполняет карточку сам.
+   *
+   * Бэкенд ищет код в каталоге, затем в кеше, затем во внешних базах
+   * (EAN-Search / ean13.info / barcode-list.ru) и возвращает название товара —
+   * оператору остаётся только проставить цены.
+   */
+  const handleBarcodeLookup = async (event) => {
+    // Сканер заканчивает скан нажатием Enter, а antd по Enter сабмитит форму —
+    // карточка ещё пустая, поэтому вместо поиска оператор видел ошибки валидации.
+    event?.preventDefault?.();
+
+    const code = (event?.target?.value || '').trim();
+
+    // Повторный blur по тому же коду не должен снова дёргать сервер.
+    if (!code || code === lastLookedUpBarcode.current) return;
+    lastLookedUpBarcode.current = code;
+
+    try {
+      const found = await lookupBarcode({ barcode: code }).unwrap();
+
+      // Такой штрих-код уже есть в каталоге — второй раз заводить его не надо.
+      message.warning(`Штрих-код уже у товара «${found.name}» — откройте его карточку`);
+      setBarcodeSource('');
+      return;
+    } catch (error) {
+      if (error?.status !== 404) {
+        message.error('Не удалось проверить штрих-код');
+        setBarcodeSource('');
+        return;
+      }
+
+      const external = error?.data?.external;
+      if (!external) {
+        setBarcodeSource('');
+        message.info('Штрих-код не найден во внешних базах — заполните название вручную');
+        return;
+      }
+
+      // Название нашлось: подставляем его и артикул, если поля ещё пустые.
+      const current = form.getFieldsValue(['name', 'sku']);
+      form.setFieldsValue({
+        name: current.name || external.name,
+        sku: current.sku || `EAN-${code.slice(-8)}`,
+      });
+      persistDraft();
+
+      setBarcodeSource(external.source);
+      message.success(`Найдено в базе ${external.source}: ${external.name}`);
     }
   };
 
@@ -159,8 +219,28 @@ const ProductCreatePage = () => {
               >
                 <Input placeholder="Артикул" />
               </Form.Item>
-              <Form.Item name="barcode">
-                <Input placeholder="Штрих-код" />
+              {/* Скан или ввод штрих-кода + Enter: название подтянется из внешних баз
+                  (EAN-Search / ean13.info / barcode-list.ru), заполнять вручную не нужно. */}
+              <Form.Item
+                name="barcode"
+                extra={
+                  barcodeSource
+                    ? `Название подставлено из базы ${barcodeSource}`
+                    : 'Отсканируйте штрих-код — название подставится автоматически'
+                }
+              >
+                <Input
+                  placeholder="Штрих-код"
+                  onPressEnter={handleBarcodeLookup}
+                  onBlur={handleBarcodeLookup}
+                  suffix={
+                    isLookingUp ? (
+                      <Spin size="small" />
+                    ) : (
+                      <ScanLine size={16} className={styles.scanIcon} />
+                    )
+                  }
+                />
               </Form.Item>
               <Form.Item name="category">
                 <Select placeholder="Категория">

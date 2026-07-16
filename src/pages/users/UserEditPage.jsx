@@ -20,6 +20,7 @@ const roleOptions = [
   { value: 'driver', label: '\u0412\u043e\u0434\u0438\u0442\u0435\u043b\u044c' },
   { value: 'warehouse_worker', label: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a' },
   { value: 'agent', label: '\u0410\u0433\u0435\u043d\u0442' },
+  { value: 'cashier', label: '\u041a\u0430\u0441\u0441\u0438\u0440' },
 ];
 
 const toList = (data) => {

@@ -84,6 +84,8 @@ export const apiSlice = createApi({
     'User',
     'Company',
     'CompanyMember',
+    // Компании-клиенты в панели владельца сервиса
+    'Tenant',
     'Category',
     'Product',
     'Warehouse',

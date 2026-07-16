@@ -1,11 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  Building2,
   ClipboardCheck,
   DollarSign,
   FileText,
   Home,
   Package,
+  Receipt,
   RotateCcw,
   ScanLine,
   ShoppingBag,
@@ -14,13 +16,16 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
-import { ROUTES } from '@constants';
+import { ROLES, ROUTES } from '@constants';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { setSidebarCollapsed } from '@store/slices/uiSlice';
 import styles from './AppSidebar.module.scss';
 
 const menuItems = [
   { icon: Home, label: 'Главная', to: ROUTES.HOME },
+  // Компании, которые платят за KAMPA. Отличается от «Клиенты» ниже — там покупатели.
+  { icon: Building2, label: 'Клиенты сервиса', to: ROUTES.TENANTS, roles: [ROLES.SUPER_ADMIN] },
+  { icon: Receipt, label: 'Касса', to: ROUTES.CASHIER_DESK },
   { type: 'separator', label: 'Справочники' },
   { icon: Users, label: 'Клиенты', to: ROUTES.CUSTOMERS },
   { icon: Users, label: 'Поставщики', to: ROUTES.SUPPLIERS },
@@ -97,6 +102,16 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
     warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
     driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
+    // Кассир работает с продажами и справочниками. Деньги, закупки, склад,
+    // отчёты и сотрудники ему закрыты — и в меню, и на бэке.
+    cashier: [
+      ROUTES.HOME,
+      ROUTES.CASHIER_DESK,
+      ROUTES.CUSTOMERS,
+      ROUTES.PRODUCTS,
+      ROUTES.SALES,
+      ROUTES.SALE_RETURNS,
+    ],
   };
 
   const limitedSeparatorsByRole = {
@@ -104,6 +119,7 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     warehouse_worker: ['Документы'],
     warehouse_keeper: ['Документы'],
     driver: ['Документы'],
+    cashier: ['Справочники', 'Документы'],
   };
 
   const limitedRoutes = limitedRoutesByRole[role];
