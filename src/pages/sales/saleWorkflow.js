@@ -52,7 +52,7 @@ const hasBrokenEncoding = (value) => /(?:Гђ|Г‘|Р)/.test(value?.slice(0, 2)
 
 export const getSaleStatusLabel = (status, statusDisplay, submittedToAdminAt = null) =>
   (status === 'draft' && submittedToAdminAt
-    ? '\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e \u0430\u0434\u043c\u0438\u043d\u0443'
+    ? 'Отправлено админу'
     : null) ||
   (statusDisplay && !hasBrokenEncoding(statusDisplay) ? statusDisplay : null) ||
   SALE_STATUS_OPTIONS.find((option) => option.value === status)?.label ||

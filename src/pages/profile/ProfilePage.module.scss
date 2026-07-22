@@ -8,7 +8,7 @@
   margin: 0 0 20px;
   font-size: 30px;
   font-weight: 700;
-  color: #111827;
+  color: #e6e1d6;
 }
 
 .profileCard {
@@ -22,18 +22,18 @@
   gap: 16px;
   padding-bottom: 20px;
   margin-bottom: 20px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .name {
   font-size: 24px;
   font-weight: 700;
-  color: #111827;
+  color: #e6e1d6;
 }
 
 .email {
   margin-top: 6px;
-  color: #6b7280;
+  color: #b7bdc6;
 }
 
 .facts {
@@ -48,9 +48,9 @@
 
 .factCard {
   padding: 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 12px;
-  background: #fafafa;
+  background: #1b1f24;
 }
 
 .factLabel {
@@ -59,14 +59,14 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #6b7280;
+  color: #b7bdc6;
 }
 
 .factValue {
   margin-top: 10px;
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: #e6e1d6;
   word-break: break-word;
 }
 

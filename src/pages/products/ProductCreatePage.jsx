@@ -9,6 +9,7 @@ import {
 } from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { getRows } from '@/utils/apiList';
+import { getApiErrorMessages } from '@/utils/apiError';
 import styles from './ProductCreatePage.module.scss';
 
 const { TextArea } = Input;
@@ -17,6 +18,7 @@ const INITIAL_FORM_VALUES = {
   unit: 'kg',
   purchase_price: '0',
   min_stock: '0',
+  initial_quantity: '0',
   packages: [],
 };
 
@@ -58,6 +60,8 @@ const ProductCreatePage = () => {
 
   const categories = getRows(categoriesData);
   const warehouses = getRows(warehousesData);
+  // Ссылка на фото: подставляется при скане штрих-кода или вводится вручную.
+  const imageUrl = Form.useWatch('image_url', form);
 
   useEffect(() => {
     if (hasRestoredDraft.current) {
@@ -131,16 +135,18 @@ const ProductCreatePage = () => {
         return;
       }
 
-      // Название нашлось: подставляем его и артикул, если поля ещё пустые.
-      const current = form.getFieldsValue(['name', 'sku']);
+      // Название нашлось: подставляем его, артикул и фото, если поля ещё пустые.
+      const current = form.getFieldsValue(['name', 'sku', 'image_url']);
       form.setFieldsValue({
         name: current.name || external.name,
         sku: current.sku || `EAN-${code.slice(-8)}`,
+        image_url: current.image_url || external.image_url || '',
       });
       persistDraft();
 
       setBarcodeSource(external.source);
-      message.success(`Найдено в базе ${external.source}: ${external.name}`);
+      const foundPhoto = !current.image_url && external.image_url ? ' (с фото)' : '';
+      message.success(`Найдено в базе ${external.source}: ${external.name}${foundPhoto}`);
     }
   };
 
@@ -159,6 +165,8 @@ const ProductCreatePage = () => {
         min_stock: normalizeOptionalNumber(values.min_stock),
         description: values.description || '',
         barcode: values.barcode || '',
+        image_url: values.image_url || '',
+        initial_quantity: normalizeOptionalNumber(values.initial_quantity),
         packages: normalizePackages(values.packages),
       };
 
@@ -168,13 +176,9 @@ const ProductCreatePage = () => {
       navigate('/products');
     } catch (error) {
       console.error('Create product error:', error);
-      if (error.data) {
-        Object.entries(error.data).forEach(([field, messages]) => {
-          message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
-        });
-      } else {
-        message.error('Ошибка при создании товара');
-      }
+      getApiErrorMessages(error, 'Ошибка при создании товара').forEach((text) =>
+        message.error(text)
+      );
     }
   };
 
@@ -284,10 +288,14 @@ const ProductCreatePage = () => {
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Цены и остатки</h3>
             <div className={styles.grid}>
-              <div className={styles.stockInfo}>
-                <span className={styles.stockLabel}>Остаток на складе</span>
-                <span className={styles.stockValue}>Появится после первой приемки</span>
-              </div>
+              <Form.Item
+                name="initial_quantity"
+                initialValue="0"
+                extra="Сколько единиц уже есть на складе. Можно оставить 0 и принять позже."
+                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректное количество' }]}
+              >
+                <Input type="number" placeholder="Начальный остаток" step="0.01" min="0" />
+              </Form.Item>
 
               <Form.Item
                 name="purchase_price"
@@ -319,6 +327,33 @@ const ProductCreatePage = () => {
               </Form.Item>
               <Form.Item name="min_stock" initialValue="0">
                 <Input type="number" placeholder="Минимальный остаток" />
+              </Form.Item>
+            </div>
+          </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Изображение</h3>
+            <div className={styles.imageRow}>
+              {imageUrl ? (
+                <img
+                  className={styles.imagePreview}
+                  src={imageUrl}
+                  alt="Фото товара"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className={styles.imagePlaceholder}>
+                  <Package size={28} />
+                </div>
+              )}
+              <Form.Item
+                name="image_url"
+                className={styles.imageField}
+                extra="Подставляется автоматически при скане штрих-кода. Можно вставить ссылку вручную."
+              >
+                <Input placeholder="Ссылка на фото (https://...)" allowClear />
               </Form.Item>
             </div>
           </div>

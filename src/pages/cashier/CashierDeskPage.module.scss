@@ -20,7 +20,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -112,6 +112,38 @@
   color: $text-primary;
 }
 
+.cashInput {
+  width: 180px;
+}
+
+.quickCash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin: $spacing-sm 0 $spacing-md;
+  padding-left: 100px; // выравниваем по колонке значений
+}
+
+.changeRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: $spacing-md 0;
+  border-top: 1px dashed $border;
+  color: $text-secondary;
+}
+
+// Сдача — то, что кассир объявляет вслух: делаем её крупной и заметной.
+.change {
+  font-size: $font-2xl;
+  color: $success;
+}
+
+.changeShort strong {
+  font-size: $font-lg;
+  color: $danger;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
@@ -123,6 +155,14 @@
 @media (max-width: 640px) {
   .warehouseSelect {
     margin-left: 0;
+    width: 100%;
+  }
+
+  .quickCash {
+    padding-left: 0;
+  }
+
+  .cashInput {
     width: 100%;
   }
 

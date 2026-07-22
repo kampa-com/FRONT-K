@@ -133,10 +133,10 @@ const CompanyEditPage = () => {
           </div>
 
           <div className={styles.actions}>
-            <Button type="submit" loading={isUpdating}>
+            <Button type="primary" htmlType="submit" loading={isUpdating}>
               Сохранить изменения
             </Button>
-            <Button type="button" variant="outline" onClick={() => navigate('/companies')} disabled={isUpdating}>
+            <Button htmlType="button" onClick={() => navigate('/companies')} disabled={isUpdating}>
               Отмена
             </Button>
           </div>

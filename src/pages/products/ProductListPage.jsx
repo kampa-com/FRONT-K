@@ -35,6 +35,32 @@ const getStockInBoxesText = (product, stock) => {
 
 const formatMoney = (value) => `${parseFloat(value || 0).toLocaleString('ru-RU')} KGS`;
 
+// Миниатюра товара. Фото приходит по штрих-коду (image_url) или загружается
+// вручную (image). Внешняя ссылка может отдать 404/битую картинку — тогда
+// по onError показываем плейсхолдер, а не сломанный значок.
+const ProductThumb = ({ product }) => {
+  const [failed, setFailed] = useState(false);
+  const src = product.image_url || product.image;
+
+  if (!src || failed) {
+    return (
+      <div className={styles.thumbPlaceholder} aria-hidden="true">
+        <Package size={20} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      className={styles.thumb}
+      src={src}
+      alt={`Фото: ${product.name}`}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 const ProductListPage = () => {
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
@@ -161,6 +187,7 @@ const ProductListPage = () => {
                 <table className={styles.table}>
                   <thead>
                     <tr>
+                      <th>Фото</th>
                       <th>Название</th>
                       <th>Артикул</th>
                       <th>Категория</th>
@@ -176,7 +203,7 @@ const ProductListPage = () => {
                     {products.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 8 : 9}
+                          colSpan={isReadOnly ? 9 : 10}
                           style={{ textAlign: 'center', padding: '40px' }}
                         >
                           Товары не найдены
@@ -197,6 +224,9 @@ const ProductListPage = () => {
 
                         return (
                           <tr key={product.id}>
+                            <td>
+                              <ProductThumb product={product} />
+                            </td>
                             <td>{product.name}</td>
                             <td>
                               <span className={styles.sku}>{product.sku}</span>

@@ -13,6 +13,7 @@ import {
   useGetWarehousesQuery,
 } from '@/api/warehouseApi';
 import { getRows } from '@/utils/apiList';
+import { getApiErrorMessages } from '@/utils/apiError';
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import styles from './ProductCreatePage.module.scss';
 
@@ -48,6 +49,8 @@ const ProductEditPage = () => {
   const [form] = Form.useForm();
   const [adjustForm] = Form.useForm();
   const [isAdjustModalOpen, setIsAdjustModalOpen] = useState(false);
+
+  const imageUrl = Form.useWatch('image_url', form);
 
   const { data: productData, isLoading: isLoadingProduct } = useGetProductByIdQuery(id);
   const { data: productStocksData, refetch: refetchStocks } = useGetProductStocksQuery(
@@ -91,6 +94,7 @@ const ProductEditPage = () => {
       barcode: productData.barcode || '',
       category: productData.category?.id || productData.category,
       warehouse: normalizeSelectValue(productData.warehouse?.id || productData.warehouse),
+      image_url: productData.image_url || '',
       description: productData.description || '',
       unit: productData.unit,
       purchase_price: productData.purchase_price ?? '0.00',
@@ -122,6 +126,7 @@ const ProductEditPage = () => {
         barcode: values.barcode || '',
         category: values.category,
         warehouse: values.warehouse,
+        image_url: values.image_url || '',
         description: values.description || '',
         unit: values.unit,
         purchase_price: normalizeOptionalNumber(values.purchase_price),
@@ -137,13 +142,9 @@ const ProductEditPage = () => {
       navigate('/products');
     } catch (error) {
       console.error('Update product error:', error);
-      if (error?.data) {
-        Object.entries(error.data).forEach(([field, messages]) => {
-          message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
-        });
-      } else {
-        message.error('Ошибка при обновлении товара');
-      }
+      getApiErrorMessages(error, 'Ошибка при обновлении товара').forEach((text) =>
+        message.error(text)
+      );
     }
   };
 
@@ -193,13 +194,9 @@ const ProductEditPage = () => {
       refetchStocks();
     } catch (error) {
       console.error('Adjust stock error:', error);
-      if (error?.data) {
-        Object.entries(error.data).forEach(([field, messages]) => {
-          message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
-        });
-      } else {
-        message.error('Ошибка при корректировке остатка');
-      }
+      getApiErrorMessages(error, 'Ошибка при корректировке остатка').forEach((text) =>
+        message.error(text)
+      );
     }
   };
 
@@ -357,6 +354,34 @@ const ProductEditPage = () => {
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректный остаток' }]}
               >
                 <Input type="number" step="0.01" />
+              </Form.Item>
+            </div>
+          </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Изображение</h3>
+            <div className={styles.imageRow}>
+              {imageUrl ? (
+                <img
+                  className={styles.imagePreview}
+                  src={imageUrl}
+                  alt="Фото товара"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className={styles.imagePlaceholder}>
+                  <Package size={28} />
+                </div>
+              )}
+              <Form.Item
+                name="image_url"
+                label="Ссылка на фото"
+                className={styles.imageField}
+                extra="Заполняется автоматически при заведении по штрих-коду. Можно вставить ссылку вручную."
+              >
+                <Input placeholder="https://..." allowClear />
               </Form.Item>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Empty, InputNumber, Radio, Select, Spin, Tag, message } from 'antd';
+import { Empty, InputNumber, Segmented, Select, Spin, Tag, message } from 'antd';
 import { ArrowLeft, PackageCheck, PackagePlus, ScanLine } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import {
@@ -261,16 +261,16 @@ const StockScanPage = () => {
 
               <div className={styles.field}>
                 <label className={styles.label}>Операция</label>
-                <Radio.Group
+                <Segmented
+                  block
                   value={operation}
-                  onChange={(event) => setOperation(event.target.value)}
-                  optionType="button"
-                  buttonStyle="solid"
+                  onChange={(value) => setOperation(value)}
                   size="large"
-                >
-                  <Radio.Button value="out">Списание</Radio.Button>
-                  <Radio.Button value="in">Приход</Radio.Button>
-                </Radio.Group>
+                  options={[
+                    { label: 'Списание', value: 'out' },
+                    { label: 'Приход', value: 'in' },
+                  ]}
+                />
               </div>
 
               <Input

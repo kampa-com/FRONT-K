@@ -1,34 +1,42 @@
 import { Button as AntButton } from 'antd';
 import { forwardRef } from 'react';
 
-const Button = forwardRef(({ variant = 'primary', size = 'default', danger = false, ...props }, ref) => {
-  const antdType = {
-    primary: 'primary',
-    secondary: 'default',
-    destructive: 'primary',
-    outline: 'default',
-    ghost: 'ghost',
-    link: 'link',
-  };
+// Нативные типы <button>. Если в проп type пришёл один из них, это HTML-тип
+// (управляет сабмитом формы) → отдаём его antd как htmlType, а не как стиль.
+const NATIVE_BUTTON_TYPES = ['submit', 'reset', 'button'];
 
-  const antdSize = {
-    default: 'middle',
-    sm: 'small',
-    lg: 'large',
-  };
+const Button = forwardRef(
+  ({ variant = 'primary', size = 'default', danger = false, type, htmlType, ...props }, ref) => {
+    const antdType = {
+      primary: 'primary',
+      secondary: 'default',
+      destructive: 'primary',
+      outline: 'default',
+      ghost: 'ghost',
+      link: 'link',
+    };
 
-  const isDanger = variant === 'destructive' || danger;
+    const antdSize = {
+      default: 'middle',
+      sm: 'small',
+      lg: 'large',
+    };
 
-  return (
-    <AntButton
-      ref={ref}
-      type={antdType[variant]}
-      size={antdSize[size]}
-      danger={isDanger}
-      {...props}
-    />
-  );
-});
+    const isDanger = variant === 'destructive' || danger;
+    const isNativeType = NATIVE_BUTTON_TYPES.includes(type);
+
+    return (
+      <AntButton
+        ref={ref}
+        type={isNativeType ? antdType[variant] : type ?? antdType[variant]}
+        htmlType={htmlType ?? (isNativeType ? type : undefined)}
+        size={antdSize[size]}
+        danger={isDanger}
+        {...props}
+      />
+    );
+  }
+);
 
 Button.displayName = 'Button';
 

@@ -19,7 +19,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -53,10 +53,16 @@
 .searchInput {
   width: 100%;
   padding: $spacing-sm $spacing-md $spacing-sm calc($spacing-md * 2 + 18px);
-  border: 1px solid black;
+  border: 1px solid $border;
   border-radius: $border-radius;
   font-size: $font-md;
+  color: $text-primary;
+  background-color: $bg-muted;
   transition: $transition;
+
+  &::placeholder {
+    color: $text-muted;
+  }
 
   &:focus {
     outline: none;
@@ -97,6 +103,28 @@
   }
 }
 
+.thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: $border-radius;
+  object-fit: cover;
+  background-color: $bg-muted;
+  border: 1px solid $border;
+  display: block;
+}
+
+.thumbPlaceholder {
+  width: 44px;
+  height: 44px;
+  border-radius: $border-radius;
+  background-color: $bg-muted;
+  border: 1px solid $border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-secondary;
+}
+
 .sku {
   font-family: monospace;
   font-size: $font-sm;
@@ -129,13 +157,13 @@
   font-weight: 600;
 
   &.success {
-    background-color: #dcfce7;
-    color: #166534;
+    background-color: rgba(52, 211, 153, 0.15);
+    color: #34d399;
   }
 
   &.warning {
-    background-color: #fef3c7;
-    color: #92400e;
+    background-color: rgba(251, 191, 36, 0.15);
+    color: #fbbf24;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import { Form, Modal, Pagination, Select, Spin, Switch, message } from 'antd';
 import { Wallet, Plus } from 'lucide-react';
@@ -58,9 +58,11 @@ const CashboxListPage = () => {
     }
   };
 
-  if (error) {
-    message.error('Ошибка при загрузке касс');
-  }
+  useEffect(() => {
+    if (error) {
+      message.error('Ошибка при загрузке касс');
+    }
+  }, [error]);
 
   return (
     <div className={styles.container}>

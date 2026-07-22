@@ -486,7 +486,7 @@ const WarehouseWorkerDashboardPage = () => {
                                     Остаток: {formatStockWithBoxes(stock, item)}
                                   </span>
                                   <span>
-                                    ??????? ??????????:{' '}
+                                    Осталось принять:{' '}
                                     {formatQuantityWithBoxes(
                                       Math.max(
                                         Number(item.quantity || 0) - Number(acceptedValue || 0),
@@ -579,7 +579,7 @@ const WarehouseWorkerDashboardPage = () => {
                                 key={item.id || `${sale.id}-${index}`}
                                 className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
                               >
-                                {getItemLabel(item, index)} ? ???????: {formatStockWithBoxes(stock, item)}
+                                {getItemLabel(item, index)} · остаток: {formatStockWithBoxes(stock, item)}
                               </span>
                             );
                           })}
@@ -636,7 +636,7 @@ const WarehouseWorkerDashboardPage = () => {
                                 key={item.id || `${sale.id}-${index}`}
                                 className={`${styles.itemPill} ${isLowStock(stock) ? styles.lowStock : ''}`}
                               >
-                                {getItemLabel(item, index)} ? ???????: {formatStockWithBoxes(stock, item)}
+                                {getItemLabel(item, index)} · остаток: {formatStockWithBoxes(stock, item)}
                               </span>
                             );
                           })}

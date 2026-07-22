@@ -24,7 +24,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -71,6 +71,39 @@
   line-height: 1.5;
 }
 
+.imageRow {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-md;
+}
+
+.imageField {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.imagePreview {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: $border-radius;
+  border: 1px solid $border;
+  flex-shrink: 0;
+}
+
+.imagePlaceholder {
+  width: 72px;
+  height: 72px;
+  border-radius: $border-radius;
+  border: 1px solid $border;
+  background-color: $bg-muted;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-secondary;
+  flex-shrink: 0;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -103,10 +136,10 @@
 
 .select {
   padding: $spacing-sm $spacing-md;
-  border: 1px solid black;
+  border: 1px solid $border;
   border-radius: $border-radius;
   font-size: $font-md;
-  background-color: white;
+  background-color: $bg-card;
   transition: $transition;
 
   &:focus {
@@ -197,7 +230,7 @@
   padding: $spacing-md;
   border: 1px solid $border;
   border-radius: $border-radius;
-  background: white;
+  background: $bg-card;
 }
 
 .packageCardHeader {
@@ -232,5 +265,5 @@
 }
 
 .scanIcon {
-  color: #9ca3af;
+  color: #7e858e;
 }

@@ -19,7 +19,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -57,7 +57,13 @@
   border: 1px solid $border;
   border-radius: $border-radius;
   font-size: $font-md;
+  color: $text-primary;
+  background-color: $bg-muted;
   transition: $transition;
+
+  &::placeholder {
+    color: $text-muted;
+  }
 
   &:focus {
     outline: none;
@@ -75,7 +81,7 @@
   padding: $spacing-xs $spacing-md;
   border: 1px solid $border;
   border-radius: $border-radius;
-  background-color: white;
+  background-color: $bg-card;
   color: $text-primary;
   font-size: $font-sm;
   cursor: pointer;
@@ -137,18 +143,18 @@
 }
 
 .typeClient {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: rgba(91, 147, 219, 0.15);
+  color: #5b93db;
 }
 
 .typeSupplier {
-  background-color: #fce7f3;
-  color: #9f1239;
+  background-color: rgba(244, 114, 182, 0.15);
+  color: #fb7185;
 }
 
 .typeBoth {
-  background-color: #f3e8ff;
-  color: #6b21a8;
+  background-color: rgba(192, 132, 252, 0.15);
+  color: #c084fc;
 }
 
 .inn {
@@ -161,7 +167,7 @@
   font-weight: 600;
 
   &.positive {
-    color: #16a34a;
+    color: #34d399;
   }
 
   &.negative {

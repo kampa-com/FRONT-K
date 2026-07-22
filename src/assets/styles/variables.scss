@@ -1,50 +1,63 @@
-// Colors
-$primary: #2563eb;
-$primary-hover: #1d4ed8;
-$primary-light: #dbeafe;
+// ─── Дизайн-система: тёмная премиум-палитра ─────────────────────────────────
+// Фирменные цвета (палитра «COLOR SYSTEM»):
+$carbon-black: #0d0f12; // Carbon Black — базовый фон
+$concrete-grey: #2a2e33; // Concrete Grey — границы/поверхности
+$architectural-grey: #5a6169; // Architectural Grey — приглушённый
+$deep-ocean-blue: #0b2a4a; // Deep Ocean Blue — инфо/вторичный акцент
+$copper-gold: #c18a4a; // Copper Gold — основной акцент
+$titanium-silver: #b7bdc6; // Titanium Silver — вторичный текст
+$sand-white: #e6e1d6; // Sand White — основной текст
 
-$secondary: #64748b;
-$secondary-hover: #475569;
-$secondary-light: #f1f5f9;
+// Акцент — Deep Ocean Blue. Для заливок (кнопки) используется глубокий #0B2A4A,
+// а для текста/ссылок/активного пункта — читаемый на тёмном оттенок того же синего.
+$primary: #3e7cb1;
+$primary-hover: #5590c5; // светлее для ховера на тёмном
+$primary-light: #14283c; // тёмная океанская подложка (active/подсветка)
 
-$success: #10b981;
-$success-light: #d1fae5;
+$secondary: $architectural-grey;
+$secondary-hover: #6c737c;
+$secondary-light: #21262c;
 
-$danger: #ef4444;
-$danger-light: #fee2e2;
-$destructive: #ef4444;
+$success: #34d399;
+$success-light: #10251e;
 
-$warning: #f59e0b;
-$warning-light: #fef3c7;
+$danger: #f87171;
+$danger-light: #2a1618;
+$destructive: #f87171;
 
-$info: #3b82f6;
-$info-light: #dbeafe;
+$warning: #fbbf24;
+$warning-light: #2a2110;
 
-// Grays
-$gray-50: #f9fafb;
-$gray-100: #f3f4f6;
-$gray-200: #e5e7eb;
-$gray-300: #d1d5db;
-$gray-400: #9ca3af;
-$gray-500: #6b7280;
-$gray-600: #4b5563;
-$gray-700: #374151;
-$gray-800: #1f2937;
-$gray-900: #111827;
+$info: #5b93db;
+$info-light: $deep-ocean-blue;
+
+// Серая шкала — ИНВЕРТИРОВАНА под тёмную тему: то, что использовалось как
+// светлый фон ($gray-50/100), теперь тёмное; то, что как тёмный текст
+// ($gray-600/900), теперь светлое. Так существующие компоненты читаются на тёмном.
+$gray-50: #15181d;
+$gray-100: #1b1f24;
+$gray-200: #2a2e33;
+$gray-300: #3a3f46;
+$gray-400: #5a6169;
+$gray-500: #7e858e;
+$gray-600: #b7bdc6;
+$gray-700: #cdd2d8;
+$gray-800: #e6e1d6;
+$gray-900: #f2eee7;
 
 // Background
-$bg-body: $gray-50;
-$bg-card: #ffffff;
-$bg-muted: $gray-100;
+$bg-body: $carbon-black;
+$bg-card: #15181d;
+$bg-muted: #21262c;
 
 // Text
-$text-primary: $gray-900;
-$text-secondary: $gray-600;
-$text-muted: $gray-500;
+$text-primary: $sand-white;
+$text-secondary: $titanium-silver;
+$text-muted: #7e858e;
 
 // Border
-$border: $gray-200;
-$border-color: $gray-200;
+$border: $concrete-grey;
+$border-color: $concrete-grey;
 $border-radius: 8px;
 $border-radius-sm: 4px;
 $border-radius-lg: 12px;
@@ -74,11 +87,11 @@ $font-medium: 500;
 $font-semibold: 600;
 $font-bold: 700;
 
-// Shadows
-$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-$shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+// Shadows — на тёмном фоне тени глубже
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+$shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.45);
+$shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.55), 0 2px 4px -2px rgba(0, 0, 0, 0.45);
+$shadow-lg: 0 12px 30px -6px rgba(0, 0, 0, 0.65), 0 4px 8px -4px rgba(0, 0, 0, 0.5);
 
 // Transitions
 $transition: all 0.2s ease;

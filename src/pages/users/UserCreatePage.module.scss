@@ -18,7 +18,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -77,7 +77,7 @@
   border: 1px solid $border;
   border-radius: $border-radius;
   font-size: $font-md;
-  background-color: white;
+  background-color: $bg-card;
   transition: $transition;
 
   &:focus {

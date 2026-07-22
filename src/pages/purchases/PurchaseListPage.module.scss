@@ -19,7 +19,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -81,43 +81,43 @@
 }
 
 .statusDraft {
-  background-color: #f3f4f6;
-  color: #4b5563;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #b7bdc6;
 }
 
 .statusPending {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
 }
 
 .statusConfirmed {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: rgba(91, 147, 219, 0.15);
+  color: #5b93db;
 }
 
 .statusAssigned {
-  background-color: #ede9fe;
-  color: #6d28d9;
+  background-color: rgba(167, 139, 250, 0.15);
+  color: #a78bfa;
 }
 
 .statusTransit {
-  background-color: #cffafe;
-  color: #0e7490;
+  background-color: rgba(103, 232, 249, 0.15);
+  color: #67e8f9;
 }
 
 .statusArrived {
-  background-color: #ffedd5;
-  color: #c2410c;
+  background-color: rgba(251, 146, 60, 0.15);
+  color: #fbbf24;
 }
 
 .statusCompleted {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 
 .statusCancelled {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: rgba(248, 113, 113, 0.15);
+  color: #f87171;
 }
 
 .headerActions {
@@ -240,7 +240,7 @@
     padding: 0 $spacing-sm;
     border: 1px solid $border;
     border-radius: $border-radius;
-    background-color: #fff;
+    background-color: $bg-card;
     color: $text-primary;
     font: inherit;
   }
@@ -252,7 +252,7 @@
   align-items: center;
   gap: $spacing-lg;
   padding: $spacing-lg;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 55%, #eef6ff 100%);
+  background: linear-gradient(135deg, rgba(62, 124, 177, 0.14), rgba(11, 42, 74, 0.28)), $bg-card;
   border: 1px solid $border;
   border-radius: $border-radius;
   box-shadow: $shadow-sm;
@@ -267,9 +267,9 @@
 .cargoSummary {
   min-width: 132px;
   padding: $spacing-md;
-  border: 1px solid #bfdbfe;
+  border: 1px solid rgba(62, 124, 177, 0.3);
   border-radius: $border-radius;
-  background-color: #eff6ff;
+  background-color: rgba(62, 124, 177, 0.1);
   text-align: center;
 
   span {
@@ -315,7 +315,7 @@
   transition: $transition-fast;
 
   &:hover {
-    border-color: #bfdbfe;
+    border-color: rgba(91, 147, 219, 0.30);
     color: $primary;
   }
 
@@ -332,12 +332,12 @@
 }
 
 .cargoTabActive {
-  border-color: #93c5fd;
-  background-color: #eff6ff;
+  border-color: rgba(91, 147, 219, 0.40);
+  background-color: rgba(91, 147, 219, 0.10);
   color: $primary;
 
   span {
-    background-color: #dbeafe;
+    background-color: rgba(91, 147, 219, 0.15);
     color: $primary;
   }
 }
@@ -383,13 +383,13 @@
 }
 
 .directionOutbound {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: rgba(91, 147, 219, 0.15);
+  color: #5b93db;
 }
 
 .directionInbound {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 
 .carrierPanel {
@@ -397,9 +397,9 @@
   align-items: center;
   gap: $spacing-sm;
   padding: $spacing-md;
-  border: 1px solid #bbf7d0;
+  border: 1px solid rgba(52, 211, 153, 0.30);
   border-radius: $border-radius;
-  background-color: #f0fdf4;
+  background-color: rgba(52, 211, 153, 0.10);
 
   strong {
     color: $text-primary;
@@ -415,7 +415,7 @@
   height: 36px;
   flex: 0 0 36px;
   border-radius: $border-radius;
-  background-color: #ffffff;
+  background-color: $bg-card;
   color: $primary;
   border: 1px solid $border;
 }
@@ -464,7 +464,7 @@
     display: block;
     width: 18px;
     height: 1px;
-    background-color: #bfdbfe;
+    background-color: rgba(91, 147, 219, 0.30);
   }
 }
 

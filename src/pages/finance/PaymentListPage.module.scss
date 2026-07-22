@@ -19,7 +19,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -62,7 +62,7 @@
 }
 
 .income {
-  color: #16a34a;
+  color: #34d399;
 }
 
 .expense {
@@ -122,13 +122,13 @@
   font-weight: 600;
 
   &.income {
-    background-color: #dcfce7;
-    color: #166534;
+    background-color: rgba(52, 211, 153, 0.15);
+    color: #34d399;
   }
 
   &.expense {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: rgba(248, 113, 113, 0.15);
+    color: #f87171;
   }
 }
 

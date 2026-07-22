@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Empty, InputNumber, Select, Spin, message } from 'antd';
+import { Empty, InputNumber, Segmented, Select, Spin, message } from 'antd';
 import { Receipt, ScanLine, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useLazyGetProductByBarcodeQuery } from '@/api/productApi';
@@ -21,6 +21,9 @@ const CashierDeskPage = () => {
   const [barcode, setBarcode] = useState('');
   const [items, setItems] = useState([]);
   const [customerName, setCustomerName] = useState('');
+  const [paymentType, setPaymentType] = useState('cash');
+  // Сколько наличных дал покупатель — из этого считаем сдачу.
+  const [cashReceived, setCashReceived] = useState(null);
 
   const { data: warehousesData, isLoading: warehousesLoading } = useGetWarehousesQuery({
     page_size: 100,
@@ -48,6 +51,11 @@ const CashierDeskPage = () => {
     () => items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0),
     [items]
   );
+
+  const isCash = paymentType === 'cash';
+  // Сдача появляется, только когда денег дали не меньше суммы чека.
+  const change = isCash && cashReceived != null ? Number(cashReceived) - total : null;
+  const isCashShort = isCash && cashReceived != null && Number(cashReceived) < total;
 
   const addToReceipt = (product) => {
     setItems((current) => {
@@ -115,6 +123,8 @@ const CashierDeskPage = () => {
   const resetReceipt = () => {
     setItems([]);
     setCustomerName('');
+    setPaymentType('cash');
+    setCashReceived(null);
     setBarcode('');
     focusBarcode();
   };
@@ -136,12 +146,19 @@ const CashierDeskPage = () => {
       return;
     }
 
+    if (isCashShort) {
+      message.warning('Полученных денег меньше суммы чека');
+      return;
+    }
+
     try {
       const sale = await createSale({
         date: new Date().toISOString().slice(0, 10),
         warehouse: warehouseId,
         sale_type: 'retail',
-        payment_type: 'cash',
+        payment_type: paymentType,
+        // Отправляем только при наличных: по карте и переводу сдачи не бывает.
+        ...(isCash && cashReceived != null ? { cash_received: String(cashReceived) } : {}),
         retail_customer_name: customerName.trim(),
         items: items.map((item) => ({
           product: item.product,
@@ -150,11 +167,17 @@ const CashierDeskPage = () => {
         })),
       }).unwrap();
 
-      message.success(`Чек ${sale.number} пробит на сумму ${Number(sale.total_amount).toFixed(2)}`);
+      const changeDue = Number(sale.change_due ?? 0);
+      message.success(
+        changeDue > 0
+          ? `Чек ${sale.number} на ${Number(sale.total_amount).toFixed(2)} — сдача ${changeDue.toFixed(2)}`
+          : `Чек ${sale.number} пробит на сумму ${Number(sale.total_amount).toFixed(2)}`
+      );
       resetReceipt();
     } catch (error) {
       const detail =
         error?.data?.detail ||
+        error?.data?.cash_received?.[0] ||
         error?.data?.message ||
         'Не удалось пробить чек — проверьте остатки на складе';
       message.error(detail);
@@ -235,6 +258,24 @@ const CashierDeskPage = () => {
 
       <Card className={styles.payCard}>
         <div className={styles.payRow}>
+          <span className={styles.payLabel}>Оплата</span>
+          <Segmented
+            value={paymentType}
+            onChange={(value) => {
+              setPaymentType(value);
+              // Ушли с наличных — сдача больше не при чём.
+              setCashReceived(null);
+            }}
+            size="large"
+            options={[
+              { label: 'Наличные', value: 'cash' },
+              { label: 'Карта', value: 'card' },
+              { label: 'Перевод', value: 'transfer' },
+            ]}
+          />
+        </div>
+
+        <div className={styles.payRow}>
           <span className={styles.payLabel}>Покупатель</span>
           <Input
             value={customerName}
@@ -248,6 +289,58 @@ const CashierDeskPage = () => {
           <strong className={styles.total}>{total.toFixed(2)}</strong>
         </div>
 
+        {isCash && (
+          <>
+            <div className={styles.payRow}>
+              <span className={styles.payLabel}>Получено</span>
+              <InputNumber
+                className={styles.cashInput}
+                min={0}
+                step={10}
+                value={cashReceived}
+                placeholder="Сколько дал покупатель"
+                onChange={setCashReceived}
+                status={isCashShort ? 'error' : undefined}
+                aria-label="Получено наличными"
+              />
+            </div>
+
+            {/* Быстрые кнопки: у кассира обычно дают круглыми купюрами. */}
+            <div className={styles.quickCash}>
+              {[100, 200, 500, 1000, 5000].map((sum) => (
+                <Button
+                  key={sum}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setCashReceived(sum)}
+                >
+                  {sum}
+                </Button>
+              ))}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setCashReceived(Number(total.toFixed(2)))}
+                disabled={!items.length}
+              >
+                Без сдачи
+              </Button>
+            </div>
+
+            {isCashShort ? (
+              <div className={`${styles.changeRow} ${styles.changeShort}`}>
+                <span>Не хватает</span>
+                <strong>{(total - Number(cashReceived)).toFixed(2)}</strong>
+              </div>
+            ) : change != null ? (
+              <div className={styles.changeRow}>
+                <span>Сдача</span>
+                <strong className={styles.change}>{change.toFixed(2)}</strong>
+              </div>
+            ) : null}
+          </>
+        )}
+
         <div className={styles.actions}>
           <Button variant="secondary" onClick={resetReceipt} disabled={isSubmitting || !items.length}>
             Очистить
@@ -255,7 +348,7 @@ const CashierDeskPage = () => {
           <Button
             variant="primary"
             loading={isSubmitting}
-            disabled={!items.length}
+            disabled={!items.length || isCashShort}
             onClick={handleSubmit}
           >
             Пробить чек

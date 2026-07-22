@@ -102,10 +102,10 @@ const CompanyCreatePage = () => {
           </div>
 
           <div className={styles.actions}>
-            <Button type="submit" loading={isLoading}>
+            <Button type="primary" htmlType="submit" loading={isLoading}>
               Создать компанию
             </Button>
-            <Button type="button" variant="outline" onClick={() => navigate('/companies')} disabled={isLoading}>
+            <Button htmlType="button" onClick={() => navigate('/companies')} disabled={isLoading}>
               Отмена
             </Button>
           </div>

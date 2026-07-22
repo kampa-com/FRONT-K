@@ -612,11 +612,11 @@ const SaleCreatePage = () => {
 
               {isAgent ? (
                 <div className={styles.debtPreview}>
-                  {'\u0422\u0438\u043f \u0446\u0435\u043d\u044b: '}<strong>{agentPriceTypeLabel}</strong>
+                  {'Тип цены: '}<strong>{agentPriceTypeLabel}</strong>
                 </div>
               ) : (
                 <Select
-                  placeholder={'\u0422\u0438\u043f \u0446\u0435\u043d\u044b'}
+                  placeholder={'Тип цены'}
                   value={formData.price_type}
                   onChange={(value) => handleChange('price_type', value)}
                   disabled={isSubmitting}

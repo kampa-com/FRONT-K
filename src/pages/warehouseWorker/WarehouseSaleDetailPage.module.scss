@@ -19,7 +19,7 @@
   padding: $spacing-lg;
   border: 1px solid $border;
   border-radius: $border-radius-lg;
-  background: linear-gradient(145deg, #ffffff 0%, #f7fafc 55%, #eef6ff 100%);
+  background: linear-gradient(145deg, #15181d 0%, #1b1f24 55%, rgba(91, 147, 219, 0.10) 100%);
 }
 
 .heroTitle {
@@ -59,8 +59,8 @@
   align-items: center;
   padding: $spacing-xs $spacing-sm;
   border-radius: 999px;
-  background: #e0ecff;
-  color: #1d4ed8;
+  background: rgba(91, 147, 219, 0.12);
+  color: #5b93db;
   font-size: $font-xs;
   font-weight: 700;
 }
@@ -78,7 +78,7 @@
   padding: $spacing-md;
   border-radius: $border-radius-lg;
   background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #dbeafe;
+  border: 1px solid rgba(91, 147, 219, 0.15);
 
   span {
     color: $text-secondary;
@@ -187,7 +187,7 @@
   padding: $spacing-lg;
   border-radius: $border-radius-lg;
   border: 1px solid $border;
-  background: #fff;
+  background: $bg-card;
   box-shadow: $shadow-sm;
 }
 

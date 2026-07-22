@@ -379,12 +379,12 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
   const manualDebtModalTitle = manualDebtParty
     ? `${
         manualDebtAction === MANUAL_DEBT_ACTIONS.settle
-          ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e'
-          : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433'
+          ? 'Списать долг вручную'
+          : 'Добавить ручной долг'
       }: ${manualDebtParty.name}`
     : manualDebtAction === MANUAL_DEBT_ACTIONS.settle
-      ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c \u0434\u043e\u043b\u0433 \u0432\u0440\u0443\u0447\u043d\u0443\u044e'
-      : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0440\u0443\u0447\u043d\u043e\u0439 \u0434\u043e\u043b\u0433';
+      ? 'Списать долг вручную'
+      : 'Добавить ручной долг';
 
   const getTypeLabel = (type) => (type === 'customer' ? 'Клиент' : 'Поставщик');
   const getTypeClass = (type) => (type === 'customer' ? styles.typeClient : styles.typeSupplier);
@@ -672,7 +672,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
         onCancel={handleCloseManualDebt}
         onOk={handleManualDebtSubmit}
         confirmLoading={isManualDebtSubmitting}
-        okText={manualDebtAction === MANUAL_DEBT_ACTIONS.settle ? '\u0421\u043f\u0438\u0441\u0430\u0442\u044c' : '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c'}
+        okText={manualDebtAction === MANUAL_DEBT_ACTIONS.settle ? 'Списать' : 'Добавить'}
         cancelText="Отмена"
       >
         <div style={{ display: 'grid', gap: '12px' }}>

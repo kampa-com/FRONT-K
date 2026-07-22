@@ -14,7 +14,7 @@
   padding: $spacing-lg;
   border: 1px solid $border;
   border-radius: $border-radius;
-  background-color: #fff;
+  background-color: $bg-card;
 }
 
 .titleSection {
@@ -30,7 +30,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .muted {
@@ -40,9 +40,9 @@
 .counter {
   min-width: 160px;
   padding: $spacing-md;
-  border: 1px solid #bfdbfe;
+  border: 1px solid rgba(62, 124, 177, 0.3);
   border-radius: $border-radius;
-  background-color: #eff6ff;
+  background-color: rgba(62, 124, 177, 0.1);
   text-align: center;
 
   strong,
@@ -113,23 +113,23 @@
 }
 
 .statusPending {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
 }
 
 .statusCompleted {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 
 .statusCancelled {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: rgba(248, 113, 113, 0.15);
+  color: #f87171;
 }
 
 .statusDraft {
-  background-color: #f3f4f6;
-  color: #4b5563;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #b7bdc6;
 }
 
 .factList {

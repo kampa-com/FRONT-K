@@ -18,7 +18,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -41,6 +41,16 @@
 .addFormActions {
   display: flex;
   gap: $spacing-md;
+}
+
+.parentSelect {
+  width: 100%;
+}
+
+.stateBox {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-xl 0;
 }
 
 .tableWrapper {

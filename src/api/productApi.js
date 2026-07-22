@@ -29,14 +29,15 @@ export const productApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Category'],
     }),
 
-    // Обновить категорию
+    // Обновить категорию. PATCH, а не PUT: шлём только изменённые поля.
+    // Инвалидируем и список ('Category'), иначе он остался бы со старым названием.
     updateCategory: builder.mutation({
       query: ({ id, ...data }) => ({
         url: `/categories/${id}/`,
-        method: 'PUT',
+        method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: 'Category', id }],
+      invalidatesTags: (result, error, { id }) => ['Category', { type: 'Category', id }],
     }),
 
     // Удалить категорию

@@ -15,22 +15,22 @@
   padding: 24px;
   border-radius: 16px;
   background:
-    linear-gradient(135deg, rgba(235, 248, 255, 0.95), rgba(255, 247, 237, 0.92)),
-    linear-gradient(90deg, rgba(14, 116, 144, 0.08), rgba(217, 119, 6, 0.08));
-  border: 1px solid rgba(148, 163, 184, 0.18);
+    linear-gradient(135deg, rgba(62, 124, 177, 0.14), rgba(11, 42, 74, 0.28)),
+    $bg-card;
+  border: 1px solid $border;
 }
 
 .title {
   margin: 0;
   font-size: clamp(28px, 4vw, 36px);
   font-weight: 700;
-  color: #0f172a;
+  color: $text-primary;
 }
 
 .subtitle {
   margin: 8px 0 0;
   max-width: 640px;
-  color: #475569;
+  color: $text-secondary;
   line-height: 1.6;
 }
 
@@ -38,20 +38,20 @@
   min-width: 220px;
   padding: 16px 18px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.74);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+  background: rgba(13, 15, 18, 0.55);
+  border: 1px solid $border;
+  box-shadow: $shadow;
 
   span {
     display: block;
     margin-bottom: 8px;
     font-size: 13px;
-    color: #64748b;
+    color: $text-secondary;
   }
 
   strong {
     font-size: 24px;
-    color: #0f172a;
+    color: $primary;
   }
 }
 
@@ -79,7 +79,7 @@
 .statTitle {
   font-size: 13px;
   font-weight: 600;
-  color: #64748b;
+  color: $text-secondary;
 }
 
 .statValue {
@@ -87,13 +87,13 @@
   font-size: clamp(24px, 3vw, 30px);
   font-weight: 700;
   line-height: 1.1;
-  color: #0f172a;
+  color: $text-primary;
 }
 
 .statSubtitle {
   margin-top: 8px;
   font-size: 13px;
-  color: #94a3b8;
+  color: $text-muted;
 }
 
 .iconWrapper {
@@ -106,40 +106,40 @@
   border-radius: 12px;
 
   &.green {
-    background: #dcfce7;
-    color: #15803d;
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
   }
 
   &.blue {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: rgba(91, 147, 219, 0.15);
+    color: #5b93db;
   }
 
   &.red {
-    background: #fee2e2;
-    color: #dc2626;
+    background: rgba(248, 113, 113, 0.15);
+    color: #f87171;
   }
 
   &.amber {
-    background: #fef3c7;
-    color: #d97706;
+    background: rgba(251, 191, 36, 0.15);
+    color: #fbbf24;
   }
 }
 
 .green {
-  color: #15803d;
+  color: #34d399;
 }
 
 .blue {
-  color: #1d4ed8;
+  color: #5b93db;
 }
 
 .red {
-  color: #dc2626;
+  color: #f87171;
 }
 
 .amber {
-  color: #d97706;
+  color: #fbbf24;
 }
 
 .widgets {
@@ -170,33 +170,33 @@
   width: 100%;
   padding: 14px 16px;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid $border;
+  background: $bg-muted;
   text-align: left;
   cursor: pointer;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 
   &:hover {
     transform: translateY(-1px);
-    border-color: #cbd5e1;
-    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+    border-color: $primary;
+    box-shadow: $shadow-md;
   }
 }
 
 .queueTitle {
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: $text-primary;
 }
 
 .queueMeta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #475569;
+  color: $text-secondary;
 
   strong {
-    color: #0f172a;
+    color: $text-primary;
     font-size: 16px;
   }
 }
@@ -212,7 +212,7 @@
     justify-content: space-between;
     gap: 12px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid $border;
   }
 
   div:last-child {
@@ -221,11 +221,11 @@
   }
 
   span {
-    color: #64748b;
+    color: $text-secondary;
   }
 
   strong {
-    color: #0f172a;
+    color: $text-primary;
     font-weight: 700;
   }
 }
@@ -239,11 +239,11 @@
 .inlineState,
 .inlineError {
   padding: 8px 0;
-  color: #64748b;
+  color: $text-secondary;
 }
 
 .inlineError {
-  color: #dc2626;
+  color: $danger;
 }
 
 .taskList {
@@ -258,9 +258,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid $border;
   border-radius: 12px;
-  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  background: $bg-muted;
 }
 
 .taskInfo {
@@ -270,12 +270,12 @@
   min-width: 0;
 
   strong {
-    color: #0f172a;
+    color: $text-primary;
     font-size: 15px;
   }
 
   span {
-    color: #64748b;
+    color: $text-secondary;
     font-size: 13px;
     line-height: 1.45;
   }
@@ -289,7 +289,7 @@
   justify-content: flex-end;
 
   span {
-    color: #0f172a;
+    color: $text-primary;
     font-size: 14px;
     font-weight: 700;
   }
@@ -303,18 +303,18 @@
 
 .emptyDashboard {
   padding: 32px 28px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed $border;
   border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  background: $bg-muted;
 
   h2 {
     margin: 0 0 10px;
-    color: #0f172a;
+    color: $text-primary;
   }
 
   p {
     margin: 0;
-    color: #475569;
+    color: $text-secondary;
     line-height: 1.6;
   }
 }

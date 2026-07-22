@@ -111,6 +111,29 @@ textarea {
   font: inherit;
 }
 
+// Нативные (не-antd) поля ввода: браузер по умолчанию рисует их белыми —
+// принудительно даём тёмный фон и светлый текст. У antd-полей выше специфичность
+// (класс .ant-input), поэтому их тёмная тема из ConfigProvider не ломается.
+textarea,
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+select {
+  background-color: $bg-muted;
+  color: $text-primary;
+  border-color: $border;
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: $text-muted;
+}
+
+// antd Switch не должен растягиваться на всю ширину в колоночных flex-контейнерах
+// (label + Switch): иначе тумблер превращается в широкую полосу.
+:where(.ant-switch) {
+  align-self: flex-start;
+  flex: 0 0 auto;
+}
+
 :where(.ant-input),
 :where(.ant-input-affix-wrapper),
 :where(.ant-input-number),

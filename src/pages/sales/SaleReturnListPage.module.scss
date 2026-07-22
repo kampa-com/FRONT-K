@@ -22,7 +22,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -98,23 +98,23 @@
 }
 
 .statusDraft {
-  color: #4b5563;
-  background-color: #f3f4f6;
+  color: #b7bdc6;
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .statusConfirmed {
-  color: #166534;
-  background-color: #dcfce7;
+  color: #34d399;
+  background-color: rgba(52, 211, 153, 0.15);
 }
 
 .statusCancelled {
-  color: #991b1b;
-  background-color: #fee2e2;
+  color: #f87171;
+  background-color: rgba(248, 113, 113, 0.15);
 }
 
 .resolutionBadge {
-  color: #1f2937;
-  background-color: #e0f2fe;
+  color: #e6e1d6;
+  background-color: rgba(91, 147, 219, 0.12);
 }
 
 .actions {
@@ -169,7 +169,7 @@
 }
 
 .totalValue {
-  color: $primary;
+  color: $danger;
   font-size: $font-xl;
   font-weight: 700;
 }
@@ -257,7 +257,7 @@
       padding: $spacing-sm;
       border: 1px solid $border;
       border-radius: $border-radius;
-      background-color: #fff;
+      background-color: $bg-card;
     }
 
     td {

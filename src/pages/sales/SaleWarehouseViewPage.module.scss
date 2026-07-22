@@ -27,7 +27,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .title {
@@ -55,8 +55,8 @@
   border-radius: 999px;
   font-size: $font-xs;
   font-weight: 700;
-  background: #eef2ff;
-  color: #3730a3;
+  background: rgba(91, 147, 219, 0.10);
+  color: #818cf8;
 }
 
 .metaGrid {
@@ -69,7 +69,7 @@
   border: 1px solid $border;
   border-radius: $border-radius-lg;
   padding: $spacing-lg;
-  background: #fff;
+  background: $bg-card;
 }
 
 .metaLabel {
@@ -185,7 +185,7 @@
   border: 1px solid $border;
   border-radius: $border-radius-lg;
   padding: $spacing-md;
-  background: #fff;
+  background: $bg-card;
 }
 
 .itemCardTop {

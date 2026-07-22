@@ -65,7 +65,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
         message.error(`${field}: ${Array.isArray(errors) ? errors[0] : errors}`);
       });
     } else {
-      message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u0441\u043e\u0437\u0434\u0430\u043d\u0438\u0438');
+      message.error('Ошибка при создании');
     }
   };
 
@@ -76,10 +76,10 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
     try {
       if (formData.type === 'supplier') {
         await createSupplier(payload).unwrap();
-        message.success('\u041f\u043e\u0441\u0442\u0430\u0432\u0449\u0438\u043a \u0441\u043e\u0437\u0434\u0430\u043d');
+        message.success('Поставщик создан');
       } else {
         await createCustomer(payload).unwrap();
-        message.success('\u041a\u043b\u0438\u0435\u043d\u0442 \u0441\u043e\u0437\u0434\u0430\u043d');
+        message.success('Клиент создан');
       }
 
       navigate(basePath);
@@ -104,8 +104,8 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
             <Users className={styles.icon} />
             <h2 className={styles.title}>
               {partyType === 'supplier'
-                ? '\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u043f\u043e\u0441\u0442\u0430\u0432\u0449\u0438\u043a\u0430'
-                : '\u0421\u043e\u0437\u0434\u0430\u043d\u0438\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u0430'}
+                ? 'Создание поставщика'
+                : 'Создание клиента'}
             </h2>
           </div>
         }
@@ -116,7 +116,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
             <div className={styles.grid}>
               <Input
                 name="name"
-                placeholder="\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435"
+                placeholder="Название"
                 value={formData.name}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -125,7 +125,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="legal_name"
-                placeholder="\u042e\u0440\u0438\u0434\u0438\u0447\u0435\u0441\u043a\u043e\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435"
+                placeholder="Юридическое название"
                 value={formData.legal_name}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -133,7 +133,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="inn"
-                placeholder="\u0418\u041d\u041d"
+                placeholder="ИНН"
                 value={formData.inn}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -141,7 +141,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="contact_person"
-                placeholder="\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u043d\u043e\u0435 \u043b\u0438\u0446\u043e"
+                placeholder="Контактное лицо"
                 value={formData.contact_person}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -150,7 +150,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
               <Input
                 name="phone"
                 type="tel"
-                placeholder="\u0422\u0435\u043b\u0435\u0444\u043e\u043d"
+                placeholder="Телефон"
                 value={formData.phone}
                 onChange={handleChange}
                 disabled={isLoading}
@@ -167,7 +167,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
 
               <Input
                 name="address"
-                placeholder="\u0410\u0434\u0440\u0435\u0441"
+                placeholder="Адрес"
                 value={formData.address}
                 onChange={handleChange}
                 className={styles.fullWidth}
@@ -209,7 +209,7 @@ const CounterpartyCreatePage = ({ partyType = 'customer' }) => {
             <h3 className={styles.sectionTitle}>Примечание</h3>
             <textarea
               name="note"
-              placeholder="\u0414\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f"
+              placeholder="Дополнительная информация"
               value={formData.note}
               onChange={handleChange}
               className={styles.textarea}

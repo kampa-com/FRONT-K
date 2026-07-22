@@ -13,14 +13,14 @@ import { PRICE_TYPE_OPTIONS } from '@/utils/pricing';
 import styles from '@pages/users/UserForm.module.scss';
 
 const roleOptions = [
-  { value: 'manager', label: '\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440' },
-  { value: 'company_admin', label: '\u0410\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438' },
-  { value: 'accountant', label: '\u0411\u0443\u0445\u0433\u0430\u043b\u0442\u0435\u0440' },
-  { value: 'employee', label: '\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a' },
-  { value: 'driver', label: '\u0412\u043e\u0434\u0438\u0442\u0435\u043b\u044c' },
-  { value: 'warehouse_worker', label: '\u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a' },
-  { value: 'agent', label: '\u0410\u0433\u0435\u043d\u0442' },
-  { value: 'cashier', label: '\u041a\u0430\u0441\u0441\u0438\u0440' },
+  { value: 'manager', label: 'Менеджер' },
+  { value: 'company_admin', label: 'Администратор компании' },
+  { value: 'accountant', label: 'Бухгалтер' },
+  { value: 'employee', label: 'Сотрудник' },
+  { value: 'driver', label: 'Водитель' },
+  { value: 'warehouse_worker', label: 'Кладовщик' },
+  { value: 'agent', label: 'Агент' },
+  { value: 'cashier', label: 'Кассир' },
 ];
 
 const toList = (data) => {
@@ -246,7 +246,7 @@ const UserEditPage = () => {
         }).unwrap();
       }
 
-      message.success('\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d');
+      message.success('Пользователь успешно обновлен');
       navigate('/users');
     } catch (error) {
       console.error('Update user error:', error);
@@ -255,7 +255,7 @@ const UserEditPage = () => {
           message.error(`${field}: ${Array.isArray(messages) ? messages[0] : messages}`);
         });
       } else {
-        message.error('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f');
+        message.error('Ошибка при обновлении пользователя');
       }
     }
   };
@@ -274,39 +274,39 @@ const UserEditPage = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <Button type="text" icon={<ArrowLeft />} onClick={() => navigate(-1)} />
-        <h1 className={styles.title}>{'\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f'}</h1>
+        <h1 className={styles.title}>{'Редактировать пользователя'}</h1>
       </div>
 
-      <Card title={<h2 className={styles.formTitle}>{'\u041e\u0441\u043d\u043e\u0432\u043d\u0430\u044f \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f'}</h2>}>
+      <Card title={<h2 className={styles.formTitle}>{'Основная информация'}</h2>}>
         <Form form={form} onFinish={handleSubmit} layout="vertical" className={styles.form}>
           <div className={styles.formGrid}>
             <Form.Item
               name="name"
-              label={'\u0418\u043c\u044f'}
-              rules={[{ required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f' }]}
+              label={'Имя'}
+              rules={[{ required: true, message: 'Пожалуйста, введите имя' }]}
             >
-              <Input placeholder={'\u0418\u0432\u0430\u043d \u0418\u0432\u0430\u043d\u043e\u0432'} />
+              <Input placeholder={'Иван Иванов'} />
             </Form.Item>
 
             <Form.Item
               name="email"
               label="Email"
               rules={[
-                { required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u0432\u0435\u0434\u0438\u0442\u0435 email' },
-                { type: 'email', message: '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 email' },
+                { required: true, message: 'Пожалуйста, введите email' },
+                { type: 'email', message: 'Введите корректный email' },
               ]}
             >
               <Input placeholder="user@example.com" />
             </Form.Item>
 
-            <Form.Item name="phone" label={'\u0422\u0435\u043b\u0435\u0444\u043e\u043d'}>
+            <Form.Item name="phone" label={'Телефон'}>
               <Input placeholder="+996 555 123 456" />
             </Form.Item>
 
             <Form.Item
               name="role"
-              label={'\u0420\u043e\u043b\u044c'}
-              rules={[{ required: true, message: '\u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0440\u043e\u043b\u044c' }]}
+              label={'Роль'}
+              rules={[{ required: true, message: 'Пожалуйста, выберите роль' }]}
             >
               <Select options={roleOptions} />
             </Form.Item>
@@ -314,8 +314,8 @@ const UserEditPage = () => {
             {isAgentRole && (
               <Form.Item
                 name="agent_price_type"
-                label={'\u0422\u0438\u043f \u0446\u0435\u043d\u044b \u0430\u0433\u0435\u043d\u0442\u0430'}
-                rules={[{ required: true, message: '\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0442\u0438\u043f \u0446\u0435\u043d\u044b \u0430\u0433\u0435\u043d\u0442\u0430' }]}
+                label={'Тип цены агента'}
+                rules={[{ required: true, message: 'Выберите тип цены агента' }]}
               >
                 <Select options={agentPriceOptions} />
               </Form.Item>
@@ -324,8 +324,8 @@ const UserEditPage = () => {
             {isAgentRole && (
               <Form.Item
                 name="assigned_customer_ids"
-                label={'\u041a\u043b\u0438\u0435\u043d\u0442\u044b \u0430\u0433\u0435\u043d\u0442\u0430'}
-                extra={'\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u044b \u0431\u0443\u0434\u0443\u0442 \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u044b \u043a \u044d\u0442\u043e\u043c\u0443 \u0430\u0433\u0435\u043d\u0442\u0443. \u041e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 \u0431\u0443\u0434\u0443\u0442 \u043e\u0442\u0432\u044f\u0437\u0430\u043d\u044b.'}
+                label={'Клиенты агента'}
+                extra={'Выбранные клиенты будут привязаны к этому агенту. Остальные будут отвязаны.'}
               >
                 <Select
                   mode="multiple"
@@ -349,7 +349,7 @@ const UserEditPage = () => {
                     setCustomerOptions((prev) => mergeSelectOptions(prev, [{ value, label: option?.label }]));
                   }}
                   loading={isLoadingCustomers}
-                  placeholder={'\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043b\u0438\u0435\u043d\u0442\u043e\u0432'}
+                  placeholder={'Выберите клиентов'}
                   options={customerOptions}
                 />
               </Form.Item>
@@ -357,15 +357,15 @@ const UserEditPage = () => {
 
             <Form.Item
               name="password"
-              label={'\u041d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c (\u043e\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043f\u0443\u0441\u0442\u044b\u043c, \u0435\u0441\u043b\u0438 \u043d\u0435 \u0445\u043e\u0442\u0438\u0442\u0435 \u043c\u0435\u043d\u044f\u0442\u044c)'}
-              rules={[{ min: 8, message: '\u041f\u0430\u0440\u043e\u043b\u044c \u0434\u043e\u043b\u0436\u0435\u043d \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043c\u0438\u043d\u0438\u043c\u0443\u043c 8 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432' }]}
+              label={'Новый пароль (оставьте пустым, если не хотите менять)'}
+              rules={[{ min: 8, message: 'Пароль должен содержать минимум 8 символов' }]}
             >
               <Input.Password placeholder="********" />
             </Form.Item>
 
             <Form.Item
               name="password_confirm"
-              label={'\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'}
+              label={'Подтвердите новый пароль'}
               dependencies={['password']}
               rules={[
                 ({ getFieldValue }) => ({
@@ -376,7 +376,7 @@ const UserEditPage = () => {
                     if (!value || getFieldValue('password') === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error('\u041f\u0430\u0440\u043e\u043b\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442'));
+                    return Promise.reject(new Error('Пароли не совпадают'));
                   },
                 }),
               ]}
@@ -387,10 +387,10 @@ const UserEditPage = () => {
 
           <div className={styles.formActions}>
             <Button type="primary" htmlType="submit" loading={isUpdating || isSettingPassword}>
-              {'\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c'}
+              {'Сохранить'}
             </Button>
             <Button onClick={() => navigate('/users')} disabled={isUpdating || isSettingPassword}>
-              {'\u041e\u0442\u043c\u0435\u043d\u0430'}
+              {'Отмена'}
             </Button>
           </div>
         </Form>

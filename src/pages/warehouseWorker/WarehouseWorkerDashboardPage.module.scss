@@ -25,7 +25,7 @@
 }
 
 .icon {
-  color: $primary;
+  color: $text-secondary;
 }
 
 .summaryGrid {
@@ -186,7 +186,7 @@
   padding: $spacing-md;
   border: 1px solid $border;
   border-radius: $border-radius;
-  background-color: #fff;
+  background-color: $bg-card;
 }
 
 .taskHeader {
@@ -206,8 +206,8 @@
   display: inline-block;
   padding: $spacing-xs $spacing-sm;
   border-radius: $border-radius;
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: rgba(91, 147, 219, 0.15);
+  color: #5b93db;
   font-size: $font-xs;
   font-weight: 600;
 }
@@ -280,15 +280,15 @@
     padding: 0 $spacing-sm;
     border: 1px solid $border;
     border-radius: $border-radius;
-    background-color: #fff;
+    background-color: $bg-card;
     color: $text-primary;
     font: inherit;
   }
 }
 
 .lowStock {
-  color: #991b1b;
-  background-color: #fee2e2;
+  color: #f87171;
+  background-color: rgba(248, 113, 113, 0.15);
 }
 
 .note {

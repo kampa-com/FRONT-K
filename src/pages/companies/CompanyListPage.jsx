@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pagination, message, Spin } from 'antd';
 import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -34,9 +34,11 @@ const CompanyListPage = () => {
     }
   };
 
-  if (error) {
-    message.error('Ошибка загрузки компаний');
-  }
+  useEffect(() => {
+    if (error) {
+      message.error('Ошибка загрузки компаний');
+    }
+  }, [error]);
 
   return (
     <div className={styles.container}>

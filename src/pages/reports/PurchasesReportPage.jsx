@@ -22,6 +22,8 @@ import {
 import { PURCHASE_STATUS_LABELS } from '../purchases/purchaseWorkflow';
 import styles from './StockReportPage.module.scss';
 
+const TOP_PRODUCTS_PAGE_SIZE = 10;
+
 const purchaseStatusOptions = Object.entries(PURCHASE_STATUS_LABELS).map(([value, label]) => ({
   value,
   label,
@@ -40,6 +42,9 @@ const PurchasesReportPage = () => {
   const [draftFilters, setDraftFilters] = useState(filters);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  // «Топ товаров» пагинируется на бэкенде отдельным параметром, а не общим page —
+  // иначе перелистывание топа сбивало бы основную таблицу документов, и наоборот.
+  const [topProductsPage, setTopProductsPage] = useState(1);
 
   const params = useMemo(
     () =>
@@ -51,8 +56,10 @@ const PurchasesReportPage = () => {
         search: filters.search,
         page,
         page_size: pageSize,
+        top_products_page: topProductsPage,
+        top_products_page_size: TOP_PRODUCTS_PAGE_SIZE,
       }),
-    [filters, page, pageSize]
+    [filters, page, pageSize, topProductsPage]
   );
 
   const { data, isLoading, error } = useGetPurchasesReportQuery(params);
@@ -83,6 +90,7 @@ const PurchasesReportPage = () => {
 
   const applyFilters = () => {
     setPage(1);
+    setTopProductsPage(1);
     setFilters(draftFilters);
   };
 
@@ -288,14 +296,14 @@ const PurchasesReportPage = () => {
                 </tbody>
               </table>
             </div>
-            {topProductsCount > pageSize && (
+            {topProductsCount > TOP_PRODUCTS_PAGE_SIZE && (
               <div className={styles.paginationRow}>
                 <Pagination
-                  current={page}
-                  pageSize={pageSize}
+                  current={topProductsPage}
+                  pageSize={TOP_PRODUCTS_PAGE_SIZE}
                   total={topProductsCount}
                   showSizeChanger={false}
-                  onChange={(nextPage) => setPage(nextPage)}
+                  onChange={(nextPage) => setTopProductsPage(nextPage)}
                 />
               </div>
             )}
