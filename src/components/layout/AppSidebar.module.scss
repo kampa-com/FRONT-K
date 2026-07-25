@@ -1,12 +1,23 @@
 @use '../../assets/styles/variables' as *;
 
+// Горизонтальный отступ навигации. Один на всё меню: по нему выравниваются
+// и пункты, и заголовки разделов — иначе иконки «плавают» относительно подписей.
+$nav-inset: 12px;
+// Одинаковая высота кликабельной области у всех пунктов.
+$item-height: 44px;
+
+// Каркас: логотип сверху, навигация тянется, футер (если появится) прижат вниз.
+// Всё внутри 100% высоты — сайдбар сам не скроллится, скроллится только nav.
 .sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 100%;
+  // Ничто не должно вылезать за пределы меню — ни подсветка, ни акцентная полоса.
+  overflow: hidden;
   border-right: 1px solid $border-color;
   background-color: $bg-card;
-  transition: $transition;
+  transition: width 0.2s ease, transform 0.2s ease;
   z-index: 20;
 
   &.collapsed {
@@ -18,86 +29,183 @@
   }
 }
 
-.mobile {}
-
 @media (max-width: 767px) {
   .sidebar {
     position: fixed;
+    top: 0;
     left: 0;
-    width: min(86vw, 320px) !important;
-    max-width: 320px;
-    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+    height: 100vh;
+    width: min(86vw, 320px);
+    box-shadow: $shadow-lg;
     transform: translateX(0);
   }
 
+  // На мобильном свёрнутое меню уезжает за экран, а не сужается до иконок.
   .sidebar.collapsed {
+    width: min(86vw, 320px);
     transform: translateX(-100%);
   }
 }
 
 .logo {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   height: $header-height;
   border-bottom: 1px solid $border-color;
   padding: 0 $spacing-md;
 
+  // Логотип — фирменный медный: единственная марка бренда в интерфейсе.
   span {
-    font-size: $font-2xl;
-    font-weight: $font-bold;
-    color: $primary;
+    font-size: $font-xl;
+    font-weight: $font-semibold;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+    color: $accent;
   }
 }
 
+// Навигация занимает всю оставшуюся высоту и прокручивается только при нужде.
+// min-height: 0 обязателен: без него flex-элемент не даёт себя сжать, и вместо
+// внутреннего скролла список выталкивает футер за пределы экрана.
 .nav {
-  padding: $spacing-md 0;
-  height: calc(100vh - #{$header-height});
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding: $spacing-sm $nav-inset $spacing-md;
+
+  // Скроллбар меню — деликатный: без трека и тонкий, чтобы не спорить
+  // с акцентной полосой активного пункта. Появляется только при переполнении.
+  scrollbar-width: thin;
+  scrollbar-color: $gray-300 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $gray-300;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: $gray-400;
+  }
+}
+
+// Футер прижат к низу и не сжимается. Появится профиль или смена — встанет сюда.
+.footer {
+  flex-shrink: 0;
+  padding: $spacing-sm $nav-inset $spacing-md;
+  border-top: 1px solid $border-color;
 }
 
 .separator {
-  padding: $spacing-sm $spacing-md;
-  font-size: $font-xs;
+  // Выравниваем подпись раздела по тексту пунктов: тот же отступ, что у ссылки.
+  padding: $spacing-lg 12px $spacing-xs;
+  font-size: 11px;
   font-weight: $font-semibold;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: $text-muted;
+
+  // Первый раздел не должен отбиваться от логотипа сильнее остальных.
+  &:first-child {
+    padding-top: $spacing-sm;
+  }
 }
 
 .link {
+  position: relative;
   display: flex;
   align-items: center;
-  padding: 12px $spacing-md;
+  gap: 12px;
+  height: $item-height;
+  padding: 0 12px;
+  // Равные промежутки между пунктами задаёт только margin-bottom,
+  // вертикальных margin сверху нет — иначе интервалы схлопываются по-разному.
+  margin-bottom: 2px;
+  border-radius: $border-radius;
+  // Скругление обрезает и подсветку, и акцентную полосу — углы остаются целыми.
+  overflow: hidden;
   font-size: $font-sm;
   font-weight: $font-medium;
   color: $text-secondary;
-  border-left: 4px solid transparent;
-  transition: $transition-fast;
+  transition: background-color 0.18s ease, color 0.18s ease;
   text-decoration: none;
 
   svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
-    // Иконки навигации всегда серые — даже у активного пункта
-    // (акцент активного даёт медная полоса слева + подсветка фона).
     color: $text-secondary;
+    transition: color 0.18s ease;
   }
 
   span {
-    margin-left: 12px;
     min-width: 0;
     overflow: hidden;
+    // Без nowrap многоточие не работает: длинная подпись переносится на вторую
+    // строку и ломает одинаковую высоту пунктов.
+    white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   &:hover {
     background-color: $bg-muted;
+    color: $text-primary;
+
+    svg {
+      color: $text-primary;
+    }
   }
 
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: -2px;
+  }
+
+  // Активный раздел — единственное место в навигации с медным акцентом:
+  // тонкая полоса и мягкая подложка, без заливки целиком.
   &.active {
-    border-left-color: $primary;
-    background-color: $primary-light;
-    color: $primary;
+    background-color: $accent-soft;
+    color: $text-primary;
+
+    svg {
+      color: $accent;
+    }
+
+    // Полоса внутри пункта, а не за его левой границей: отрицательный отступ
+    // выносил её за сайдбар, где она обрезалась скроллом навигации.
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background-color: $accent;
+    }
+  }
+}
+
+// Свёрнутое меню: только иконки по центру, без текста и лишних отступов.
+.collapsed {
+  .nav {
+    padding-left: $spacing-sm;
+    padding-right: $spacing-sm;
+  }
+
+  .link {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
   }
 }

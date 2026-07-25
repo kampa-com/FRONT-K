@@ -1,0 +1,253 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $accent;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: 600;
+  margin: 0;
+}
+
+.period {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+
+  input {
+    width: auto;
+  }
+}
+
+// ── Вкладки разделов финансов ──
+.tabs {
+  display: flex;
+  gap: $spacing-xs;
+  border-bottom: 1px solid $border;
+  overflow-x: auto;
+}
+
+.tab {
+  padding: $spacing-sm $spacing-md;
+  color: $text-secondary;
+  font-weight: 600;
+  font-size: $font-sm;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: $transition;
+
+  &:hover {
+    color: $text-primary;
+  }
+}
+
+.tabActive {
+  color: $accent;
+  border-bottom-color: $accent;
+}
+
+.loader {
+  text-align: center;
+  padding: 50px;
+}
+
+// ── KPI-карточки остатков и потока ──
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: $spacing-md;
+}
+
+.kpiCard {
+  height: 100%;
+}
+
+.kpiAccent {
+  border-color: $accent-border;
+  background: $accent-soft;
+}
+
+.kpiHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.kpiLabel {
+  font-size: $font-sm;
+  color: $text-secondary;
+  font-weight: 600;
+}
+
+.kpiIcon {
+  color: $text-muted;
+  flex-shrink: 0;
+}
+
+.kpiValue {
+  display: block;
+  font-size: $font-xl;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+// ── Секции с таблицами ──
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+}
+
+.sectionTitle {
+  font-size: $font-lg;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sectionLink {
+  color: $primary;
+  font-size: $font-sm;
+  font-weight: 600;
+
+  &:hover {
+    color: $primary-hover;
+  }
+}
+
+.periodNote {
+  margin: 0 0 $spacing-md;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.empty {
+  color: $text-secondary;
+  text-align: center;
+  padding: $spacing-lg 0;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  th {
+    font-weight: 600;
+    color: $text-secondary;
+    font-size: $font-sm;
+    text-transform: uppercase;
+    background-color: $bg-muted;
+  }
+
+  tbody tr {
+    transition: background-color $transition;
+
+    &:hover {
+      background-color: $bg-muted;
+    }
+  }
+
+  tfoot td {
+    font-weight: 600;
+    color: $text-primary;
+    border-bottom: none;
+  }
+}
+
+.right {
+  text-align: right;
+}
+
+.money {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: $text-secondary;
+}
+
+.income {
+  color: $success;
+  font-variant-numeric: tabular-nums;
+}
+
+.expense {
+  color: $destructive;
+  font-variant-numeric: tabular-nums;
+}
+
+.grandTotal td {
+  border-top: 2px solid $border;
+  color: $accent;
+  font-size: $font-base;
+}
+
+.badge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius-sm;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.badgeCash {
+  background-color: rgba(52, 211, 153, 0.15);
+  color: $success;
+}
+
+.badgeBank {
+  background-color: rgba(62, 124, 177, 0.18);
+  color: $primary-hover;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .table {
+    th,
+    td {
+      padding: $spacing-sm;
+      white-space: nowrap;
+    }
+  }
+}

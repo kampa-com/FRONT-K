@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Truck,
   Users,
+  Wallet,
   Warehouse,
 } from 'lucide-react';
 import { ROLES, ROUTES } from '@constants';
@@ -81,6 +82,7 @@ const menuItems = [
   },
   { type: 'separator', label: 'Финансы' },
   { icon: DollarSign, label: 'Финансы', to: ROUTES.FINANCE },
+  { icon: Wallet, label: 'Кассы и счета', to: ROUTES.CASHBOXES },
   {
     icon: DollarSign,
     label: 'Зарплаты',
@@ -104,13 +106,14 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
     // Кассир работает с продажами и справочниками. Деньги, закупки, склад,
     // отчёты и сотрудники ему закрыты — и в меню, и на бэке.
+    // Возвраты сюда не входят: бэкенд отдаёт их только менеджеру и агенту,
+    // и пункт меню вёл кассира в 403.
     cashier: [
       ROUTES.HOME,
       ROUTES.CASHIER_DESK,
       ROUTES.CUSTOMERS,
       ROUTES.PRODUCTS,
       ROUTES.SALES,
-      ROUTES.SALE_RETURNS,
     ],
   };
 
@@ -132,7 +135,11 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
   };
 
   return (
-    <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${isMobile ? styles.mobile : ''}`}>
+    <aside
+      className={[styles.sidebar, collapsed ? styles.collapsed : '']
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className={styles.logo}>
         <span>{collapsed ? 'КМ' : 'КАМПА'}</span>
       </div>

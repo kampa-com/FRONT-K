@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, InputNumber, Segmented, Select, Spin, message } from 'antd';
-import { Receipt, ScanLine, Trash2 } from 'lucide-react';
+import { Package, Receipt, ScanLine, Trash2 } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useLazyGetProductByBarcodeQuery } from '@/api/productApi';
 import { useCreateSaleMutation } from '@/api/saleApi';
@@ -76,6 +76,9 @@ const CashierDeskPage = () => {
           price: Number(product.selling_price ?? 0),
           quantity: 1,
           available: product.total_stock,
+          // Загруженный файл важнее ссылки: он свой, а внешняя картинка
+          // может отвалиться вместе с чужим сайтом.
+          image: product.image || product.image_url || '',
         },
       ];
     });
@@ -198,6 +201,11 @@ const CashierDeskPage = () => {
           value={warehouseId}
           onChange={setWarehouseId}
           loading={warehousesLoading}
+          // Пустой список складов — не «нет данных», а рабочая проблема:
+          // без склада касса не пробьёт ни одного чека.
+          notFoundContent={
+            warehousesLoading ? <Spin size="small" /> : 'Складов нет — обратитесь к администратору'
+          }
           options={warehouses.map((warehouse) => ({
             value: warehouse.id,
             label: warehouse.name,
@@ -225,6 +233,24 @@ const CashierDeskPage = () => {
           <ul className={styles.items}>
             {items.map((item) => (
               <li key={item.product} className={styles.item}>
+                {item.image ? (
+                  <img
+                    className={styles.itemImage}
+                    src={item.image}
+                    alt=""
+                    loading="lazy"
+                    // Битая ссылка не должна оставлять рваную вёрстку —
+                    // молча показываем заглушку вместо «сломанной картинки».
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className={styles.itemImagePlaceholder} aria-hidden="true">
+                    <Package size={18} />
+                  </div>
+                )}
+
                 <div className={styles.itemInfo}>
                   <span className={styles.itemName}>{item.name}</span>
                   <span className={styles.itemPrice}>{Number(item.price).toFixed(2)} × </span>
@@ -285,7 +311,7 @@ const CashierDeskPage = () => {
         </div>
 
         <div className={styles.totalRow}>
-          <span>Итого</span>
+          <span className={styles.totalLabel}>К оплате</span>
           <strong className={styles.total}>{total.toFixed(2)}</strong>
         </div>
 
@@ -347,6 +373,8 @@ const CashierDeskPage = () => {
           </Button>
           <Button
             variant="primary"
+            size="lg"
+            className={styles.submitButton}
             loading={isSubmitting}
             disabled={!items.length || isCashShort}
             onClick={handleSubmit}

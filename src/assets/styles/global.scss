@@ -1,5 +1,8 @@
 @use './variables' as *;
 
+// Шрифт Inter подключён в main.jsx: @fontsource отдаёт готовые CSS-файлы,
+// а @use в Sass работает только с scss-модулями.
+
 * {
   margin: 0;
   padding: 0;
@@ -8,9 +11,7 @@
 
 html,
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: $font-family;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: $font-base;
@@ -18,6 +19,8 @@ body {
   background-color: $bg-body;
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+  // Цифры одинаковой ширины: суммы в чеке не «прыгают» при пересчёте.
+  font-variant-numeric: tabular-nums;
 }
 
 #root {

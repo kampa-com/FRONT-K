@@ -1,8 +1,11 @@
 @use '../../assets/styles/variables' as *;
 
+// Каркас приложения: экран не скроллится целиком — прокручивается только
+// рабочая область. Так меню и шапка всегда на месте, как в кассовых системах.
 .container {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background-color: $bg-body;
 }
 
@@ -11,6 +14,7 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  overflow-y: auto;
 }
 
 .main {

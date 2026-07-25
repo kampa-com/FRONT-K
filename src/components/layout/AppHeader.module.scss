@@ -9,8 +9,11 @@
   justify-content: space-between;
   height: $header-height;
   border-bottom: 1px solid $border-color;
-  background-color: $bg-card;
-  padding: 0 $spacing-lg;
+  // Полупрозрачный фон с размытием: контент уходит под шапку мягко,
+  // без резкой линии отрыва.
+  background-color: rgba(21, 24, 29, 0.88);
+  backdrop-filter: blur(12px);
+  padding: 0 $spacing-xl;
   gap: $spacing-md;
 }
 

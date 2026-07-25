@@ -57,6 +57,7 @@ import SupplierReturnListPage from '@pages/purchases/SupplierReturnListPage';
 import WarehouseReceivingPage from '@pages/purchases/WarehouseReceivingPage';
 import WarehousePurchaseReceivingDetailPage from '@pages/warehouseWorker/WarehousePurchaseReceivingDetailPage';
 
+import FinanceOverviewPage from '@pages/finance/FinanceOverviewPage.jsx';
 import PaymentListPage from '@pages/finance/PaymentListPage.jsx';
 import CashboxListPage from '@pages/finance/CashboxListPage.jsx';
 import EmployeeSalaryPage from '@pages/finance/EmployeeSalaryPage.jsx';
@@ -226,7 +227,7 @@ export const router = createBrowserRouter([
         path: 'finance',
         element: withoutCashier,
         children: [
-          { index: true, element: <PaymentListPage /> },
+          { index: true, element: <FinanceOverviewPage /> },
           { path: 'payments', element: <PaymentListPage /> },
           { path: 'cashboxes', element: <CashboxListPage /> },
           { path: 'salaries', element: <EmployeeSalaryPage /> },
