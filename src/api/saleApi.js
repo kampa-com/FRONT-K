@@ -209,6 +209,24 @@ export const saleApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error, { id }) => [{ type: 'Sale', id }, 'Sale'],
     }),
+
+    paySale: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/sales/${id}/pay/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'Sale', id },
+        'Sale',
+        'Payment',
+        'Cashbox',
+        'FinanceTransaction',
+        'Stock',
+        'Customer',
+        'Report',
+      ],
+    }),
   }),
 });
 
@@ -234,4 +252,5 @@ export const {
   useStartSaleDeliveryMutation,
   useMarkSaleDeliveredMutation,
   useUpdateSaleDeliveryStatusMutation,
+  usePaySaleMutation,
 } = saleApi;

@@ -53,7 +53,6 @@ const AgentDashboardPage = () => {
   const {
     data: debtsData,
     isLoading: isLoadingDebts,
-    error: debtsError,
   } = useGetMyDebtsQuery({ page_size: 50 });
   const { data: pendingSalesData } = useGetMySalesQuery({ page_size: 1, delivery_status: 'pending' });
   const {
@@ -66,7 +65,7 @@ const AgentDashboardPage = () => {
     useUpdateSaleDeliveryStatusMutation();
 
   const customers = getRows(customersData);
-  const debtCustomers = getRows(debtsData?.customers);
+
   const debtSummary = debtsData?.summary || {};
   const sales = getRows(salesData);
   const returns = getRows(returnsData);

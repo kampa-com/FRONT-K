@@ -59,7 +59,7 @@ const getDeltaClassName = (item) => {
   return '';
 };
 
-const MovementsReportPage = () => {
+const MovementsReportPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState({
     product: undefined,
@@ -154,17 +154,21 @@ const MovementsReportPage = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/reports')}>
-          <ArrowLeft size={20} />
-          Назад к отчетам
-        </Button>
-      </div>
+      {!embedded && (
+        <div className={styles.header}>
+          <Button variant="ghost" onClick={() => navigate('/reports')}>
+            <ArrowLeft size={20} />
+            Назад к отчетам
+          </Button>
+        </div>
+      )}
 
-      <div className={styles.titleSection}>
-        <History className={styles.icon} />
-        <h1 className={styles.title}>Движения остатков</h1>
-      </div>
+      {!embedded && (
+        <div className={styles.titleSection}>
+          <History className={styles.icon} />
+          <h1 className={styles.title}>Движения остатков</h1>
+        </div>
+      )}
 
       <Card>
         <div className={styles.filters}>

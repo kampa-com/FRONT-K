@@ -180,6 +180,16 @@
   }
 }
 
+.searchInput {
+  flex: 1;
+  min-width: 220px;
+
+  @media (max-width: 767px) {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 @media (max-width: 767px) {
   .header {
     flex-direction: column;

@@ -1,32 +1,304 @@
 import { useState } from 'react';
-import { Empty, Form, Modal, Popconfirm, Spin, Table, Tag, message } from 'antd';
-import { Building2, Plus } from 'lucide-react';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { Drawer, Empty, Form, Modal, Popconfirm, Spin, Table, Tag, Tooltip, message } from 'antd';
+import { BarChart3, Building2, Key, LogIn, Edit3, Plus, Users as UsersIcon } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import {
   useBlockTenantMutation,
   useCreateTenantMutation,
+  useGetTenantAnalyticsQuery,
+  useGetTenantUsersQuery,
   useGetTenantsQuery,
   useGetTenantsSummaryQuery,
+  useImpersonateTenantUserMutation,
+  useResetTenantUserPasswordMutation,
   useUnblockTenantMutation,
+  useUpdateSupportNotesMutation,
 } from '@/api/tenantApi';
+import { setCredentials } from '@/store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
 import styles from './TenantListPage.module.scss';
 
 const formatMoney = (value) => `${Number(value ?? 0).toFixed(2)}`;
 
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString('ru-RU') : '—';
+
+/**
+ * Внутренний компонент Drawer для детальной аналитики компании
+ */
+const TenantAnalyticsDrawer = ({ tenant, open, onClose }) => {
+  const { data: analytics, isLoading } = useGetTenantAnalyticsQuery(tenant?.id, {
+    skip: !tenant?.id || !open,
+  });
+
+  const recentSalesColumns = [
+    { title: 'Номер', dataIndex: 'number', key: 'number' },
+    { title: 'Дата', dataIndex: 'date', key: 'date' },
+    { title: 'Сумма', dataIndex: 'total_amount', key: 'total_amount', align: 'right', render: formatMoney },
+    {
+      title: 'Статус',
+      dataIndex: 'status',
+      key: 'status',
+      render: (st) => (st === 'completed' ? <Tag color="green">Завершено</Tag> : <Tag color="orange">{st}</Tag>),
+    },
+  ];
+
+  return (
+    <Drawer
+      title={`Аналитика компании «${tenant?.name || ''}»`}
+      width={640}
+      open={open}
+      onClose={onClose}
+    >
+      {isLoading ? (
+        <div className={styles.loader}>
+          <Spin />
+        </div>
+      ) : analytics ? (
+        <div>
+          <div className={styles.analyticsGrid}>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Выручка всего</span>
+              <span className={styles.analyticsValue}>{formatMoney(analytics.revenue_total)}</span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Всего продаж</span>
+              <span className={styles.analyticsValue}>{analytics.sales_count}</span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Продаж проведено</span>
+              <span className={styles.analyticsValue} style={{ color: '#16a34a' }}>
+                {analytics.sales_completed_count}
+              </span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Черновиков</span>
+              <span className={styles.analyticsValue} style={{ color: '#d97706' }}>
+                {analytics.sales_draft_count}
+              </span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Товаров</span>
+              <span className={styles.analyticsValue}>{analytics.products_count}</span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Складов</span>
+              <span className={styles.analyticsValue}>{analytics.warehouses_count}</span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Сотрудников</span>
+              <span className={styles.analyticsValue}>{analytics.staff_count}</span>
+            </div>
+            <div className={styles.analyticsCard}>
+              <span className={styles.analyticsLabel}>Ошибок системы</span>
+              <span
+                className={styles.analyticsValue}
+                style={{ color: analytics.unresolved_errors_count > 0 ? '#dc2626' : '#16a34a' }}
+              >
+                {analytics.unresolved_errors_count}
+              </span>
+            </div>
+          </div>
+
+          <h4 style={{ marginTop: 24, marginBottom: 12 }}>Последние продажи</h4>
+          <Table
+            rowKey="id"
+            columns={recentSalesColumns}
+            dataSource={analytics.recent_sales || []}
+            pagination={false}
+            size="small"
+            locale={{ emptyText: <Empty description="Продаж пока нет" /> }}
+          />
+        </div>
+      ) : (
+        <Empty description="Данные аналитики недоступны" />
+      )}
+    </Drawer>
+  );
+};
+
+/**
+ * Внутренний компонент Drawer для управления пользователями компании
+ */
+const TenantUsersDrawer = ({ tenant, open, onClose }) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [resetUser, setResetUser] = useState(null);
+  const [passwordForm] = Form.useForm();
+
+  const { data: users, isLoading } = useGetTenantUsersQuery(tenant?.id, {
+    skip: !tenant?.id || !open,
+  });
+
+  const [resetPassword, { isLoading: isResetting }] = useResetTenantUserPasswordMutation();
+  const [impersonateUser, { isLoading: isImpersonating }] = useImpersonateTenantUserMutation();
+
+  const handleResetPasswordSubmit = async (values) => {
+    if (!resetUser || !tenant) return;
+    try {
+      const res = await resetPassword({
+        tenantId: tenant.id,
+        userId: resetUser.id,
+        newPassword: values.new_password,
+      }).unwrap();
+
+      message.success(res?.detail || `Пароль для ${resetUser.email} успешно обновлён`);
+      setResetUser(null);
+      passwordForm.resetFields();
+    } catch (error) {
+      message.error(error?.data?.detail || 'Не удалось сбросить пароль');
+    }
+  };
+
+  const handleImpersonate = async (user) => {
+    if (!tenant) return;
+    try {
+      const res = await impersonateUser({
+        tenantId: tenant.id,
+        userId: user.id,
+      }).unwrap();
+
+      dispatch(
+        setCredentials({
+          user: res.user,
+          accessToken: res.access,
+          refreshToken: res.refresh,
+        })
+      );
+
+      message.success(res.detail || `Выполнен вход под пользователем ${user.full_name || user.email}`);
+      onClose();
+      navigate('/');
+    } catch (error) {
+      message.error(error?.data?.detail || 'Не удалось выполнить вход от имени клиента');
+    }
+  };
+
+  const columns = [
+    {
+      title: 'ФИО',
+      dataIndex: 'full_name',
+      key: 'full_name',
+      render: (name, u) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{name || `${u.first_name || ''} ${u.last_name || ''}`}</div>
+          <div style={{ fontSize: 12, color: '#64748b' }}>{u.email}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Роль',
+      dataIndex: 'role_display',
+      key: 'role_display',
+      render: (roleDisplay, u) => <Tag color="blue">{roleDisplay || u.role}</Tag>,
+    },
+    {
+      title: 'Телефон',
+      dataIndex: 'phone',
+      key: 'phone',
+      render: (phone) => phone || '—',
+    },
+    {
+      title: 'Статус',
+      dataIndex: 'is_active',
+      key: 'is_active',
+      render: (active) => (active ? <Tag color="green">Активен</Tag> : <Tag color="red">Заблокирован</Tag>),
+    },
+    {
+      title: 'Действия',
+      key: 'actions',
+      render: (_, u) => (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <Tooltip title="Сбросить пароль">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Key size={14} />}
+              onClick={() => {
+                setResetUser(u);
+                passwordForm.resetFields();
+              }}
+            />
+          </Tooltip>
+          <Tooltip title="Войти от имени (Impersonate)">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<LogIn size={14} />}
+              loading={isImpersonating}
+              onClick={() => handleImpersonate(u)}
+            >
+              Войти
+            </Button>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <Drawer
+        title={`Сотрудники компании «${tenant?.name || ''}»`}
+        width={720}
+        open={open}
+        onClose={onClose}
+      >
+        {isLoading ? (
+          <div className={styles.loader}>
+            <Spin />
+          </div>
+        ) : (
+          <Table
+            rowKey="id"
+            columns={columns}
+            dataSource={users || []}
+            pagination={false}
+            size="small"
+            locale={{ emptyText: <Empty description="Пользователи не найдены" /> }}
+          />
+        )}
+      </Drawer>
+
+      <Modal
+        title={`Новый пароль для ${resetUser?.email || ''}`}
+        open={!!resetUser}
+        onCancel={() => setResetUser(null)}
+        onOk={() => passwordForm.submit()}
+        okText="Обновить пароль"
+        cancelText="Отмена"
+        confirmLoading={isResetting}
+        destroyOnClose
+      >
+        <Form form={passwordForm} layout="vertical" onFinish={handleResetPasswordSubmit}>
+          <Form.Item
+            name="new_password"
+            label="Новый пароль"
+            rules={[
+              { required: true, message: 'Введите новый пароль' },
+              { min: 6, message: 'Минимум 6 символов' },
+            ]}
+          >
+            <Input.Password placeholder="Введите новый пароль" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
+  );
+};
 
 /**
  * Панель владельца сервиса: компании-клиенты, которые платят за KAMPA.
- *
- * Саморегистрации нет — заявки приходят со стороны, аккаунт клиенту заводим здесь.
- * Отсюда же отключаем доступ тем, кто перестал платить.
  */
 const TenantListPage = () => {
   const [search, setSearch] = useState('');
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const [notesTenant, setNotesTenant] = useState(null);
+  const [analyticsTenant, setAnalyticsTenant] = useState(null);
+  const [usersTenant, setUsersTenant] = useState(null);
+
   const [form] = Form.useForm();
+  const [notesForm] = Form.useForm();
 
   const { data, isLoading, isError } = useGetTenantsQuery(
     search ? { search } : undefined
@@ -36,6 +308,7 @@ const TenantListPage = () => {
   const [createTenant, { isLoading: isCreating }] = useCreateTenantMutation();
   const [blockTenant] = useBlockTenantMutation();
   const [unblockTenant] = useUnblockTenantMutation();
+  const [updateSupportNotes, { isLoading: isUpdatingNotes }] = useUpdateSupportNotesMutation();
 
   const tenants = getRows(data);
 
@@ -64,6 +337,21 @@ const TenantListPage = () => {
       const firstError =
         data.owner_email?.[0] || data.owner_password?.[0] || data.name?.[0] || data.detail;
       message.error(firstError || 'Не удалось создать компанию');
+    }
+  };
+
+  const handleSaveSupportNotes = async (values) => {
+    if (!notesTenant) return;
+    try {
+      await updateSupportNotes({
+        id: notesTenant.id,
+        support_notes: values.support_notes,
+      }).unwrap();
+      message.success('Заметки техподдержки успешно обновлены');
+      setNotesTenant(null);
+      notesForm.resetFields();
+    } catch (error) {
+      message.error(error?.data?.detail || 'Не удалось обновить заметки');
     }
   };
 
@@ -104,10 +392,34 @@ const TenantListPage = () => {
       render: formatMoney,
     },
     {
-      title: 'Последняя продажа',
-      dataIndex: 'last_sale_at',
-      key: 'last_sale_at',
-      render: formatDate,
+      title: 'Заметки техподдержки',
+      dataIndex: 'support_notes',
+      key: 'support_notes',
+      render: (notes, tenant) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Tag
+            color={notes ? 'purple' : 'default'}
+            className={styles.notesTag}
+            onClick={() => {
+              setNotesTenant(tenant);
+              notesForm.setFieldsValue({ support_notes: tenant.support_notes || '' });
+            }}
+          >
+            {notes || 'Добавить заметку...'}
+          </Tag>
+          <Tooltip title="Редактировать заметки">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Edit3 size={12} />}
+              onClick={() => {
+                setNotesTenant(tenant);
+                notesForm.setFieldsValue({ support_notes: tenant.support_notes || '' });
+              }}
+            />
+          </Tooltip>
+        </div>
+      ),
     },
     {
       title: 'Статус',
@@ -117,24 +429,48 @@ const TenantListPage = () => {
         isActive ? <Tag color="green">Активна</Tag> : <Tag color="red">Отключена</Tag>,
     },
     {
-      title: '',
+      title: 'Действия',
       key: 'actions',
       render: (_, tenant) => (
-        <Popconfirm
-          title={tenant.is_active ? 'Отключить доступ?' : 'Вернуть доступ?'}
-          description={
-            tenant.is_active
-              ? 'Сотрудники компании не смогут войти в систему.'
-              : 'Сотрудники компании снова смогут работать.'
-          }
-          okText="Да"
-          cancelText="Отмена"
-          onConfirm={() => handleToggleAccess(tenant)}
-        >
-          <Button variant="secondary" size="sm" danger={tenant.is_active}>
-            {tenant.is_active ? 'Отключить' : 'Включить'}
-          </Button>
-        </Popconfirm>
+        <div className={styles.actionGroup}>
+          <Tooltip title="Сотрудники и вход под клиентом">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<UsersIcon size={14} />}
+              onClick={() => setUsersTenant(tenant)}
+            >
+              Люди
+            </Button>
+          </Tooltip>
+
+          <Tooltip title="Детальная аналитика компании">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<BarChart3 size={14} />}
+              onClick={() => setAnalyticsTenant(tenant)}
+            >
+              Отчет
+            </Button>
+          </Tooltip>
+
+          <Popconfirm
+            title={tenant.is_active ? 'Отключить доступ?' : 'Вернуть доступ?'}
+            description={
+              tenant.is_active
+                ? 'Сотрудники компании не смогут войти в систему.'
+                : 'Сотрудники компании снова смогут работать.'
+            }
+            okText="Да"
+            cancelText="Отмена"
+            onConfirm={() => handleToggleAccess(tenant)}
+          >
+            <Button variant="secondary" size="sm" danger={tenant.is_active}>
+              {tenant.is_active ? 'Отключить' : 'Включить'}
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];
@@ -205,6 +541,7 @@ const TenantListPage = () => {
         )}
       </Card>
 
+      {/* Модальное окно создания компании */}
       <Modal
         title="Новая компания"
         open={isCreateOpen}
@@ -228,6 +565,9 @@ const TenantListPage = () => {
           </Form.Item>
           <Form.Item name="phone">
             <Input placeholder="Телефон (необязательно)" />
+          </Form.Item>
+          <Form.Item name="support_notes">
+            <Input.TextArea placeholder="Заметки техподдержки (необязательно)" rows={2} />
           </Form.Item>
 
           <h4 className={styles.formSection}>Владелец — он будет входить в систему</h4>
@@ -260,6 +600,40 @@ const TenantListPage = () => {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* Модальное окно изменения заметок техподдержки */}
+      <Modal
+        title={`Заметки техподдержки по «${notesTenant?.name || ''}»`}
+        open={!!notesTenant}
+        onCancel={() => setNotesTenant(null)}
+        onOk={() => notesForm.submit()}
+        okText="Сохранить"
+        cancelText="Отмена"
+        confirmLoading={isUpdatingNotes}
+        destroyOnClose
+      >
+        <Form form={notesForm} layout="vertical" onFinish={handleSaveSupportNotes}>
+          <Form.Item name="support_notes" label="Заметки / договоренности / настройки">
+            <Input.TextArea
+              rows={4}
+              placeholder="Например: Клиенту выдана скидка. Настроен принтер Xprinter."
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Drawers Аналитики и Пользователей */}
+      <TenantAnalyticsDrawer
+        tenant={analyticsTenant}
+        open={!!analyticsTenant}
+        onClose={() => setAnalyticsTenant(null)}
+      />
+
+      <TenantUsersDrawer
+        tenant={usersTenant}
+        open={!!usersTenant}
+        onClose={() => setUsersTenant(null)}
+      />
     </div>
   );
 };

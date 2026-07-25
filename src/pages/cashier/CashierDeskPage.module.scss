@@ -3,10 +3,7 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: $spacing-xl; // между блоками кассы много воздуха
-  max-width: 1080px;
-  margin: 0 auto;
-  padding-bottom: $spacing-2xl;
+  gap: $spacing-md;
 }
 
 .header {
@@ -23,117 +20,101 @@
 }
 
 .icon {
-  color: $accent;
+  color: $primary;
 }
 
 .title {
   margin: 0;
-  font-size: $font-2xl;
-  font-weight: $font-semibold;
-  letter-spacing: -0.01em;
+  font-size: $font-xl;
   color: $text-primary;
+  font-weight: 700;
+}
+
+.hotkeysHint {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  font-size: $font-xs;
+  color: $text-muted;
+
+  kbd {
+    background: #e2e8f0;
+    color: #334155;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 4px;
+  }
 }
 
 .warehouseSelect {
-  min-width: 240px;
+  min-width: 220px;
   margin-left: auto;
 }
 
-// ─── Сканер: главный элемент экрана ──────────────────────────────────────────
-// Кассир смотрит сюда весь день, поэтому поле крупнее всего остального,
-// а активный фокус подсвечивается медным — видно боковым зрением.
-.scanCard {
-  border-color: $accent-border;
+.posGrid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: $spacing-md;
+  align-items: start;
 }
 
-// Подпись над сканером — служебная метка, а не заголовок: мелкая, разрядкой,
-// чтобы взгляд падал на само поле.
-.scanCard label {
-  font-size: $font-xs;
-  font-weight: $font-semibold;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: $text-muted;
+.rightColumn {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
 }
 
-// Высоту задаём только внешней обёртке: если задать её ещё и самому input,
-// он не помещается внутрь и вылезает за рамку.
-.scanCard :global(.ant-input-affix-wrapper) {
-  min-height: 64px;
-  padding: 0 $spacing-md;
-  font-size: $font-2xl;
+.scanInputs {
+  display: flex;
+  gap: $spacing-md;
+  align-items: flex-end;
 }
 
-.scanCard :global(.ant-input-affix-wrapper .ant-input) {
-  height: auto;
-  font-size: $font-2xl;
-  font-weight: $font-medium;
-  letter-spacing: 0.04em;
+.barcodeField, .searchField {
+  flex: 1;
 }
 
-.scanCard :global(.ant-input-affix-wrapper:focus-within) {
-  border-color: $accent;
-  box-shadow: 0 0 0 3px $accent-soft;
+.receiptItemsContainer {
+  margin-top: $spacing-lg;
 }
 
-// ─── Чек: карточки товаров ───────────────────────────────────────────────────
+.productSelect {
+  width: 100%;
+}
+
 .items {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
+  gap: $spacing-xs;
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
-  padding: 14px $spacing-md;
-  border: 1px solid $border;
-  border-radius: $border-radius;
-  background-color: $bg-muted;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  gap: $spacing-sm;
+  padding: $spacing-sm 0;
+  border-bottom: 1px solid $border;
 
-  &:hover {
-    border-color: $architectural-grey;
+  &:last-child {
+    border-bottom: none;
   }
-}
-
-.itemImage,
-.itemImagePlaceholder {
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: $border-radius-sm;
-  border: 1px solid $border;
-}
-
-.itemImage {
-  object-fit: cover;
-  background: $bg-card;
-}
-
-.itemImagePlaceholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $bg-card;
-  color: $text-muted;
 }
 
 .itemInfo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
 .itemName {
-  font-weight: $font-medium;
   color: $text-primary;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -141,158 +122,259 @@
 
 .itemPrice {
   color: $text-muted;
-  font-size: $font-sm;
+  font-size: $font-xs;
+}
+
+.quantityControls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qtyBtn {
+  padding: 4px 8px !important;
+  height: 32px !important;
 }
 
 .itemQuantity {
-  width: 104px;
+  width: 64px;
 }
 
 .itemTotal {
-  min-width: 110px;
+  min-width: 80px;
   text-align: right;
-  font-size: $font-lg;
-  font-weight: $font-semibold;
+  font-weight: 700;
+  font-size: $font-md;
   color: $text-primary;
 }
 
-// ─── Оплата ──────────────────────────────────────────────────────────────────
-.payRow {
+.payCard {
   display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.totalDisplay {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: $spacing-md;
-  margin-bottom: $spacing-lg;
-  flex-wrap: wrap;
+  text-align: center;
+
+  .totalLabel {
+    font-size: $font-xs;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+
+  .totalAmount {
+    font-size: 32px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
 }
 
-.payLabel {
-  min-width: 110px;
-  font-size: $font-sm;
+.fieldLabel {
+  font-size: $font-xs;
+  font-weight: 600;
   color: $text-secondary;
+  margin-bottom: 6px;
+  display: block;
 }
 
-.cashInput {
-  width: 200px;
-}
-
-.quickCash {
+.paySection, .cashSection, .customerRow {
   display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-sm;
-  margin: -$spacing-sm 0 $spacing-lg;
-  padding-left: 110px; // выравниваем по колонке значений
+  flex-direction: column;
+  gap: 6px;
+  margin-top: $spacing-xs;
 }
 
-// ─── Итог: самый заметный элемент экрана ─────────────────────────────────────
-.totalRow {
+.cashBills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.billBtn {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  &:active {
+    background: #cbd5e1;
+  }
+}
+
+.changeBox {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 15px;
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: $spacing-md;
-  padding: $spacing-lg;
-  margin-top: $spacing-sm;
-  border: 1px solid $accent-border;
-  border-radius: $border-radius;
-  background-color: $accent-soft;
-}
+  align-items: center;
+  margin-top: 6px;
 
-.totalLabel {
-  font-size: $font-sm;
-  font-weight: $font-medium;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: $text-secondary;
-}
+  &.exact {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
 
-.total {
-  font-size: $font-4xl;
-  font-weight: $font-semibold;
-  letter-spacing: -0.02em;
-  color: $accent;
-}
-
-.changeRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: $spacing-md;
-  padding: $spacing-md $spacing-lg;
-  margin-top: $spacing-sm;
-  border-radius: $border-radius;
-  background-color: $bg-muted;
-  color: $text-secondary;
-}
-
-// Сдача — то, что кассир объявляет вслух: крупно и заметно.
-.change {
-  font-size: $font-3xl;
-  font-weight: $font-semibold;
-  color: $success;
-}
-
-.changeShort {
-  background-color: $danger-light;
-
-  strong {
-    font-size: $font-xl;
-    font-weight: $font-semibold;
-    color: $danger;
+  &.short {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
   }
 }
 
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: $spacing-md;
-  margin-top: $spacing-xl;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+
+  button {
+    flex: 1;
+  }
 }
 
-// Кнопка пробития заметно крупнее «Очистить»: по ней бьют сотни раз за смену,
-// и перепутать две кнопки нельзя.
-.submitButton {
-  min-width: 190px;
+.submitBtn {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  height: 48px !important;
 }
 
-// Мобильная касса: чек и оплата складываются в столбик, кнопки — во всю ширину.
-@media (max-width: 640px) {
-  .container {
-    gap: $spacing-lg;
+@media (max-width: 960px) {
+  .posGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .scanInputs {
+    flex-direction: column;
+
+    .barcodeField, .searchField {
+      width: 100%;
+    }
   }
 
   .warehouseSelect {
     margin-left: 0;
     width: 100%;
   }
+}
 
-  .quickCash {
-    padding-left: 0;
-  }
+.loadingContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  width: 100%;
+}
 
-  .cashInput {
-    width: 100%;
-  }
+.shiftPanelWrapper {
+  margin-bottom: $spacing-md;
+}
 
-  .item {
-    flex-wrap: wrap;
-  }
+.mixedSection {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin-top: $spacing-xs;
+}
 
-  .itemTotal {
-    min-width: auto;
-  }
+.mixedGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 
-  .total {
-    font-size: $font-3xl;
-  }
+.mixedSummary {
+  background-color: $gray-50;
+  border: 1px solid $border;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: $font-sm;
+}
 
-  .actions {
-    flex-direction: column-reverse;
+.mixedRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: $text-secondary;
+}
 
-    button {
-      width: 100%;
-    }
-  }
+.remainingDanger {
+  color: $destructive;
+}
 
-  .submitButton {
-    min-width: 0;
+.remainingSuccess {
+  color: $success;
+}
+
+.mbankSection {
+  margin-top: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  background-color: $bg-muted;
+  border-radius: $border-radius-lg;
+  border: 1px dashed $border-color;
+}
+
+.qrContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  padding: $spacing-sm;
+  border-radius: $border-radius;
+  box-shadow: $shadow-sm;
+  width: 180px;
+  height: 180px;
+
+  span {
+    font-size: $font-sm;
+    color: $text-secondary;
   }
 }
+
+.qrImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.qrInstructions {
+  text-align: center;
+  font-size: $font-sm;
+  color: $text-primary;
+  line-height: 1.5;
+
+  strong {
+    color: $success;
+    font-weight: $font-bold;
+  }
+}
+

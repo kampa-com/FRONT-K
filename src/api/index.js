@@ -34,3 +34,8 @@ export * from './financeApi';
 
 // Отчеты
 export * from './reportApi';
+
+// Клиенты сервиса и ошибки (SuperAdmin)
+export * from './tenantApi';
+export * from './systemErrorApi';
+

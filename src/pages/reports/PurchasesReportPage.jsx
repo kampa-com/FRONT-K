@@ -29,7 +29,7 @@ const purchaseStatusOptions = Object.entries(PURCHASE_STATUS_LABELS).map(([value
   label,
 }));
 
-const PurchasesReportPage = () => {
+const PurchasesReportPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState({
     start_date: monthStart(),
@@ -115,17 +115,21 @@ const PurchasesReportPage = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/reports')}>
-          <ArrowLeft size={20} />
-          Назад к отчетам
-        </Button>
-      </div>
+      {!embedded && (
+        <div className={styles.header}>
+          <Button variant="ghost" onClick={() => navigate('/reports')}>
+            <ArrowLeft size={20} />
+            Назад к отчетам
+          </Button>
+        </div>
+      )}
 
-      <div className={styles.titleSection}>
-        <ShoppingBag className={styles.icon} />
-        <h1 className={styles.title}>Отчет по закупкам</h1>
-      </div>
+      {!embedded && (
+        <div className={styles.titleSection}>
+          <ShoppingBag className={styles.icon} />
+          <h1 className={styles.title}>Отчет по закупкам</h1>
+        </div>
+      )}
 
       <Card>
         <div className={styles.filters}>

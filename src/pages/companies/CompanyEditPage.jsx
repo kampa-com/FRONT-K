@@ -24,6 +24,7 @@ const CompanyEditPage = () => {
         legal_address: companyData.legal_address || '',
         phone: companyData.phone || '',
         email: companyData.email || '',
+        mbank_phone: companyData.mbank_phone || '',
         director: companyData.director || '',
         accountant: companyData.accountant || '',
       });
@@ -32,7 +33,7 @@ const CompanyEditPage = () => {
 
   const handleSubmit = async (values) => {
     try {
-      await updateCompany({ id, data: values }).unwrap();
+      await updateCompany({ id, ...values }).unwrap();
       message.success('Компания успешно обновлена');
       navigate('/companies');
     } catch (error) {
@@ -116,6 +117,9 @@ const CompanyEditPage = () => {
               </Form.Item>
               <Form.Item name="email" rules={[{ type: 'email', message: 'Введите корректный email' }]}>
                 <Input placeholder="Email" />
+              </Form.Item>
+              <Form.Item name="mbank_phone" label="Номер телефона для MBank QR">
+                <Input placeholder="+996700123456" />
               </Form.Item>
             </div>
           </div>

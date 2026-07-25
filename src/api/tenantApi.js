@@ -50,6 +50,52 @@ export const tenantApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Tenant'],
     }),
+
+    // Обновить заметки техподдержки по компании
+    updateSupportNotes: builder.mutation({
+      query: ({ id, support_notes }) => ({
+        url: `/tenants/${id}/update_support_notes/`,
+        method: 'POST',
+        body: { support_notes },
+      }),
+      invalidatesTags: ['Tenant'],
+    }),
+
+    // Список всех пользователей конкретной компании
+    getTenantUsers: builder.query({
+      query: (tenantId) => `/tenants/${tenantId}/users/`,
+      providesTags: (result, error, tenantId) => [{ type: 'Tenant', id: `USERS_${tenantId}` }],
+    }),
+
+    // Сбросить / Установить новый пароль пользователю компании
+    resetTenantUserPassword: builder.mutation({
+      query: ({ tenantId, userId, newPassword }) => ({
+        url: `/tenants/${tenantId}/reset_user_password/`,
+        method: 'POST',
+        body: {
+          user_id: userId,
+          new_password: newPassword,
+        },
+      }),
+      invalidatesTags: (result, error, { tenantId }) => [{ type: 'Tenant', id: `USERS_${tenantId}` }],
+    }),
+
+    // Служебный вход под аккаунтом клиента (Impersonation Token)
+    impersonateTenantUser: builder.mutation({
+      query: ({ tenantId, userId }) => ({
+        url: `/tenants/${tenantId}/impersonate/`,
+        method: 'POST',
+        body: {
+          user_id: userId,
+        },
+      }),
+    }),
+
+    // Детальная аналитика компании
+    getTenantAnalytics: builder.query({
+      query: (tenantId) => `/tenants/${tenantId}/analytics/`,
+      providesTags: (result, error, tenantId) => [{ type: 'Tenant', id: `ANALYTICS_${tenantId}` }],
+    }),
   }),
 });
 
@@ -59,4 +105,10 @@ export const {
   useCreateTenantMutation,
   useBlockTenantMutation,
   useUnblockTenantMutation,
+  useUpdateSupportNotesMutation,
+  useGetTenantUsersQuery,
+  useResetTenantUserPasswordMutation,
+  useImpersonateTenantUserMutation,
+  useGetTenantAnalyticsQuery,
 } = tenantApi;
+
