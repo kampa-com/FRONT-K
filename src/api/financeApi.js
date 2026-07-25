@@ -245,6 +245,54 @@ export const financeApi = apiSlice.injectEndpoints({
         'FinanceTransaction',
       ],
     }),
+
+    getCurrentShift: builder.query({
+      query: (params) => ({
+        url: '/cash-shifts/current/',
+        params,
+      }),
+      providesTags: ['CashShift'],
+    }),
+
+    openShift: builder.mutation({
+      query: (data) => ({
+        url: '/cash-shifts/open/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['CashShift'],
+    }),
+
+    closeShift: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/cash-shifts/${id}/close/`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['CashShift', 'Payment', 'FinanceTransaction'],
+    }),
+
+    getXReport: builder.query({
+      query: (id) => `/cash-shifts/${id}/x_report/`,
+      providesTags: (result, error, id) => [{ type: 'CashShift', id: `X-REPORT-${id}` }],
+    }),
+
+    getCashOperations: builder.query({
+      query: (params) => ({
+        url: '/cash-operations/',
+        params,
+      }),
+      providesTags: ['CashOperation'],
+    }),
+
+    createCashOperation: builder.mutation({
+      query: (data) => ({
+        url: '/cash-operations/',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['CashOperation', 'CashShift', 'Cashbox', 'FinanceTransaction'],
+    }),
   }),
 });
 
@@ -276,4 +324,14 @@ export const {
   useGetEmployeeSalariesQuery,
   useCreateEmployeeSalaryMutation,
   useUpdateEmployeeSalaryMutation,
+
+  // Кассовые смены
+  useGetCurrentShiftQuery,
+  useLazyGetCurrentShiftQuery,
+  useOpenShiftMutation,
+  useCloseShiftMutation,
+  useGetXReportQuery,
+  useLazyGetXReportQuery,
+  useGetCashOperationsQuery,
+  useCreateCashOperationMutation,
 } = financeApi;

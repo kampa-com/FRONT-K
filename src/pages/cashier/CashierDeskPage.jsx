@@ -1,41 +1,73 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Empty, InputNumber, Select, Spin, message } from 'antd';
-import { Receipt, ScanLine, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Empty, InputNumber, Select, Spin, Segmented, message } from 'antd';
+import { ScanLine, Trash2, Plus, Minus, Banknote, Search, Coins, DollarSign } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
-import { useLazyGetProductByBarcodeQuery } from '@/api/productApi';
-import { useCreateSaleMutation } from '@/api/saleApi';
-import { useGetWarehousesQuery } from '@/api/warehouseApi';
+import { useLazyGetProductByBarcodeQuery, useGetProductsQuery } from '@/api/productApi';
+import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
+import { useGetCurrentShiftQuery } from '@/api/financeApi';
+import { useReceiptPrintSocket } from '@/hooks/useReceiptPrintSocket';
+import ReceiptPrintModal from '@/components/features/ReceiptPrintModal';
+import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
+import ShiftControlPanel from '@/components/features/ShiftControlPanel';
+import CashOperationModal from '@/components/features/CashOperationModal';
+import ShiftReportModal from '@/components/features/ShiftReportModal';
 import { getRows } from '@/utils/apiList';
+import { showApiErrors } from '@/pages/sales/saleWorkflow';
 import styles from './CashierDeskPage.module.scss';
 
+const CASH_BILLS = [100, 200, 500, 1000, 2000, 5000];
+
 /**
- * Касса: кассир сканирует товары в чек и пробивает продажу.
- *
- * Чек уходит как розничная продажа; бэкенд сам проставляет кассира (Sale.cashier),
- * поэтому выручку потом можно свести по человеку за прилавком.
+ * Касса: удобный POS-терминал с быстрым сканированием, выбором оплаты,
+ * горячими клавишами и калькулятором сдачи.
  */
 const CashierDeskPage = () => {
   const barcodeRef = useRef(null);
 
-  const [warehouseId, setWarehouseId] = useState(null);
   const [barcode, setBarcode] = useState('');
   const [items, setItems] = useState([]);
   const [customerName, setCustomerName] = useState('');
+  const [paymentType, setPaymentType] = useState('cash');
+  const [receivedAmount, setReceivedAmount] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [printModalData, setPrintModalData] = useState(null);
+  const [printModalOpen, setPrintModalOpen] = useState(false);
 
-  const { data: warehousesData, isLoading: warehousesLoading } = useGetWarehousesQuery({
-    page_size: 100,
-    is_active: true,
+  // Кассовые смены и составная оплата
+  const { data: currentShiftData, isLoading: isLoadingShift, refetch: refetchShift } = useGetCurrentShiftQuery();
+  const [paySale, { isLoading: isPaying }] = usePaySaleMutation();
+
+  const [isCashOpOpen, setIsCashOpOpen] = useState(false);
+  const [isShiftReportOpen, setIsShiftReportOpen] = useState(false);
+  const [reportType, setReportType] = useState('x');
+
+  const [mixedAmounts, setMixedAmounts] = useState({
+    cash: '',
+    qr_kaspi: '',
+    qr_mbank: '',
+    card_visa: '',
+    elcart: '',
+    bank_transfer: '',
   });
-  const warehouses = getRows(warehousesData);
+
+  const activeShift = currentShiftData && currentShiftData.id ? currentShiftData : null;
+
+  const handleReceiptReceived = useCallback((data) => {
+    message.info('Получен чек для печати!');
+    setPrintModalData(data);
+    setPrintModalOpen(true);
+  }, []);
+
+  useReceiptPrintSocket(handleReceiptReceived);
+
+  const { data: productsData, isLoading: isSearchingProducts } = useGetProductsQuery(
+    { page_size: 20, search: productSearch.trim() },
+    { skip: !productSearch.trim() }
+  );
+  const searchProducts = getRows(productsData);
 
   const [lookupBarcode, { isFetching: isLooking }] = useLazyGetProductByBarcodeQuery();
   const [createSale, { isLoading: isSubmitting }] = useCreateSaleMutation();
-
-  useEffect(() => {
-    if (!warehouseId && warehouses.length) {
-      setWarehouseId(warehouses[0].id);
-    }
-  }, [warehouses, warehouseId]);
 
   // Сканер «печатает» в активное поле — держим фокус на штрих-коде.
   const focusBarcode = () => barcodeRef.current?.focus?.();
@@ -49,11 +81,30 @@ const CashierDeskPage = () => {
     [items]
   );
 
+  const totalMixedPaid = useMemo(() => {
+    return Object.values(mixedAmounts).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+  }, [mixedAmounts]);
+
+  const remainingMixed = useMemo(() => {
+    return Math.max(0, total - totalMixedPaid);
+  }, [total, totalMixedPaid]);
+
+  const changeAmount = useMemo(() => {
+    if (paymentType !== 'cash' || !receivedAmount) return 0;
+    const received = Number(receivedAmount) || 0;
+    return Math.max(0, received - total);
+  }, [paymentType, receivedAmount, total]);
+
+  const isShortPayment = useMemo(() => {
+    if (paymentType !== 'cash' || !receivedAmount) return false;
+    const received = Number(receivedAmount) || 0;
+    return received < total;
+  }, [paymentType, receivedAmount, total]);
+
   const addToReceipt = (product) => {
     setItems((current) => {
       const existing = current.find((item) => item.product === product.id);
 
-      // Тот же товар сканируют дважды — это ещё одна штука, а не вторая строка чека.
       if (existing) {
         return current.map((item) =>
           item.product === product.id ? { ...item, quantity: Number(item.quantity) + 1 } : item
@@ -74,19 +125,13 @@ const CashierDeskPage = () => {
   };
 
   const handleScan = async (event) => {
-    // Сканер завершает скан Enter'ом — не даём ему сабмитить форму.
     event?.preventDefault?.();
 
     const code = barcode.trim();
     if (!code) return;
 
-    if (!warehouseId) {
-      message.warning('Сначала выберите склад');
-      return;
-    }
-
     try {
-      const product = await lookupBarcode({ barcode: code, warehouse: warehouseId }).unwrap();
+      const product = await lookupBarcode({ barcode: code }).unwrap();
       addToReceipt(product);
       setBarcode('');
     } catch (error) {
@@ -102,9 +147,29 @@ const CashierDeskPage = () => {
   };
 
   const updateQuantity = (productId, quantity) => {
+    const qty = Number(quantity) || 0;
+    if (qty <= 0) {
+      removeItem(productId);
+      return;
+    }
     setItems((current) =>
-      current.map((item) => (item.product === productId ? { ...item, quantity } : item))
+      current.map((item) => (item.product === productId ? { ...item, quantity: qty } : item))
     );
+  };
+
+  const adjustQuantity = (productId, delta) => {
+    setItems((current) =>
+      current
+          .map((item) => {
+            if (item.product === productId) {
+              const nextQty = Math.max(0, Number(item.quantity) + delta);
+              return { ...item, quantity: nextQty };
+            }
+            return item;
+          })
+          .filter((item) => item.quantity > 0)
+    );
+    focusBarcode();
   };
 
   const removeItem = (productId) => {
@@ -112,16 +177,25 @@ const CashierDeskPage = () => {
     focusBarcode();
   };
 
-  const resetReceipt = () => {
+  const resetReceipt = useCallback(() => {
     setItems([]);
     setCustomerName('');
     setBarcode('');
+    setReceivedAmount('');
+    setMixedAmounts({
+      cash: '',
+      qr_kaspi: '',
+      qr_mbank: '',
+      card_visa: '',
+      elcart: '',
+      bank_transfer: '',
+    });
     focusBarcode();
-  };
+  }, []);
 
-  const handleSubmit = async () => {
-    if (!warehouseId) {
-      message.warning('Выберите склад');
+  const handleSubmit = useCallback(async () => {
+    if (!activeShift) {
+      message.warning('Необходимо открыть кассовую смену для проведения продаж!');
       return;
     }
 
@@ -136,132 +210,434 @@ const CashierDeskPage = () => {
       return;
     }
 
+    if (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) {
+      message.warning(`Сумма составной оплаты (${totalMixedPaid.toFixed(2)} KGS) должна быть равна сумме чека (${total.toFixed(2)} KGS)`);
+      return;
+    }
+
     try {
-      const sale = await createSale({
+      // 1. Создать продажу как on_credit = true ( completed, но paid_amount = 0 )
+      const payload = {
         date: new Date().toISOString().slice(0, 10),
-        warehouse: warehouseId,
         sale_type: 'retail',
-        payment_type: 'cash',
-        retail_customer_name: customerName.trim(),
+        on_credit: true,
         items: items.map((item) => ({
           product: item.product,
           quantity: String(item.quantity),
           price: String(item.price),
         })),
+      };
+
+      if (customerName.trim()) {
+        payload.retail_customer_name = customerName.trim();
+      }
+
+      const sale = await createSale(payload).unwrap();
+
+      // 2. Сформировать массив платежей для эндпоинта /pay/
+      let payments = [];
+      if (paymentType === 'mixed') {
+        payments = Object.entries(mixedAmounts)
+          .filter(([, val]) => parseFloat(val) > 0)
+          .map(([method, val]) => ({
+            method,
+            amount: parseFloat(val).toFixed(2),
+            cashbox: activeShift.cashbox,
+          }));
+      } else {
+        const method = paymentType === 'bank_transfer' ? 'bank_transfer' : 'cash';
+        payments = [{
+          method,
+          amount: total.toFixed(2),
+          cashbox: activeShift.cashbox,
+        }];
+      }
+
+      await paySale({
+        id: sale.id,
+        payments,
+        complete_sale: true,
+        shift: activeShift.id,
       }).unwrap();
 
-      message.success(`Чек ${sale.number} пробит на сумму ${Number(sale.total_amount).toFixed(2)}`);
+      const changeNotice = (paymentType === 'cash' && changeAmount > 0) ? ` (Сдача: ${changeAmount.toFixed(2)} KGS)` : '';
+      message.success(`Чек ${sale.number} успешно пробит на сумму ${total.toFixed(2)} KGS${changeNotice}`);
       resetReceipt();
     } catch (error) {
-      const detail =
-        error?.data?.detail ||
-        error?.data?.message ||
-        'Не удалось пробить чек — проверьте остатки на складе';
-      message.error(detail);
+      console.error('Create retail sale / pay error:', error);
+      showApiErrors(error, message, 'Не удалось провести чек — проверьте остатки на складе');
     }
-  };
+  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt]);
+
+  // Горячие клавиши для кассира (F2 — Скан, F9 — Пробить, Esc — Сброс)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        focusBarcode();
+      } else if (e.key === 'F9' || (e.ctrlKey && e.key === 'Enter')) {
+        e.preventDefault();
+        if (items.length && !isSubmitting) {
+          handleSubmit();
+        }
+      } else if (e.key === 'Escape') {
+        if (items.length > 0) {
+          e.preventDefault();
+          resetReceipt();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [items, isSubmitting, total, paymentType, customerName, handleSubmit, resetReceipt]);
+
+  if (isLoadingShift) {
+    return (
+      <div className={styles.loadingContainer}>
+        <Spin size="large" tip="Загрузка кассовой смены..." />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.titleSection}>
-          <Receipt size={24} className={styles.icon} />
-          <h1 className={styles.title}>Касса</h1>
+        <h1 className={styles.title}>Касса (POS)</h1>
+        <div className={styles.hotkeysHint}>
+          <span><kbd>F9</kbd> Оплата</span>
+          <span><kbd>Esc</kbd> Сброс</span>
         </div>
-
-        <Select
-          className={styles.warehouseSelect}
-          placeholder="Склад"
-          value={warehouseId}
-          onChange={setWarehouseId}
-          loading={warehousesLoading}
-          options={warehouses.map((warehouse) => ({
-            value: warehouse.id,
-            label: warehouse.name,
-          }))}
-        />
       </header>
 
-      <Card className={styles.scanCard}>
-        <Input
-          ref={barcodeRef}
-          label="Отсканируйте штрих-код товара"
-          value={barcode}
-          placeholder="Штрих-код"
-          autoComplete="off"
-          onChange={(event) => setBarcode(event.target.value)}
-          onPressEnter={handleScan}
-          suffix={isLooking ? <Spin size="small" /> : <ScanLine size={16} />}
-        />
-      </Card>
-
-      <Card className={styles.receiptCard} title="Чек">
-        {items.length === 0 ? (
-          <Empty description="Чек пустой — отсканируйте товар" />
-        ) : (
-          <ul className={styles.items}>
-            {items.map((item) => (
-              <li key={item.product} className={styles.item}>
-                <div className={styles.itemInfo}>
-                  <span className={styles.itemName}>{item.name}</span>
-                  <span className={styles.itemPrice}>{Number(item.price).toFixed(2)} × </span>
-                </div>
-
-                <InputNumber
-                  className={styles.itemQuantity}
-                  min={0.01}
-                  step={1}
-                  value={item.quantity}
-                  onChange={(value) => updateQuantity(item.product, value)}
-                  aria-label={`Количество: ${item.name}`}
-                />
-
-                <span className={styles.itemTotal}>
-                  {(Number(item.price) * Number(item.quantity || 0)).toFixed(2)}
-                </span>
-
-                <Button
-                  variant="ghost"
-                  danger
-                  icon={<Trash2 size={16} />}
-                  onClick={() => removeItem(item.product)}
-                  aria-label={`Убрать из чека: ${item.name}`}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className={styles.payCard}>
-        <div className={styles.payRow}>
-          <span className={styles.payLabel}>Покупатель</span>
-          <Input
-            value={customerName}
-            placeholder="Имя (необязательно)"
-            onChange={(event) => setCustomerName(event.target.value)}
+      {activeShift && (
+        <div className={styles.shiftPanelWrapper}>
+          <ShiftControlPanel
+            shift={activeShift}
+            onDeposit={() => setIsCashOpOpen(true)}
+            onWithdraw={() => setIsCashOpOpen(true)}
+            onXReport={() => {
+              setReportType('x');
+              setIsShiftReportOpen(true);
+            }}
+            onCloseShift={() => {
+              setReportType('z');
+              setIsShiftReportOpen(true);
+            }}
           />
         </div>
+      )}
 
-        <div className={styles.totalRow}>
-          <span>Итого</span>
-          <strong className={styles.total}>{total.toFixed(2)}</strong>
-        </div>
+      <div className={styles.posGrid}>
+        {/* Левая колонка: сканирование и чек в одной карточке */}
+        <Card className={styles.receiptCard} title={`Текущий чек (${items.length} поз.)`}>
+          <div className={styles.scanInputs}>
+            <div className={styles.barcodeField}>
+              <Input
+                ref={barcodeRef}
+                label="Штрих-код (сканер)"
+                value={barcode}
+                placeholder="Отсканируйте или введите штрих-код"
+                autoComplete="off"
+                onChange={(event) => setBarcode(event.target.value)}
+                onPressEnter={handleScan}
+                suffix={isLooking ? <Spin size="small" /> : <ScanLine size={16} />}
+              />
+            </div>
 
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={resetReceipt} disabled={isSubmitting || !items.length}>
-            Очистить
-          </Button>
-          <Button
-            variant="primary"
-            loading={isSubmitting}
-            disabled={!items.length}
-            onClick={handleSubmit}
-          >
-            Пробить чек
-          </Button>
+            <div className={styles.searchField}>
+              <label className={styles.fieldLabel}>Поиск товара по названию</label>
+              <Select
+                showSearch
+                placeholder="Введите название"
+                value={null}
+                onSearch={setProductSearch}
+                onChange={(val, option) => {
+                  if (option?.product) {
+                    addToReceipt(option.product);
+                    focusBarcode();
+                  }
+                }}
+                filterOption={false}
+                loading={isSearchingProducts}
+                className={styles.productSelect}
+                suffixIcon={<Search size={16} />}
+                options={searchProducts.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} — ${Number(p.selling_price || 0).toFixed(2)} KGS`,
+                  product: p,
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className={styles.receiptItemsContainer}>
+            {items.length === 0 ? (
+              <Empty description="Чек пустой — отсканируйте товар или найдите по названию" />
+            ) : (
+              <ul className={styles.items}>
+                {items.map((item) => (
+                  <li key={item.product} className={styles.item}>
+                    <div className={styles.itemInfo}>
+                      <span className={styles.itemName}>{item.name}</span>
+                      <span className={styles.itemPrice}>{Number(item.price).toFixed(2)} KGS</span>
+                    </div>
+
+                    <div className={styles.quantityControls}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => adjustQuantity(item.product, -1)}
+                        className={styles.qtyBtn}
+                      >
+                        <Minus size={14} />
+                      </Button>
+
+                      <InputNumber
+                        className={styles.itemQuantity}
+                        min={0.01}
+                        step={1}
+                        value={item.quantity}
+                        onChange={(value) => updateQuantity(item.product, value)}
+                      />
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => adjustQuantity(item.product, 1)}
+                        className={styles.qtyBtn}
+                      >
+                        <Plus size={14} />
+                      </Button>
+                    </div>
+
+                    <span className={styles.itemTotal}>
+                      {(Number(item.price) * Number(item.quantity || 0)).toFixed(2)}
+                    </span>
+
+                    <Button
+                      variant="ghost"
+                      danger
+                      icon={<Trash2 size={16} />}
+                      onClick={() => removeItem(item.product)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
+
+        {/* Правая колонка: итого, сдача, выбор оплаты */}
+        <div className={styles.rightColumn}>
+          <Card className={styles.payCard}>
+            <div className={styles.totalDisplay}>
+              <span className={styles.totalLabel}>Итого к оплате</span>
+              <strong className={styles.totalAmount}>{total.toFixed(2)} KGS</strong>
+            </div>
+
+            <div className={styles.paySection}>
+              <label className={styles.fieldLabel}>Способ оплаты</label>
+              <Segmented
+                block
+                value={paymentType}
+                onChange={setPaymentType}
+                options={[
+                  { label: 'Наличные', value: 'cash', icon: <Banknote size={16} /> },
+                  { label: 'Перевод', value: 'bank_transfer', icon: <DollarSign size={16} /> },
+                  { label: 'Составная', value: 'mixed', icon: <Coins size={16} /> },
+                ]}
+              />
+            </div>
+
+            {paymentType === 'qr_mbank' && (
+              <div className={styles.mbankSection}>
+                <label className={styles.fieldLabel}>Сканируйте для оплаты через MBank</label>
+                <div className={styles.qrContainer}>
+                  {activeShift?.company ? (
+                    <img
+                      src={`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'}/companies/${activeShift.company}/mbank-qr/?amount=${total.toFixed(0)}`}
+                      alt="MBank QR Code"
+                      className={styles.qrImage}
+                    />
+                  ) : (
+                    <span>Загрузка компании...</span>
+                  )}
+                </div>
+                <div className={styles.qrInstructions}>
+                  Покупатель переводит <strong>{total.toFixed(2)} KGS</strong>.<br/>
+                  После подтверждения перевода нажмите кнопку ниже.
+                </div>
+              </div>
+            )}
+
+            {paymentType === 'cash' && (
+              <div className={styles.cashSection}>
+                <label className={styles.fieldLabel}>Внесено наличными</label>
+                <Input
+                  type="number"
+                  placeholder="Внесенная сумма"
+                  value={receivedAmount}
+                  onChange={(e) => setReceivedAmount(e.target.value)}
+                />
+
+                <div className={styles.cashBills}>
+                  <button
+                    type="button"
+                    className={styles.billBtn}
+                    onClick={() => setReceivedAmount(String(total))}
+                  >
+                    Без сдачи
+                  </button>
+                  {CASH_BILLS.map((bill) => (
+                    <button
+                      type="button"
+                      key={bill}
+                      className={styles.billBtn}
+                      onClick={() => setReceivedAmount(String(bill))}
+                    >
+                      {bill}
+                    </button>
+                  ))}
+                </div>
+
+                {Boolean(receivedAmount) && (
+                  <div className={`${styles.changeBox} ${isShortPayment ? styles.short : styles.exact}`}>
+                    {isShortPayment ? (
+                      <span>Не хватает: <strong>{(total - Number(receivedAmount)).toFixed(2)} KGS</strong></span>
+                    ) : (
+                      <span>Сдача: <strong>{changeAmount.toFixed(2)} KGS</strong></span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {paymentType === 'mixed' && (
+              <div className={styles.mixedSection}>
+                <label className={styles.fieldLabel}>Распределение оплаты</label>
+                <div className={styles.mixedGrid}>
+                  <Input
+                    label="Наличные"
+                    type="number"
+                    value={mixedAmounts.cash}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, cash: e.target.value })}
+                    placeholder="0.00"
+                  />
+                  {/*
+                  <Input
+                    label="Kaspi QR"
+                    type="number"
+                    value={mixedAmounts.qr_kaspi}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, qr_kaspi: e.target.value })}
+                    placeholder="0.00"
+                  />
+                  <Input
+                    label="MBank QR"
+                    type="number"
+                    value={mixedAmounts.qr_mbank}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, qr_mbank: e.target.value })}
+                    placeholder="0.00"
+                  />
+                  <Input
+                    label="Карта Visa/MC"
+                    type="number"
+                    value={mixedAmounts.card_visa}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, card_visa: e.target.value })}
+                    placeholder="0.00"
+                  />
+                  <Input
+                    label="Элкарт"
+                    type="number"
+                    value={mixedAmounts.elcart}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, elcart: e.target.value })}
+                    placeholder="0.00"
+                  />
+                  */}
+                  <Input
+                    label="Перевод"
+                    type="number"
+                    value={mixedAmounts.bank_transfer}
+                    onChange={(e) => setMixedAmounts({ ...mixedAmounts, bank_transfer: e.target.value })}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div className={styles.mixedSummary}>
+                  <div className={styles.mixedRow}>
+                    <span>Оплачено:</span>
+                    <strong>{totalMixedPaid.toFixed(2)} KGS</strong>
+                  </div>
+                  <div className={styles.mixedRow}>
+                    <span>Осталось распределить:</span>
+                    <strong className={remainingMixed > 0 ? styles.remainingDanger : styles.remainingSuccess}>
+                      {remainingMixed.toFixed(2)} KGS
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className={styles.customerRow}>
+              <label className={styles.fieldLabel}>Покупатель (необязательно)</label>
+              <Input
+                value={customerName}
+                placeholder="Имя розничного покупателя"
+                onChange={(event) => setCustomerName(event.target.value)}
+              />
+            </div>
+
+            <div className={styles.actions}>
+              <Button variant="secondary" onClick={resetReceipt} disabled={isSubmitting || isPaying || !items.length}>
+                Сброс (Esc)
+              </Button>
+              <Button
+                variant="primary"
+                loading={isSubmitting || isPaying}
+                disabled={
+                  !items.length ||
+                  (paymentType === 'cash' && isShortPayment) ||
+                  (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) ||
+                  isSubmitting ||
+                  isPaying
+                }
+                onClick={handleSubmit}
+                className={styles.submitBtn}
+              >
+                {paymentType === 'qr_mbank' ? '✅ Оплата получена' : 'ПРОБИТЬ ЧЕК (F9)'}
+              </Button>
+            </div>
+          </Card>
         </div>
-      </Card>
+      </div>
+
+      <ReceiptPrintModal
+        open={printModalOpen}
+        receiptData={printModalData}
+        onClose={() => setPrintModalOpen(false)}
+      />
+
+      {/* Оверлей открытия смены */}
+      {!isLoadingShift && !activeShift && (
+        <OpenShiftOverlay onOpenSuccess={refetchShift} />
+      )}
+
+      {/* Модалки управления сменой */}
+      <CashOperationModal
+        open={isCashOpOpen}
+        onClose={() => setIsCashOpOpen(false)}
+        shift={activeShift}
+      />
+
+      <ShiftReportModal
+        open={isShiftReportOpen}
+        onClose={() => setIsShiftReportOpen(false)}
+        shift={activeShift}
+        type={reportType}
+        onCloseSuccess={() => {
+          setIsShiftReportOpen(false);
+          refetchShift();
+        }}
+      />
     </div>
   );
 };

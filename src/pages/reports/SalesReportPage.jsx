@@ -23,7 +23,7 @@ import {
 import { SALE_STATUS_OPTIONS, DELIVERY_STATUS_OPTIONS } from '../sales/saleWorkflow';
 import styles from './StockReportPage.module.scss';
 
-const SalesReportPage = () => {
+const SalesReportPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState({
     start_date: monthStart(),
@@ -110,17 +110,21 @@ const SalesReportPage = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/reports')}>
-          <ArrowLeft size={20} />
-          Назад к отчетам
-        </Button>
-      </div>
+      {!embedded && (
+        <div className={styles.header}>
+          <Button variant="ghost" onClick={() => navigate('/reports')}>
+            <ArrowLeft size={20} />
+            Назад к отчетам
+          </Button>
+        </div>
+      )}
 
-      <div className={styles.titleSection}>
-        <ShoppingCart className={styles.icon} />
-        <h1 className={styles.title}>Отчет по продажам</h1>
-      </div>
+      {!embedded && (
+        <div className={styles.titleSection}>
+          <ShoppingCart className={styles.icon} />
+          <h1 className={styles.title}>Отчет по продажам</h1>
+        </div>
+      )}
 
       <Card>
         <div className={styles.filters}>

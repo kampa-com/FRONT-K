@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Alert, Spin, message } from 'antd';
@@ -6,12 +7,12 @@ import { useGetDashboardQuery } from '@/api/reportApi';
 import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/saleApi';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
+import { ROLES, ROUTES } from '@/constants';
 import {
   ArrowRight,
   Boxes,
   CheckCircle2,
   CircleDollarSign,
-  ClipboardCheck,
   Package,
   ShoppingCart,
   Truck,
@@ -102,9 +103,16 @@ const HomePage = () => {
   const currentUser = useSelector(selectCurrentUser);
   const role = currentUser?.role;
   const roleView = getRoleView(role);
-  // Сводка по компании кассиру закрыта на бэке — не дёргаем её, чтобы не ловить 403.
+
+  useEffect(() => {
+    if (role === ROLES.SUPER_ADMIN) {
+      navigate(ROUTES.TENANTS, { replace: true });
+    }
+  }, [role, navigate]);
+
+  // Сводка по компании кассиру и суперадмину закрыта на бэке — не дёргаем её.
   const { data, isLoading, error } = useGetDashboardQuery(undefined, {
-    skip: roleView === 'cashier',
+    skip: roleView === 'cashier' || role === ROLES.SUPER_ADMIN,
   });
   const {
     data: saleQueueData,
@@ -169,15 +177,12 @@ const HomePage = () => {
         <div className={styles.grid}>
           <StatCard title="Продажи сегодня" value={formatMoney(sales.today_total)} icon={CircleDollarSign} tone="green" />
           <StatCard title="Продажи за месяц" value={formatMoney(sales.month_total)} icon={ShoppingCart} tone="blue" />
-          <StatCard title="Оплаты на проверке" value={formatCount(sales.payment_pending_count)} icon={ClipboardCheck} tone="amber" />
-          <StatCard title="Оплата отклонена" value={formatCount(sales.payment_rejected_count)} icon={XCircle} tone="red" />
         </div>
 
         <div className={styles.widgets}>
           <SectionCard title="Очереди">
             <div className={styles.queueGrid}>
               <QueueCard title="Продажи на выгрузку" count={queues.sales_warehouse_queue} onClick={() => navigate('/sales/warehouse-queue')} />
-              <QueueCard title="Оплаты на проверке" count={queues.sales_payment_review} onClick={() => navigate('/sales/payment-review')} />
               <QueueCard title="Назначить водителя" count={queues.purchase_assign_driver} onClick={() => navigate('/purchases')} />
               <QueueCard title="Закупки на приемку" count={queues.purchase_ready_for_receiving} onClick={() => navigate('/purchases/receiving')} />
             </div>
@@ -291,7 +296,7 @@ const HomePage = () => {
   const renderAgent = () => {
     const sales = data?.sales || {};
     const returns = data?.returns || {};
-    const debts = data?.debts || {};
+
 
     return (
       <>
@@ -312,7 +317,6 @@ const HomePage = () => {
         <div className={styles.widgets}>
           <SectionCard title="Продажи">
             <div className={styles.metricList}>
-              <div><span>Оплата на проверке</span><strong>{formatCount(sales.payment_pending_count)}</strong></div>
               <div><span>Завершено</span><strong>{formatCount(sales.completed_count)}</strong></div>
             </div>
           </SectionCard>
@@ -336,7 +340,6 @@ const HomePage = () => {
   };
 
   const renderDriver = () => {
-    const saleDeliveries = data?.sale_deliveries || {};
     const purchaseDeliveries = data?.purchase_deliveries || {};
 
     return (
@@ -344,25 +347,15 @@ const HomePage = () => {
         <div className={styles.hero}>
           <div>
             <h1 className={styles.title}>Главная страница водителя</h1>
-            <p className={styles.subtitle}>Текущие доставки по продажам и закупкам.</p>
+            <p className={styles.subtitle}>Текущие доставки по закупкам.</p>
           </div>
         </div>
 
         <div className={styles.grid}>
-          <StatCard title="Продажи в доставке" value={formatCount(saleDeliveries.shipped_count)} icon={Truck} tone="amber" />
-          <StatCard title="Продажи доставлены" value={formatCount(saleDeliveries.delivered_count)} icon={CheckCircle2} tone="green" />
           <StatCard title="Закупки назначены" value={formatCount(purchaseDeliveries.assigned_count)} icon={Boxes} tone="blue" />
           <StatCard title="Закупки в пути" value={formatCount(purchaseDeliveries.in_transit_count)} icon={Package} tone="red" />
         </div>
 
-        <div className={styles.widgets}>
-          <SectionCard title="Статусы">
-            <div className={styles.metricList}>
-              <div><span>Оплата на проверке</span><strong>{formatCount(saleDeliveries.payment_pending_count)}</strong></div>
-              <div><span>Недоставлено</span><strong>{formatCount(saleDeliveries.not_delivered_count)}</strong></div>
-            </div>
-          </SectionCard>
-        </div>
       </>
     );
   };

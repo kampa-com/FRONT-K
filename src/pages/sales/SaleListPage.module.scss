@@ -154,17 +154,13 @@
 .filterBar {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  gap: $spacing-sm;
   margin-bottom: $spacing-md;
-
-  :global(.ant-input) {
-    width: 100%;
-    max-width: 220px;
-  }
+  flex-wrap: wrap;
 
   :global(.ant-select) {
     width: 100%;
-    max-width: 220px;
+    max-width: 160px;
   }
 
   @media (max-width: 767px) {
@@ -176,6 +172,16 @@
       max-width: none;
       width: 100%;
     }
+  }
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 220px;
+
+  @media (max-width: 767px) {
+    min-width: 0;
+    width: 100%;
   }
 }
 

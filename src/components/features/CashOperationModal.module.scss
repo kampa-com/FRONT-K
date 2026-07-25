@@ -1,0 +1,45 @@
+@use '../../assets/styles/variables' as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  padding-top: $spacing-sm;
+}
+
+.typeSelector {
+  display: flex;
+  justify-content: center;
+  margin-bottom: $spacing-xs;
+}
+
+.radioGroup {
+  width: 100%;
+  display: flex;
+}
+
+.radioButton {
+  flex: 1;
+  text-align: center;
+  height: 40px !important;
+  line-height: 38px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.icon {
+  display: inline-block;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $spacing-sm;
+  margin-top: $spacing-sm;
+
+  button {
+    min-width: 100px;
+  }
+}

@@ -3,7 +3,7 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: $spacing-lg;
+  gap: $spacing-md;
 }
 
 .header {
@@ -27,11 +27,61 @@
   margin: 0;
   font-size: $font-xl;
   color: $text-primary;
+  font-weight: 700;
+}
+
+.hotkeysHint {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  font-size: $font-xs;
+  color: $text-muted;
+
+  kbd {
+    background: #e2e8f0;
+    color: #334155;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 4px;
+  }
 }
 
 .warehouseSelect {
   min-width: 220px;
   margin-left: auto;
+}
+
+.posGrid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: $spacing-md;
+  align-items: start;
+}
+
+.rightColumn {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.scanInputs {
+  display: flex;
+  gap: $spacing-md;
+  align-items: flex-end;
+}
+
+.barcodeField, .searchField {
+  flex: 1;
+}
+
+.receiptItemsContainer {
+  margin-top: $spacing-lg;
+}
+
+.productSelect {
+  width: 100%;
 }
 
 .items {
@@ -40,13 +90,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
+  gap: $spacing-xs;
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  gap: $spacing-sm;
   padding: $spacing-sm 0;
   border-bottom: 1px solid $border;
 
@@ -64,6 +114,7 @@
 
 .itemName {
   color: $text-primary;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -71,74 +122,259 @@
 
 .itemPrice {
   color: $text-muted;
-  font-size: $font-sm;
+  font-size: $font-xs;
+}
+
+.quantityControls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qtyBtn {
+  padding: 4px 8px !important;
+  height: 32px !important;
 }
 
 .itemQuantity {
-  width: 96px;
+  width: 64px;
 }
 
 .itemTotal {
-  min-width: 96px;
+  min-width: 80px;
   text-align: right;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: $font-md;
   color: $text-primary;
 }
 
-.payRow {
+.payCard {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: $spacing-md;
-  margin-bottom: $spacing-md;
-  flex-wrap: wrap;
 }
 
-.payLabel {
-  min-width: 100px;
-  color: $text-secondary;
-}
-
-.totalRow {
+.totalDisplay {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #fff;
+  border-radius: 12px;
+  padding: 20px;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-top: $spacing-md;
-  border-top: 1px solid $border;
-  color: $text-secondary;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  .totalLabel {
+    font-size: $font-xs;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+
+  .totalAmount {
+    font-size: 32px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
 }
 
-.total {
-  font-size: $font-xl;
-  color: $text-primary;
+.fieldLabel {
+  font-size: $font-xs;
+  font-weight: 600;
+  color: $text-secondary;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.paySection, .cashSection, .customerRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: $spacing-xs;
+}
+
+.cashBills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.billBtn {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  &:active {
+    background: #cbd5e1;
+  }
+}
+
+.changeBox {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+
+  &.exact {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+
+  &.short {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
 }
 
 .actions {
   display: flex;
-  justify-content: flex-end;
   gap: $spacing-sm;
-  margin-top: $spacing-lg;
+  margin-top: $spacing-md;
+
+  button {
+    flex: 1;
+  }
 }
 
-// Мобильная касса: чек и оплата складываются в столбик, кнопки — во всю ширину.
-@media (max-width: 640px) {
+.submitBtn {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  height: 48px !important;
+}
+
+@media (max-width: 960px) {
+  .posGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .scanInputs {
+    flex-direction: column;
+
+    .barcodeField, .searchField {
+      width: 100%;
+    }
+  }
+
   .warehouseSelect {
     margin-left: 0;
     width: 100%;
   }
+}
 
-  .item {
-    flex-wrap: wrap;
-  }
+.loadingContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  width: 100%;
+}
 
-  .itemTotal {
-    min-width: auto;
-  }
+.shiftPanelWrapper {
+  margin-bottom: $spacing-md;
+}
 
-  .actions {
-    flex-direction: column-reverse;
+.mixedSection {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin-top: $spacing-xs;
+}
 
-    button {
-      width: 100%;
-    }
+.mixedGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mixedSummary {
+  background-color: $gray-50;
+  border: 1px solid $border;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: $font-sm;
+}
+
+.mixedRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: $text-secondary;
+}
+
+.remainingDanger {
+  color: $destructive;
+}
+
+.remainingSuccess {
+  color: $success;
+}
+
+.mbankSection {
+  margin-top: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md;
+  background-color: $bg-muted;
+  border-radius: $border-radius-lg;
+  border: 1px dashed $border-color;
+}
+
+.qrContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  padding: $spacing-sm;
+  border-radius: $border-radius;
+  box-shadow: $shadow-sm;
+  width: 180px;
+  height: 180px;
+
+  span {
+    font-size: $font-sm;
+    color: $text-secondary;
   }
 }
+
+.qrImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.qrInstructions {
+  text-align: center;
+  font-size: $font-sm;
+  color: $text-primary;
+  line-height: 1.5;
+
+  strong {
+    color: $success;
+    font-weight: $font-bold;
+  }
+}
+

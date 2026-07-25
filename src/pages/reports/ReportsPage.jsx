@@ -1,95 +1,56 @@
 import { useNavigate } from 'react-router-dom';
-import { Card, Button } from '@/components/ui';
-import {
-  FileText,
-  History,
-  Package,
-  ShoppingCart,
-  ShoppingBag,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+import { Tabs } from 'antd';
+import { FileText } from 'lucide-react';
+import StockReportPage from './StockReportPage';
+import SalesReportPage from './SalesReportPage';
+import PurchasesReportPage from './PurchasesReportPage';
+import ProfitReportPage from './ProfitReportPage';
+import DebtsReportPage from './DebtsReportPage';
+import MovementsReportPage from './MovementsReportPage';
 import styles from './ReportsPage.module.scss';
+
+/**
+ * Главная страница отчётов — Tabs вместо карточек.
+ * Отчёты рендерятся напрямую без лишнего шага.
+ */
+const TAB_KEYS = ['stock', 'sales', 'purchases', 'profit', 'debts', 'movements'];
+
+const tabItems = [
+  { key: 'stock',     label: 'Остатки',              children: <StockReportPage embedded /> },
+  { key: 'sales',     label: 'Продажи',              children: <SalesReportPage embedded /> },
+  { key: 'purchases', label: 'Закупки',              children: <PurchasesReportPage embedded /> },
+  { key: 'profit',    label: 'Прибыль',              children: <ProfitReportPage embedded /> },
+  { key: 'debts',     label: 'Взаиморасчёты',        children: <DebtsReportPage embedded /> },
+  { key: 'movements', label: 'Движения остатков',    children: <MovementsReportPage embedded /> },
+];
 
 const ReportsPage = () => {
   const navigate = useNavigate();
 
-  const reports = [
-    {
-      id: 'stock',
-      title: 'Остатки',
-      description: 'Текущие остатки товаров и стоимость склада',
-      icon: Package,
-      path: '/reports/stock',
-    },
-    {
-      id: 'sales',
-      title: 'Продажи',
-      description: 'Продажи, оплаты и задолженность клиентов',
-      icon: ShoppingCart,
-      path: '/reports/sales',
-    },
-    {
-      id: 'purchases',
-      title: 'Закупки',
-      description: 'Закупки, оплаты и задолженность поставщикам',
-      icon: ShoppingBag,
-      path: '/reports/purchases',
-    },
-    {
-      id: 'profit',
-      title: 'Прибыль',
-      description: 'Доходы, расходы и итоговая прибыль',
-      icon: TrendingUp,
-      path: '/reports/profit',
-    },
-    {
-      id: 'debts',
-      title: 'Взаиморасчеты',
-      description: 'Дебиторская и кредиторская задолженность',
-      icon: Users,
-      path: '/reports/debts',
-    },
-    {
-      id: 'movements',
-      title: 'Движения остатков',
-      description: 'Готовая история изменений: было, изменение и стало',
-      icon: History,
-      path: '/reports/movements',
-    },
-  ];
+  const handleTabChange = (key) => {
+    navigate(`/reports/${key}`, { replace: true });
+  };
+
+  // Определяем активную вкладку из URL
+  const pathPart = window.location.pathname.replace('/reports', '').replace('/', '');
+  const activeKey = TAB_KEYS.includes(pathPart) ? pathPart : 'stock';
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.titleSection}>
           <FileText className={styles.icon} />
-          <h1 className={styles.title}>Отчеты</h1>
+          <h1 className={styles.title}>Отчёты</h1>
         </div>
       </div>
 
-      <div className={styles.reportsGrid}>
-        {reports.map((report) => {
-          const IconComponent = report.icon;
-          return (
-            <Card
-              key={report.id}
-              className={styles.reportCard}
-              title={
-                <div className={styles.reportIcon}>
-                  <IconComponent size={32} />
-                </div>
-              }
-            >
-              <h3 className={styles.reportTitle}>{report.title}</h3>
-              <p className={styles.reportDescription}>{report.description}</p>
-              <Button onClick={() => navigate(report.path)} className={styles.reportButton}>
-                Открыть отчет
-              </Button>
-            </Card>
-          );
-        })}
-      </div>
+      <Tabs
+        activeKey={activeKey}
+        onChange={handleTabChange}
+        items={tabItems}
+        className={styles.tabs}
+        destroyInactiveTabPane
+      />
     </div>
   );
 };

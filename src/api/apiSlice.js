@@ -86,6 +86,7 @@ export const apiSlice = createApi({
     'CompanyMember',
     // Компании-клиенты в панели владельца сервиса
     'Tenant',
+    'SystemError',
     'Category',
     'Product',
     'Warehouse',
@@ -104,6 +105,8 @@ export const apiSlice = createApi({
     'SaleExpense',
     'EmployeeSalary',
     'Report',
+    'CashShift',
+    'CashOperation',
   ],
   endpoints: () => ({}),
 });
