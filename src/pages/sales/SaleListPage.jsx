@@ -20,13 +20,11 @@ import {
 } from 'lucide-react';
 import { Button, Card, DropdownMenu } from '@/components/ui';
 import {
-  useApproveSalePaymentMutation,
   useCancelSaleMutation,
   useConfirmSaleMutation,
   useDeleteSaleMutation,
   useGetSalesQuery,
   useLazyGetSaleInvoiceQuery,
-  useRejectSalePaymentMutation,
   useUnloadSaleMutation,
   useUpdateSaleDeliveryStatusMutation,
 } from '@/api/saleApi';
@@ -36,8 +34,6 @@ import { getRows, getTotal } from '@/utils/apiList';
 import { PRICE_TYPE_LABELS } from '@/utils/pricing';
 import {
   SALE_STATUS_OPTIONS,
-  canReviewPayments,
-  canUseWarehouseQueue,
   getApiErrorMessage,
   getAvailableSaleActions,
   getDeliveryResponsibleLabel,
@@ -57,15 +53,11 @@ const SaleListPage = () => {
   const [onCreditFilter, setOnCreditFilter] = useState(undefined);
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [saleTypeFilter] = useState(undefined);
-  const [numberFilter, setNumberFilter] = useState('');
-  const [customerNameFilter, setCustomerNameFilter] = useState('');
-  const [productNameFilter, setProductNameFilter] = useState('');
-  const [agentFilter, setAgentFilter] = useState('');
+  // Объединённое поле поиска: ищет по номеру, клиенту, товару и агенту
+  const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [rejectingSale, setRejectingSale] = useState(null);
-  const [rejectNote, setRejectNote] = useState('');
   const [deliveryAction, setDeliveryAction] = useState(null);
   const [deliveryNote, setDeliveryNote] = useState('');
   const [selectedSale, setSelectedSale] = useState(null);
@@ -89,20 +81,9 @@ const SaleListPage = () => {
       next.sale_type = saleTypeFilter;
     }
 
-    if (numberFilter.trim()) {
-      next.number = numberFilter.trim();
-    }
-
-    if (customerNameFilter.trim()) {
-      next.customer_name = customerNameFilter.trim();
-    }
-
-    if (productNameFilter.trim()) {
-      next.product_name = productNameFilter.trim();
-    }
-
-    if (agentFilter.trim()) {
-      next.agent = agentFilter.trim();
+    // Единое поле поиска — бэкенд сам определяет, что ищется
+    if (searchQuery.trim()) {
+      next.search = searchQuery.trim();
     }
 
     if (dateFilter) {
@@ -114,14 +95,11 @@ const SaleListPage = () => {
 
     return next;
   }, [
-    agentFilter,
-    customerNameFilter,
+    searchQuery,
     dateFilter,
-    numberFilter,
     onCreditFilter,
     page,
     pageSize,
-    productNameFilter,
     saleTypeFilter,
     statusFilter,
   ]);
@@ -137,8 +115,6 @@ const SaleListPage = () => {
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] = useUpdateSaleDeliveryStatusMutation();
-  const [approveSalePayment, { isLoading: isApprovingPayment }] = useApproveSalePaymentMutation();
-  const [rejectSalePayment, { isLoading: isRejectingPayment }] = useRejectSalePaymentMutation();
   const [getSaleInvoice, { isFetching: isInvoiceLoading }] = useLazyGetSaleInvoiceQuery();
 
   const sales = getRows(data);
@@ -254,31 +230,6 @@ const SaleListPage = () => {
     }
   };
 
-  const handleApprovePayment = async (sale) => {
-    try {
-      await approveSalePayment(sale.id).unwrap();
-      message.success('Оплата подтверждена');
-    } catch (err) {
-      console.error('Approve sale payment error:', err);
-      message.error(getApiErrorMessage(err, 'Не удалось подтвердить оплату'));
-    }
-  };
-
-  const handleRejectPayment = async () => {
-    if (!rejectingSale) {
-      return;
-    }
-
-    try {
-      await rejectSalePayment({ id: rejectingSale.id, note: rejectNote }).unwrap();
-      message.success('Оплата отклонена');
-      setRejectingSale(null);
-      setRejectNote('');
-    } catch (err) {
-      console.error('Reject sale payment error:', err);
-      message.error(getApiErrorMessage(err, 'Не удалось отклонить оплату'));
-    }
-  };
 
   if (!canAccessSalesList) {
     return (
@@ -300,22 +251,6 @@ const SaleListPage = () => {
           <h1 className={styles.title}>Продажи</h1>
         </div>
         <div className={styles.headerActions}>
-          {canUseWarehouseQueue(currentUser?.role) && (
-            <Button variant="outline" onClick={() => navigate('/sales/warehouse-queue')}>
-              <Truck size={18} />
-              Очередь склада
-            </Button>
-          )}
-          {canReviewPayments(currentUser?.role) && (
-            <Button variant="outline" onClick={() => navigate('/sales/payment-review')}>
-              <WalletCards size={18} />
-              Проверка оплаты
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => navigate('/sales/deliveries')}>
-            <PackageCheck size={18} />
-            Доставки
-          </Button>
           {canCreateSaleRequest && (
             <Button onClick={() => navigate('/sales/create')}>
               <Plus size={18} />
@@ -327,48 +262,25 @@ const SaleListPage = () => {
 
       <Card className={styles.saleListCard}>
         <div className={styles.filterBar}>
-          <AntInput
-            placeholder="Номер"
-            value={numberFilter}
+          <AntInput.Search
+            placeholder="Поиск по номеру, клиенту, товару или агенту"
+            value={searchQuery}
             onChange={(event) => {
               setPage(1);
-              setNumberFilter(event.target.value);
+              setSearchQuery(event.target.value);
             }}
-          />
-          <AntInput
-            placeholder="Клиент"
-            value={customerNameFilter}
-            onChange={(event) => {
-              setPage(1);
-              setCustomerNameFilter(event.target.value);
-            }}
-          />
-          <AntInput
-            placeholder="Товар"
-            value={productNameFilter}
-            onChange={(event) => {
-              setPage(1);
-              setProductNameFilter(event.target.value);
-            }}
-          />
-          <AntInput
-            placeholder="Агент"
-            value={agentFilter}
-            onChange={(event) => {
-              setPage(1);
-              setAgentFilter(event.target.value);
-            }}
+            allowClear
+            className={styles.searchInput}
           />
           <AntInput
             type="date"
             value={dateFilter}
+            style={{ maxWidth: 160 }}
             onChange={(event) => {
               setPage(1);
               setDateFilter(event.target.value);
             }}
           />
-          {/* <label>Фильтры:</label> */}
-          
           <Select
             placeholder="Статус"
             value={statusFilter}
@@ -378,6 +290,7 @@ const SaleListPage = () => {
             }}
             allowClear
             options={SALE_STATUS_OPTIONS}
+            style={{ minWidth: 130 }}
           />
           <Select
             placeholder="В долг"
@@ -391,6 +304,7 @@ const SaleListPage = () => {
               { value: true, label: 'В долг' },
               { value: false, label: 'Не в долг' },
             ]}
+            style={{ minWidth: 130 }}
           />
         </div>
         {isLoading ? (
@@ -517,28 +431,6 @@ const SaleListPage = () => {
                             },
                           ]
                         : []),
-                      ...(actions.approvePayment
-                        ? [
-                            {
-                              key: 'approve-payment',
-                              icon: <CheckCircle2 size={16} />,
-                              label: 'Подтвердить оплату',
-                              disabled: isApprovingPayment,
-                              onClick: () => handleApprovePayment(sale),
-                            },
-                          ]
-                        : []),
-                      ...(actions.rejectPayment
-                        ? [
-                            {
-                              key: 'reject-payment',
-                              icon: <XCircle size={16} />,
-                              label: 'Отклонить оплату',
-                              danger: true,
-                              onClick: () => setRejectingSale(sale),
-                            },
-                          ]
-                        : []),
                       {
                         key: 'invoice',
                         icon: <Printer size={16} />,
@@ -636,25 +528,6 @@ const SaleListPage = () => {
         />
       </Modal>
 
-      <Modal
-        title="Отклонить оплату"
-        open={Boolean(rejectingSale)}
-        onCancel={() => {
-          setRejectingSale(null);
-          setRejectNote('');
-        }}
-        onOk={handleRejectPayment}
-        confirmLoading={isRejectingPayment}
-        okText="Отклонить"
-        cancelText="Отмена"
-      >
-        <AntInput.TextArea
-          rows={3}
-          value={rejectNote}
-          onChange={(event) => setRejectNote(event.target.value)}
-          placeholder="Причина отклонения"
-        />
-      </Modal>
 
       <SaleItemsPreview sale={selectedSale} open={Boolean(selectedSale)} onClose={() => setSelectedSale(null)} />
       <MarkSalePaidModal sale={paymentSale} onClose={() => setPaymentSale(null)} />

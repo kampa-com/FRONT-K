@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Select, message } from 'antd';
@@ -393,14 +393,18 @@ const SaleCreatePage = () => {
   const buildPayload = () => ({
     date: formData.date,
     sale_type: formData.sale_type,
-    ...(formData.customer ? { customer: formData.customer } : {}),
+    ...(formData.customer && !isRetailSale ? { customer: formData.customer } : {}),
     ...(isRetailSale
       ? {
-          retail_customer_name: formData.retail_customer_name.trim(),
-          retail_customer_phone: formData.retail_customer_phone.trim(),
+          ...(formData.retail_customer_name?.trim()
+            ? { retail_customer_name: formData.retail_customer_name.trim() }
+            : {}),
+          ...(formData.retail_customer_phone?.trim()
+            ? { retail_customer_phone: formData.retail_customer_phone.trim() }
+            : {}),
         }
       : {}),
-    warehouse: formData.warehouse,
+    ...(formData.warehouse && !isRetailSale ? { warehouse: formData.warehouse } : {}),
     ...(!isAgent ? { price_type: formData.price_type } : {}),
     delivery_responsible_type: isRetailSale ? 'pickup' : formData.delivery_responsible_type,
     ...(!isAgent && !isRetailSale && formData.delivery_responsible_type === 'agent' && formData.assigned_agent
@@ -444,18 +448,13 @@ const SaleCreatePage = () => {
     event.preventDefault();
     const shouldConfirm = !isAgent && event.nativeEvent.submitter?.value === 'confirm';
 
-    if (!formData.date || !formData.warehouse) {
-      message.error('Заполните дату, клиента и склад');
+    if (!formData.date) {
+      message.error('Укажите дату продажи');
       return;
     }
 
-    if (!isRetailSale && !formData.customer) {
-      message.error('Заполните дату, клиента и склад');
-      return;
-    }
-
-    if (isRetailSale && !formData.retail_customer_name.trim()) {
-      message.error('Укажите имя розничного покупателя');
+    if (!isRetailSale && (!formData.warehouse || !formData.customer)) {
+      message.error('Заполните клиента и склад');
       return;
     }
 
@@ -596,14 +595,13 @@ const SaleCreatePage = () => {
               {isRetailSale && (
                 <>
                   <Input
-                    placeholder="Имя покупателя"
+                    placeholder="Имя покупателя (необязательно)"
                     value={formData.retail_customer_name}
                     onChange={(event) => handleChange('retail_customer_name', event.target.value)}
                     disabled={isSubmitting}
-                    required
                   />
                   <Input
-                    placeholder="Телефон покупателя"
+                    placeholder="Телефон покупателя (необязательно)"
                     value={formData.retail_customer_phone}
                     onChange={(event) => handleChange('retail_customer_phone', event.target.value)}
                     disabled={isSubmitting}
@@ -626,11 +624,12 @@ const SaleCreatePage = () => {
               )}
 
               <Select
-                placeholder="Склад"
+                placeholder={isRetailSale ? "Склад (необязательно)" : "Склад"}
                 value={formData.warehouse}
                 onChange={(value) => handleChange('warehouse', value)}
                 loading={isLoadingWarehouses}
                 disabled={isSubmitting}
+                allowClear
                 options={warehouses.map((warehouse) => ({
                   value: warehouse.id,
                   label: warehouse.name,

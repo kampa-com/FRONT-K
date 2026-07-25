@@ -84,9 +84,11 @@ export const ROUTES = {
   REGISTER: '/register',
 
   CASHIER_DESK: '/cashier',
+  SETTINGS: '/settings',
 
-  // Панель владельца сервиса: компании-клиенты
+  // Панель владельца сервиса: компании-клиенты и ошибки
   TENANTS: '/tenants',
+  SYSTEM_ERRORS: '/system-errors',
 
   USERS: '/users',
   USER_CREATE: '/users/create',

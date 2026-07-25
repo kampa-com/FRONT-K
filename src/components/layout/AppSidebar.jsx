@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  AlertTriangle,
   Building2,
+  ChevronDown,
   ClipboardCheck,
   DollarSign,
   FileText,
   Home,
   Package,
-  PieChart,
   Receipt,
   RotateCcw,
   ScanLine,
@@ -17,83 +19,131 @@ import {
   Users,
   Wallet,
   Warehouse,
+  Settings,
 } from 'lucide-react';
 import { ROLES, ROUTES } from '@constants';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { setSidebarCollapsed } from '@store/slices/uiSlice';
 import styles from './AppSidebar.module.scss';
 
+/**
+ * Конфигурация меню.
+ * type: 'separator' — заголовок группы
+ * type: 'group'     — сворачиваемая группа со вложенными items
+ * иначе             — обычная ссылка
+ */
 const menuItems = [
   { icon: Home, label: 'Главная', to: ROUTES.HOME },
-  // Компании, которые платят за KAMPA. Отличается от «Клиенты» ниже — там покупатели.
   { icon: Building2, label: 'Клиенты сервиса', to: ROUTES.TENANTS, roles: [ROLES.SUPER_ADMIN] },
+  { icon: AlertTriangle, label: 'Ошибки системы', to: ROUTES.SYSTEM_ERRORS, roles: [ROLES.SUPER_ADMIN] },
   { icon: Receipt, label: 'Касса', to: ROUTES.CASHIER_DESK },
   { type: 'separator', label: 'Справочники' },
-  { icon: Users, label: 'Клиенты', to: ROUTES.CUSTOMERS },
-  { icon: Users, label: 'Поставщики', to: ROUTES.SUPPLIERS },
+
+  // Контакты — группа (Клиенты + Поставщики)
+  {
+    type: 'group',
+    icon: Users,
+    label: 'Контакты',
+    id: 'contacts',
+    hiddenRoles: ['cashier'],
+    items: [
+      { icon: Users, label: 'Покупатели', to: ROUTES.CUSTOMERS },
+      { icon: Users, label: 'Поставщики', to: ROUTES.SUPPLIERS, roles: ['super_admin', 'company_admin', 'manager', 'accountant'] },
+    ],
+  },
+
   { icon: Package, label: 'Товары', to: ROUTES.PRODUCTS },
-  { icon: Warehouse, label: 'Склады', to: ROUTES.WAREHOUSES },
+  { icon: Warehouse, label: 'Склады', to: ROUTES.WAREHOUSES, roles: ['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper'] },
   {
     icon: ScanLine,
     label: 'Сканирование',
     to: ROUTES.WAREHOUSE_SCAN,
     roles: ['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper'],
   },
-  { icon: Users, label: 'Сотрудники', to: ROUTES.USERS },
+  { icon: Users, label: 'Сотрудники', to: ROUTES.USERS, roles: ['super_admin', 'company_admin', 'manager'] },
+
   { type: 'separator', label: 'Документы' },
-  { icon: ShoppingCart, label: 'Продажи', to: ROUTES.SALES },
+
+  // Продажи — группа
   {
-    icon: Truck,
-    label: 'Доставки продаж',
-    to: ROUTES.SALE_DELIVERIES,
-    roles: ['super_admin', 'company_admin', 'manager', 'agent'],
+    type: 'group',
+    icon: ShoppingCart,
+    label: 'Продажи',
+    id: 'sales',
+    roles: ['super_admin', 'company_admin', 'manager', 'agent', 'cashier'],
+    items: [
+      { icon: ShoppingCart, label: 'Список продаж', to: ROUTES.SALES },
+      { icon: RotateCcw, label: 'Возвраты', to: ROUTES.SALE_RETURNS },
+    ],
   },
+
   {
     icon: ClipboardCheck,
     label: 'Очередь склада',
     to: ROUTES.SALE_WAREHOUSE_QUEUE,
-    roles: ['super_admin', 'company_admin', 'manager', 'warehouse_worker', 'warehouse_keeper'],
+    roles: ['warehouse_worker', 'warehouse_keeper'],
   },
+
+  // Закупки — группа
   {
-    icon: DollarSign,
-    label: 'Проверка оплаты',
-    to: ROUTES.SALE_PAYMENT_REVIEW,
-    roles: ['super_admin', 'company_admin', 'manager'],
+    type: 'group',
+    icon: ShoppingBag,
+    label: 'Закупки',
+    id: 'purchases',
+    roles: ['super_admin', 'company_admin', 'manager', 'driver', 'warehouse_worker', 'warehouse_keeper'],
+    items: [
+      { icon: ShoppingBag, label: 'Список закупок', to: ROUTES.PURCHASES, roles: ['super_admin', 'company_admin', 'manager'] },
+      { icon: Truck, label: 'Доставки', to: ROUTES.PURCHASE_DELIVERIES, roles: ['super_admin', 'company_admin', 'manager', 'driver'] },
+      { icon: ClipboardCheck, label: 'Приёмка', to: ROUTES.PURCHASE_RECEIVING },
+      { icon: RotateCcw, label: 'Возвраты поставщику', to: ROUTES.SUPPLIER_RETURNS, roles: ['super_admin', 'company_admin', 'manager'] },
+    ],
   },
-  { icon: RotateCcw, label: 'Возвраты клиентов', to: ROUTES.SALE_RETURNS },
-  { icon: ShoppingBag, label: 'Закупки', to: ROUTES.PURCHASES },
-  {
-    icon: RotateCcw,
-    label: 'Возвраты поставщику',
-    to: ROUTES.SUPPLIER_RETURNS,
-    roles: ['super_admin', 'company_admin', 'manager'],
-  },
-  {
-    icon: Truck,
-    label: 'Доставки закупок',
-    to: ROUTES.PURCHASE_DELIVERIES,
-    roles: ['super_admin', 'company_admin', 'manager', 'driver'],
-  },
-  { icon: ClipboardCheck, label: 'Приемка', to: ROUTES.PURCHASE_RECEIVING },
+
   {
     icon: FileText,
     label: 'Остатки склада',
     to: ROUTES.REPORT_STOCK,
     roles: ['super_admin', 'company_admin', 'manager', 'accountant'],
   },
+
   { type: 'separator', label: 'Финансы' },
-  { icon: PieChart, label: 'Сводка', to: ROUTES.FINANCE },
-  { icon: Receipt, label: 'Платежи', to: ROUTES.PAYMENTS },
-  { icon: Wallet, label: 'Кассы и счета', to: ROUTES.CASHBOXES },
+
+  // Финансы — группа
   {
+    type: 'group',
     icon: DollarSign,
-    label: 'Зарплаты',
-    to: ROUTES.SALARIES,
-    roles: ['super_admin', 'company_admin', 'accountant'],
+    label: 'Финансы',
+    id: 'finance',
+    roles: ['super_admin', 'company_admin', 'manager', 'accountant'],
+    items: [
+      { icon: Wallet, label: 'Платежи', to: ROUTES.FINANCE },
+      { icon: Wallet, label: 'Кассы и счета', to: ROUTES.CASHBOXES, roles: ['super_admin', 'company_admin', 'accountant', 'manager'] },
+      { icon: DollarSign, label: 'Зарплаты', to: ROUTES.SALARIES, roles: ['super_admin', 'company_admin', 'accountant'] },
+    ],
   },
-  { type: 'separator', label: 'Отчеты' },
-  { icon: FileText, label: 'Отчеты', to: ROUTES.REPORTS },
+
+  { type: 'separator', label: 'Отчёты' },
+  { icon: FileText, label: 'Отчёты', to: ROUTES.REPORTS, roles: ['super_admin', 'company_admin', 'manager', 'accountant'] },
+  { icon: Settings, label: 'Настройки', to: ROUTES.SETTINGS, roles: ['super_admin', 'company_admin', 'manager'] },
 ];
+
+const limitedRoutesByRole = {
+  super_admin: [ROUTES.HOME, ROUTES.TENANTS, ROUTES.SYSTEM_ERRORS, ROUTES.SETTINGS],
+  agent: [ROUTES.HOME, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_RETURNS],
+  warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+  warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+  driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
+  cashier: [ROUTES.HOME, ROUTES.CASHIER_DESK, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_RETURNS],
+};
+
+const limitedSeparatorsByRole = {
+  super_admin: [],
+  agent: ['Документы'],
+  warehouse_worker: ['Документы'],
+  warehouse_keeper: ['Документы'],
+  driver: ['Документы'],
+  cashier: ['Справочники', 'Документы'],
+};
 
 const AppSidebar = ({ collapsed, isMobile = false }) => {
   const dispatch = useDispatch();
@@ -101,29 +151,32 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
   const currentUser = useSelector(selectCurrentUser);
   const role = currentUser?.role;
 
-  const limitedRoutesByRole = {
-    agent: [ROUTES.HOME, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_DELIVERIES, ROUTES.SALE_RETURNS],
-    warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
-    warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
-    driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
-    // Кассир работает с продажами и справочниками. Деньги, закупки, склад,
-    // отчёты и сотрудники ему закрыты — и в меню, и на бэке.
-    cashier: [
-      ROUTES.HOME,
-      ROUTES.CASHIER_DESK,
-      ROUTES.CUSTOMERS,
-      ROUTES.PRODUCTS,
-      ROUTES.SALES,
-      ROUTES.SALE_RETURNS,
-    ],
+  // Определяем, какие группы открыты по умолчанию — те, чей дочерний маршрут активен
+  const getDefaultOpen = () => {
+    const openSet = new Set();
+    menuItems.forEach((item) => {
+      if (item.type === 'group') {
+        const childActive = item.items?.some(
+          (child) => location.pathname === child.to || location.pathname.startsWith(child.to + '/')
+        );
+        if (childActive) openSet.add(item.id);
+      }
+    });
+    return openSet;
   };
 
-  const limitedSeparatorsByRole = {
-    agent: ['Документы'],
-    warehouse_worker: ['Документы'],
-    warehouse_keeper: ['Документы'],
-    driver: ['Документы'],
-    cashier: ['Справочники', 'Документы'],
+  const [openGroups, setOpenGroups] = useState(getDefaultOpen);
+
+  const toggleGroup = (id) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   };
 
   const limitedRoutes = limitedRoutesByRole[role];
@@ -135,6 +188,32 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     }
   };
 
+  const isLinkActive = (to) =>
+    location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'));
+
+  const isGroupActive = (group) =>
+    group.items?.some((child) => isLinkActive(child.to));
+
+  const canShowItem = (item) => {
+    // Роль-ограничение на сам пункт
+    if (item.roles && !item.roles.includes(role)) return false;
+    // Список разрешённых маршрутов для роли
+    if (item.to && limitedRoutes && !limitedRoutes.includes(item.to)) return false;
+    return true;
+  };
+
+  const canShowGroup = (group) => {
+    if (group.roles && !group.roles.includes(role)) return false;
+    if (group.hiddenRoles && group.hiddenRoles.includes(role)) return false;
+    // Группа видна, если хоть один дочерний пункт виден
+    const hasVisible = group.items?.some((child) => {
+      if (child.roles && !child.roles.includes(role)) return false;
+      if (limitedRoutes && !limitedRoutes.includes(child.to)) return false;
+      return true;
+    });
+    return hasVisible;
+  };
+
   return (
     <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${isMobile ? styles.mobile : ''}`}>
       <div className={styles.logo}>
@@ -143,17 +222,10 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
 
       <nav className={styles.nav}>
         {menuItems.map((item, index) => {
-          if (item.roles && !item.roles.includes(role)) {
-            return null;
-          }
-
+          /* ── Разделитель ── */
           if (item.type === 'separator') {
-            if (limitedSeparators && !limitedSeparators.includes(item.label)) {
-              return null;
-            }
-            if (collapsed) {
-              return null;
-            }
+            if (limitedSeparators && !limitedSeparators.includes(item.label)) return null;
+            if (collapsed) return null;
             return (
               <div key={index} className={styles.separator}>
                 {item.label}
@@ -161,13 +233,72 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
             );
           }
 
-          if (limitedRoutes && !limitedRoutes.includes(item.to)) {
-            return null;
+          /* ── Сворачиваемая группа ── */
+          if (item.type === 'group') {
+            if (!canShowGroup(item)) return null;
+
+            const isOpen = openGroups.has(item.id);
+            const isActive = isGroupActive(item);
+            const Icon = item.icon;
+
+            // Видимые дочерние пункты
+            const visibleChildren = item.items?.filter((child) => {
+              if (child.roles && !child.roles.includes(role)) return false;
+              if (limitedRoutes && !limitedRoutes.includes(child.to)) return false;
+              return true;
+            });
+
+            if (!visibleChildren?.length) return null;
+
+            return (
+              <div key={item.id} className={styles.group}>
+                <button
+                  type="button"
+                  className={`${styles.groupHeader} ${isActive && !isOpen ? styles.active : ''}`}
+                  onClick={() => !collapsed && toggleGroup(item.id)}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon className={styles.groupIcon} />
+                  {!collapsed && (
+                    <>
+                      <span className={styles.groupLabel}>{item.label}</span>
+                      <ChevronDown
+                        size={14}
+                        className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}
+                      />
+                    </>
+                  )}
+                </button>
+
+                {/* Дочерние ссылки — в свёрнутом сайдбаре скрываем */}
+                {!collapsed && isOpen && (
+                  <div className={styles.groupChildren}>
+                    {visibleChildren.map((child) => {
+                      const ChildIcon = child.icon;
+                      const active = isLinkActive(child.to);
+                      return (
+                        <Link
+                          key={child.to}
+                          to={child.to}
+                          onClick={handleNavigate}
+                          className={`${styles.childLink} ${active ? styles.active : ''}`}
+                        >
+                          <ChildIcon size={16} />
+                          <span>{child.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
           }
 
+          /* ── Обычная ссылка ── */
+          if (!canShowItem(item)) return null;
+
           const Icon = item.icon;
-          const isActive =
-            location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
+          const isActive = isLinkActive(item.to);
 
           return (
             <Link

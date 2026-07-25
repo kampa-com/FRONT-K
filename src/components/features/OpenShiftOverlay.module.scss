@@ -1,0 +1,129 @@
+@use '../../assets/styles/variables' as *;
+
+.loadingContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  width: 100%;
+}
+
+.overlay {
+  // inset вместо 100vw/100vh: 100vw шире вьюпорта на ширину скроллбара
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.6); // Slate 900 with opacity
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1050; // Above everything else
+}
+
+.card {
+  background: $bg-card;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-lg;
+  padding: 32px;
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  border: 1px solid $border;
+}
+
+.iconWrapper {
+  width: 64px;
+  height: 64px;
+  background-color: $primary-light;
+  color: $primary;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 20px;
+}
+
+.title {
+  font-size: $font-2xl;
+  font-weight: $font-bold;
+  color: $text-primary;
+  margin-bottom: 8px;
+}
+
+.description {
+  color: $text-secondary;
+  font-size: $font-sm;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  text-align: left;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.label {
+  color: $text-secondary;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+  line-height: 1.2;
+}
+
+.select {
+  width: 100%;
+  :global(.ant-select-selector) {
+    height: 40px !important;
+    padding: 4px 11px !important;
+    border-radius: $border-radius !important;
+    border-color: $border !important;
+  }
+}
+
+.submitBtn {
+  margin-top: $spacing-sm;
+  height: 44px !important;
+  font-size: $font-md !important;
+  font-weight: $font-semibold !important;
+  width: 100%;
+}
+
+.noCashboxes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-md;
+  margin-top: $spacing-sm;
+}
+
+.warningText {
+  color: $destructive;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+  line-height: 1.4;
+}
+
+.manageLinkWrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: $spacing-sm;
+}
+
+.manageLink {
+  font-size: $font-sm;
+  color: $primary;
+  font-weight: $font-semibold;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: $primary-hover;
+  }
+}

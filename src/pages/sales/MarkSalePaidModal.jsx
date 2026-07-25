@@ -33,7 +33,7 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
         id: sale.id,
         amount: numericAmount.toFixed(2),
       }).unwrap();
-      message.success('Оплата отправлена на проверку');
+      message.success('Продажа завершена');
       onClose();
       onSuccess?.(result);
     } catch (error) {
@@ -44,12 +44,12 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
 
   return (
     <Modal
-      title="Подтвердить оплату"
+      title="Отметить оплату"
       open={Boolean(sale)}
       onCancel={onClose}
       onOk={handleSubmit}
       confirmLoading={isLoading}
-      okText="Отправить на проверку"
+      okText="Завершить продажу"
       cancelText="Отмена"
       destroyOnHidden
     >

@@ -25,7 +25,7 @@ const lowStockOptions = [
   { value: false, label: 'Все позиции' },
 ];
 
-const StockReportPage = () => {
+const StockReportPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState({
     warehouse: undefined,
@@ -102,17 +102,21 @@ const StockReportPage = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/reports')}>
-          <ArrowLeft size={20} />
-          Назад к отчетам
-        </Button>
-      </div>
+      {!embedded && (
+        <div className={styles.header}>
+          <Button variant="ghost" onClick={() => navigate('/reports')}>
+            <ArrowLeft size={20} />
+            Назад к отчетам
+          </Button>
+        </div>
+      )}
 
-      <div className={styles.titleSection}>
-        <Package className={styles.icon} />
-        <h1 className={styles.title}>Отчет по остаткам</h1>
-      </div>
+      {!embedded && (
+        <div className={styles.titleSection}>
+          <Package className={styles.icon} />
+          <h1 className={styles.title}>Отчет по остаткам</h1>
+        </div>
+      )}
 
       <Card>
         <div className={styles.filters}>

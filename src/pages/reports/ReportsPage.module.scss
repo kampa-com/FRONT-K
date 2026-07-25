@@ -3,7 +3,7 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: $spacing-lg;
+  gap: $spacing-md;
 }
 
 .header {
@@ -27,6 +27,40 @@
   font-weight: 600;
   margin: 0;
 }
+
+.tabs {
+  // Убираем лишние отступы внутри вкладок — каждый отчёт рисует свои Card
+  :global(.ant-tabs-content-holder) {
+    padding-top: $spacing-sm;
+  }
+
+  // Вкладки прикреплены к верху при прокрутке
+  :global(.ant-tabs-nav) {
+    margin-bottom: 0;
+    background: white;
+    border-bottom: 1px solid $border;
+    padding: 0 $spacing-md;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacing-md;
+  }
+
+  .tabs {
+    :global(.ant-tabs-nav) {
+      padding: 0 $spacing-sm;
+      overflow-x: auto;
+    }
+  }
+}
+
 
 .reportsGrid {
   display: grid;

@@ -17,6 +17,7 @@ import '@api/saleApi';
 import '@api/saleReturnApi';
 import '@api/supplierApi';
 import '@api/supplierReturnApi';
+import '@api/systemErrorApi';
 import '@api/tenantApi';
 import '@api/userApi';
 import '@api/warehouseApi';

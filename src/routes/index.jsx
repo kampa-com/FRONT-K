@@ -14,6 +14,7 @@ const withoutCashier = (
 import HomePage from '@pages/HomePage';
 import CashierDeskPage from '@pages/cashier/CashierDeskPage';
 import TenantListPage from '@pages/owner/TenantListPage';
+import SystemErrorListPage from '@pages/owner/SystemErrorListPage';
 import LoginPage from '@pages/auth/LoginPage';
 import NotFoundPage from '@pages/NotFoundPage';
 import ProfilePage from '@pages/profile/ProfilePage';
@@ -44,9 +45,7 @@ import SaleListPage from '@pages/sales/SaleListPage';
 import SaleCreatePage from '@pages/sales/SaleCreatePage';
 import SaleEditPage from '@pages/sales/SaleEditPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
-import SaleDeliveriesPage from '@pages/sales/SaleDeliveriesPage';
 import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
-import SalePaymentReviewPage from '@pages/sales/SalePaymentReviewPage';
 import WarehouseSaleDetailPage from '@pages/warehouseWorker/WarehouseSaleDetailPage';
 
 import PurchaseListPage from '@pages/purchases/PurchaseListPage';
@@ -61,6 +60,7 @@ import FinanceOverviewPage from '@pages/finance/FinanceOverviewPage.jsx';
 import PaymentListPage from '@pages/finance/PaymentListPage.jsx';
 import CashboxListPage from '@pages/finance/CashboxListPage.jsx';
 import EmployeeSalaryPage from '@pages/finance/EmployeeSalaryPage.jsx';
+import SettingsPage from '@pages/settings/SettingsPage.jsx';
 
 import ReportsPage from '@pages/reports/ReportsPage';
 import StockReportPage from '@pages/reports/StockReportPage';
@@ -100,6 +100,15 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]}>
             <TenantListPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        // Мониторинг системных ошибок — только SuperAdmin
+        path: 'system-errors',
+        element: (
+          <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]}>
+            <SystemErrorListPage />
           </ProtectedRoute>
         ),
       },
@@ -182,7 +191,6 @@ export const router = createBrowserRouter([
           { index: true, element: <SaleListPage /> },
           { path: 'create', element: <SaleCreatePage /> },
           { path: 'returns', element: <SaleReturnListPage /> },
-          { path: 'deliveries', element: <SaleDeliveriesPage /> },
           { path: 'warehouse-queue', element: <SaleWarehouseQueuePage /> },
           {
             path: 'warehouse-queue/view/:id',
@@ -192,7 +200,6 @@ export const router = createBrowserRouter([
               </ProtectedRoute>
             ),
           },
-          { path: 'payment-review', element: <SalePaymentReviewPage /> },
           { path: 'edit/:id', element: <SaleEditPage /> },
         ],
       },
@@ -293,6 +300,10 @@ export const router = createBrowserRouter([
             ),
           },
         ],
+      },
+      {
+        path: 'settings',
+        element: <SettingsPage />,
       },
     ],
   },

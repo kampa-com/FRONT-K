@@ -24,11 +24,9 @@ import {
 } from '@/api/financeApi';
 import { useGetProductsQuery, useLazyGetProductByIdQuery } from '@/api/productApi';
 import {
-  useApproveSalePaymentMutation,
   useCancelSaleMutation,
   useConfirmSaleMutation,
   useGetSaleByIdQuery,
-  useRejectSalePaymentMutation,
   useSetSaleStatusMutation,
   useUnloadSaleMutation,
   useUpdateSaleDeliveryStatusMutation,
@@ -201,18 +199,12 @@ const SaleEditPage = () => {
   const [unloadSale, { isLoading: isUnloadingSale }] = useUnloadSaleMutation();
   const [updateSaleDeliveryStatus, { isLoading: isUpdatingDelivery }] =
     useUpdateSaleDeliveryStatusMutation();
-  const [approveSalePayment, { isLoading: isApprovingPayment }] =
-    useApproveSalePaymentMutation();
-  const [rejectSalePayment, { isLoading: isRejectingPayment }] =
-    useRejectSalePaymentMutation();
   const [createSaleExpense, { isLoading: isCreatingExpense }] = useCreateSaleExpenseMutation();
   const [deleteSaleExpense, { isLoading: isDeletingExpense }] = useDeleteSaleExpenseMutation();
   const [expenseForm] = Form.useForm();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [deliveryAction, setDeliveryAction] = useState(null);
   const [deliveryNote, setDeliveryNote] = useState('');
-  const [rejectPaymentOpen, setRejectPaymentOpen] = useState(false);
-  const [rejectNote, setRejectNote] = useState('');
   const [paymentSale, setPaymentSale] = useState(null);
   const [hydratedProducts, setHydratedProducts] = useState([]);
 
@@ -787,16 +779,6 @@ const SaleEditPage = () => {
 
   const handleMarkPaid = () => setPaymentSale(saleData);
 
-  const handleApprovePayment = async () => {
-    try {
-      await approveSalePayment(id).unwrap();
-      await refreshAfterAction('Оплата подтверждена');
-    } catch (error) {
-      console.error('Approve sale payment error:', error);
-      showApiErrors(error, 'Не удалось подтвердить оплату');
-    }
-  };
-
   const handleDeliveryUpdate = async () => {
     if (!deliveryAction?.status) {
       return;
@@ -818,18 +800,6 @@ const SaleEditPage = () => {
     } catch (error) {
       console.error('Update delivery status error:', error);
       showApiErrors(error, 'Не удалось обновить статус доставки');
-    }
-  };
-
-  const handleRejectPayment = async () => {
-    try {
-      await rejectSalePayment({ id, note: rejectNote }).unwrap();
-      setRejectPaymentOpen(false);
-      setRejectNote('');
-      await refreshAfterAction('Оплата отклонена');
-    } catch (error) {
-      console.error('Reject sale payment error:', error);
-      showApiErrors(error, 'Не удалось отклонить оплату');
     }
   };
 
@@ -861,8 +831,7 @@ const SaleEditPage = () => {
     isCancellingSale ||
     isUnloadingSale ||
     isUpdatingDelivery ||
-    isApprovingPayment ||
-    isRejectingPayment;
+    false;
 
   const handleAdminSaleStatusChange = async (nextStatus) => {
     if (!nextStatus || nextStatus === saleData?.status) {
@@ -1023,31 +992,6 @@ const SaleEditPage = () => {
                   >
                     <WalletCards size={16} />
                     Оплата
-                  </Button>
-                )}
-                {saleActions.approvePayment && (
-                  <Button
-                    htmlType="button"
-                    variant="outline"
-                    loading={isApprovingPayment}
-                    onClick={handleApprovePayment}
-                  >
-                    <CheckCircle2 size={16} />
-                    Подтвердить оплату
-                  </Button>
-                )}
-                {saleActions.rejectPayment && (
-                  <Button
-                    htmlType="button"
-                    variant="outline"
-                    danger
-                    onClick={() => {
-                      setRejectPaymentOpen(true);
-                      setRejectNote('');
-                    }}
-                  >
-                    <XCircle size={16} />
-                    Отклонить оплату
                   </Button>
                 )}
                 {saleActions.cancel && (
@@ -1607,25 +1551,6 @@ const SaleEditPage = () => {
         />
       </Modal>
 
-      <Modal
-        title="Отклонить оплату"
-        open={rejectPaymentOpen}
-        onCancel={() => {
-          setRejectPaymentOpen(false);
-          setRejectNote('');
-        }}
-        onOk={handleRejectPayment}
-        confirmLoading={isRejectingPayment}
-        okText="Отклонить"
-        cancelText="Отмена"
-      >
-        <Input.TextArea
-          rows={3}
-          value={rejectNote}
-          onChange={(event) => setRejectNote(event.target.value)}
-          placeholder="Причина отклонения"
-        />
-      </Modal>
       <MarkSalePaidModal
         sale={paymentSale}
         onClose={() => setPaymentSale(null)}

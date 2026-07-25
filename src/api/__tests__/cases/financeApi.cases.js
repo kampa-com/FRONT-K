@@ -106,4 +106,29 @@ export const CASES = [
     path: '/employee-salaries/91/',
     body: { status: 'paid' },
   },
+  // ─── Кассовые смены ────────────────────────────────────────────────────────
+  { name: 'getCurrentShift', arg: { cashbox: 1 }, path: '/cash-shifts/current/', query: { cashbox: '1' } },
+  {
+    name: 'openShift',
+    arg: { cashbox: 1, opening_amount: '5000.00' },
+    method: 'POST',
+    path: '/cash-shifts/open/',
+    body: { cashbox: 1, opening_amount: '5000.00' },
+  },
+  {
+    name: 'closeShift',
+    arg: { id: 3, closing_amount: '15000.00' },
+    method: 'POST',
+    path: '/cash-shifts/3/close/',
+    body: { closing_amount: '15000.00' },
+  },
+  { name: 'getXReport', arg: 3, path: '/cash-shifts/3/x_report/' },
+  { name: 'getCashOperations', arg: { shift: 3 }, path: '/cash-operations/', query: { shift: '3' } },
+  {
+    name: 'createCashOperation',
+    arg: { shift: 3, type: 'deposit', amount: '1000.00' },
+    method: 'POST',
+    path: '/cash-operations/',
+    body: { shift: 3, type: 'deposit', amount: '1000.00' },
+  },
 ];

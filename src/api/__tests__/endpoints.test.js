@@ -14,6 +14,7 @@ import { CASES as saleApi } from './cases/saleApi.cases';
 import { CASES as saleReturnApi } from './cases/saleReturnApi.cases';
 import { CASES as supplierApi } from './cases/supplierApi.cases';
 import { CASES as supplierReturnApi } from './cases/supplierReturnApi.cases';
+import { CASES as systemErrorApi } from './cases/systemErrorApi.cases';
 import { CASES as tenantApi } from './cases/tenantApi.cases';
 import { CASES as userApi } from './cases/userApi.cases';
 import { CASES as warehouseApi } from './cases/warehouseApi.cases';
@@ -31,6 +32,7 @@ const MODULES = {
   saleReturnApi,
   supplierApi,
   supplierReturnApi,
+  systemErrorApi,
   tenantApi,
   userApi,
   warehouseApi,
@@ -59,7 +61,7 @@ describe('покрытие эндпоинтов', () => {
   });
 
   it('покрыты все эндпоинты приложения', () => {
-    expect(registered).toHaveLength(185);
+    expect(registered).toHaveLength(200);
     expect(covered).toHaveLength(registered.length);
   });
 });

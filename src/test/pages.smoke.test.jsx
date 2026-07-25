@@ -12,6 +12,8 @@ const PAGES = {
   ProfilePage: () => import('@pages/profile/ProfilePage'),
   CashierDeskPage: () => import('@pages/cashier/CashierDeskPage'),
   TenantListPage: () => import('@pages/owner/TenantListPage'),
+  SystemErrorListPage: () => import('@pages/owner/SystemErrorListPage'),
+  SettingsPage: () => import('@pages/settings/SettingsPage'),
 
   UserListPage: () => import('@pages/users/UserListPage'),
   UserCreatePage: () => import('@pages/users/UserCreatePage'),

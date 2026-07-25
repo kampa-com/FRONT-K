@@ -7,15 +7,11 @@ export const WAREHOUSE_SALE_ROLES = [
   ROLES.WAREHOUSE_KEEPER,
 ];
 export const DELIVERY_SALE_ROLES = [...ADMIN_SALE_ROLES, ROLES.AGENT];
-export const PAYMENT_REVIEW_ROLES = ADMIN_SALE_ROLES;
-
 export const SALE_STATUS_OPTIONS = [
   { value: 'draft', label: 'Черновик' },
   { value: 'confirmed', label: 'Подтверждена' },
   { value: 'shipped', label: 'Отгружена' },
   { value: 'delivered', label: 'Доставлена' },
-  { value: 'payment_pending', label: 'Оплата на проверке' },
-  { value: 'payment_rejected', label: 'Оплата отклонена' },
   { value: 'completed', label: 'Завершена' },
   { value: 'cancelled', label: 'Отменена' },
 ];
@@ -27,7 +23,7 @@ export const DELIVERY_STATUS_OPTIONS = [
 ];
 
 export const SALE_SET_STATUS_OPTIONS = SALE_STATUS_OPTIONS.filter(({ value }) =>
-  ['draft', 'confirmed', 'shipped', 'delivered', 'payment_pending', 'payment_rejected'].includes(
+  ['draft', 'confirmed', 'shipped', 'delivered'].includes(
     value
   )
 );
@@ -46,7 +42,6 @@ export const isSubmittedToAdmin = (sale) => Boolean(sale?.submitted_to_admin_at)
 export const isAdminSaleRole = (role) => ADMIN_SALE_ROLES.includes(role);
 export const canUseWarehouseQueue = (role) => WAREHOUSE_SALE_ROLES.includes(role);
 export const canUseDeliveryCabinet = (role) => DELIVERY_SALE_ROLES.includes(role);
-export const canReviewPayments = (role) => PAYMENT_REVIEW_ROLES.includes(role);
 
 const hasBrokenEncoding = (value) => /(?:Гђ|Г‘|Р)/.test(value?.slice(0, 2) || '');
 
@@ -55,7 +50,7 @@ export const getSaleStatusLabel = (status, statusDisplay, submittedToAdminAt = n
     ? 'Отправлено админу'
     : null) ||
   (statusDisplay && !hasBrokenEncoding(statusDisplay) ? statusDisplay : null) ||
-  SALE_STATUS_OPTIONS.find((option) => option.value === status)?.label ||
+  ({ payment_rejected: 'Оплата отклонена', payment_pending: 'Оплата на проверке' }[status] || SALE_STATUS_OPTIONS.find((option) => option.value === status)?.label) ||
   status ||
   '-';
 
@@ -138,7 +133,6 @@ export const getAvailableSaleActions = (sale, user) => {
   const agent = role === ROLES.AGENT;
   const deliveryOwner = canOperateDelivery(sale, user);
   const warehouseRole = canUseWarehouseQueue(role);
-  const paymentReviewer = canReviewPayments(role);
   const canMarkPaidRole =
     admin ||
     role === ROLES.AGENT ||
@@ -154,8 +148,6 @@ export const getAvailableSaleActions = (sale, user) => {
     markNotDelivered: deliveryOwner && sale.status === 'shipped',
     markPaid:
       canMarkPaidRole && ['delivered', 'payment_rejected'].includes(sale.status),
-    approvePayment: paymentReviewer && sale.status === 'payment_pending',
-    rejectPayment: paymentReviewer && sale.status === 'payment_pending',
     edit: canEditSale(sale, user),
     delete: canDeleteSale(sale, user),
   };

@@ -10,4 +10,27 @@ export const CASES = [
   },
   { name: 'blockTenant', arg: 2, method: 'POST', path: '/tenants/2/block/' },
   { name: 'unblockTenant', arg: 2, method: 'POST', path: '/tenants/2/unblock/' },
+  {
+    name: 'updateSupportNotes',
+    arg: { id: 2, support_notes: 'просили продлить' },
+    method: 'POST',
+    path: '/tenants/2/update_support_notes/',
+    body: { support_notes: 'просили продлить' },
+  },
+  { name: 'getTenantUsers', arg: 2, path: '/tenants/2/users/' },
+  {
+    name: 'resetTenantUserPassword',
+    arg: { tenantId: 2, userId: 9, newPassword: 'secret123' },
+    method: 'POST',
+    path: '/tenants/2/reset_user_password/',
+    body: { user_id: 9, new_password: 'secret123' },
+  },
+  {
+    name: 'impersonateTenantUser',
+    arg: { tenantId: 2, userId: 9 },
+    method: 'POST',
+    path: '/tenants/2/impersonate/',
+    body: { user_id: 9 },
+  },
+  { name: 'getTenantAnalytics', arg: 2, path: '/tenants/2/analytics/' },
 ];

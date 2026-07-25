@@ -85,4 +85,11 @@ export const CASES = [
     path: '/sales/21/update_delivery_status/',
     body: { delivery_status: 'in_transit', note: '' },
   },
+  {
+    name: 'paySale',
+    arg: { id: 21, amount: '1000.00', method: 'cash' },
+    method: 'POST',
+    path: '/sales/21/pay/',
+    body: { amount: '1000.00', method: 'cash' },
+  },
 ];
