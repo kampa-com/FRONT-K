@@ -116,7 +116,8 @@ const menuItems = [
     id: 'finance',
     roles: ['super_admin', 'company_admin', 'manager', 'accountant'],
     items: [
-      { icon: Wallet, label: 'Платежи', to: ROUTES.FINANCE },
+      { icon: Wallet, label: 'Финансы', to: ROUTES.FINANCE },
+      { icon: Receipt, label: 'Платежи', to: ROUTES.PAYMENTS },
       { icon: Wallet, label: 'Кассы и счета', to: ROUTES.CASHBOXES, roles: ['super_admin', 'company_admin', 'accountant', 'manager'] },
       { icon: DollarSign, label: 'Зарплаты', to: ROUTES.SALARIES, roles: ['super_admin', 'company_admin', 'accountant'] },
     ],
