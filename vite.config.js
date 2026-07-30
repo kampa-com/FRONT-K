@@ -39,4 +39,19 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
   },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    // Фиксированный базовый URL — чтобы тесты не зависели от .env разработчика.
+    env: {
+      VITE_API_BASE_URL: 'http://api.test',
+    },
+    include: ['src/**/*.{test,spec}.{js,jsx}'],
+    coverage: {
+      reporter: ['text', 'html'],
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.{test,spec}.{js,jsx}', 'src/test/**', 'src/main.jsx'],
+    },
+  },
 });

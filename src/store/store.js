@@ -11,5 +11,6 @@ export const store = configureStore({
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(apiSlice.middleware),
-  devTools: process.env.NODE_ENV !== 'production',
+  // import.meta.env — штатный способ Vite; process в браузере не существует.
+  devTools: import.meta.env.DEV,
 });

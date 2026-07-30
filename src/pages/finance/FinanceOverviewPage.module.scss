@@ -1,0 +1,177 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.titleSection {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $text-secondary;
+  margin-top: $spacing-xs;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: $font-semibold;
+}
+
+.subtitle {
+  margin: $spacing-xs 0 0;
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.inlineSpin {
+  margin-left: $spacing-sm;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.quickLinks {
+  display: flex;
+  gap: $spacing-xs;
+  flex-wrap: wrap;
+  padding: $spacing-xs;
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  background-color: $bg-card;
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+
+  :global(.ant-segmented) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+.dateRange {
+  display: flex;
+  align-items: flex-end;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.loader {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-2xl 0;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: $spacing-md;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: $spacing-lg;
+  align-items: start;
+}
+
+.note {
+  margin: $spacing-md 0 0;
+  font-size: $font-xs;
+  line-height: 1.5;
+  color: $text-muted;
+}
+
+.cellName {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.tag,
+.tagMuted {
+  padding: 2px $spacing-sm;
+  border-radius: $border-radius-sm;
+  font-size: $font-xs;
+  font-weight: $font-semibold;
+  white-space: nowrap;
+}
+
+.tag {
+  color: $warning;
+  background-color: $warning-light;
+}
+
+.tagMuted {
+  color: $text-muted;
+  background-color: $bg-muted;
+}
+
+.income {
+  color: $success;
+}
+
+.expense {
+  color: $danger;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .headerActions {
+    width: 100%;
+
+    button {
+      flex: 1;
+    }
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dateRange {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+
+    button {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .columns {
+    grid-template-columns: 1fr;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+}

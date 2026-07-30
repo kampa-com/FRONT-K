@@ -14,8 +14,8 @@ import { useGetPurchasesQuery } from '@/api/purchaseApi';
 import { useGetSalesQuery } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
+import { today } from '@utils/date';
 
-const today = () => new Date().toISOString().split('T')[0];
 const buildQueryParams = (params) =>
   Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''));
 
@@ -576,7 +576,7 @@ const PaymentListPage = () => {
           form.resetFields();
         }}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={form}

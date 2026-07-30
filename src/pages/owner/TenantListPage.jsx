@@ -213,7 +213,7 @@ const TenantListPage = () => {
         okText="Создать"
         cancelText="Отмена"
         confirmLoading={isCreating}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreate} preserve={false}>
           <h4 className={styles.formSection}>Компания</h4>

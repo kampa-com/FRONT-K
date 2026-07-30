@@ -7,6 +7,7 @@ import {
   FileText,
   Home,
   Package,
+  PieChart,
   Receipt,
   RotateCcw,
   ScanLine,
@@ -14,6 +15,7 @@ import {
   ShoppingCart,
   Truck,
   Users,
+  Wallet,
   Warehouse,
 } from 'lucide-react';
 import { ROLES, ROUTES } from '@constants';
@@ -80,7 +82,9 @@ const menuItems = [
     roles: ['super_admin', 'company_admin', 'manager', 'accountant'],
   },
   { type: 'separator', label: 'Финансы' },
-  { icon: DollarSign, label: 'Финансы', to: ROUTES.FINANCE },
+  { icon: PieChart, label: 'Сводка', to: ROUTES.FINANCE },
+  { icon: Receipt, label: 'Платежи', to: ROUTES.PAYMENTS },
+  { icon: Wallet, label: 'Кассы и счета', to: ROUTES.CASHBOXES },
   {
     icon: DollarSign,
     label: 'Зарплаты',

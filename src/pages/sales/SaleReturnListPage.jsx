@@ -17,10 +17,10 @@ import {
 } from '@/api/saleReturnApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleReturnListPage.module.scss';
+import { today } from '@utils/date';
 
 const { Search } = AntInput;
 
-const today = () => new Date().toISOString().split('T')[0];
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const getEntityId = (value) => value?.id || value || undefined;
 const UNIT_MODE = 'unit';
@@ -564,7 +564,7 @@ const SaleReturnListPage = () => {
         footer={null}
         width={isMobile ? '100%' : 1000}
         style={isMobile ? { top: 12, paddingBottom: 12 } : undefined}
-        destroyOnClose
+        destroyOnHidden
       >
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.section}>

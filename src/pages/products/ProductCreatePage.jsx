@@ -269,8 +269,7 @@ const ProductCreatePage = () => {
                 />
               </Form.Item>
               <Form.Item
-                name="unit"
-                initialValue="kg"
+                name="unit"
                 rules={[{ required: true, message: 'Выберите единицу измерения' }]}
               >
                 <Select placeholder="Единица измерения">
@@ -289,8 +288,7 @@ const ProductCreatePage = () => {
             <h3 className={styles.sectionTitle}>Цены и остатки</h3>
             <div className={styles.grid}>
               <Form.Item
-                name="initial_quantity"
-                initialValue="0"
+                name="initial_quantity"
                 extra="Сколько единиц уже есть на складе. Можно оставить 0 и принять позже."
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректное количество' }]}
               >
@@ -298,8 +296,7 @@ const ProductCreatePage = () => {
               </Form.Item>
 
               <Form.Item
-                name="purchase_price"
-                initialValue="0"
+                name="purchase_price"
                 rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
               >
                 <Input type="number" placeholder="Цена закупки" step="0.01" />
@@ -325,7 +322,7 @@ const ProductCreatePage = () => {
               >
                 <Input type="number" placeholder="VIP цена" step="0.01" />
               </Form.Item>
-              <Form.Item name="min_stock" initialValue="0">
+              <Form.Item name="min_stock">
                 <Input type="number" placeholder="Минимальный остаток" />
               </Form.Item>
             </div>

@@ -291,7 +291,6 @@ const HomePage = () => {
   const renderAgent = () => {
     const sales = data?.sales || {};
     const returns = data?.returns || {};
-    const debts = data?.debts || {};
 
     return (
       <>

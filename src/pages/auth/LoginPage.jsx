@@ -73,7 +73,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className={styles.container}>
+    <main className={styles.container}>
       <Card className={styles.card} title={<h2 className={styles.title}>Вход в систему</h2>}>
         <Form onFinish={onFinish} className={styles.form} layout="vertical">
           <Form.Item
@@ -102,7 +102,7 @@ const LoginPage = () => {
           </Form.Item>
         </Form>
       </Card>
-    </div>
+    </main>
   );
 };
 
