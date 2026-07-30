@@ -1,4 +1,4 @@
-import { Dropdown, Menu, Tag } from 'antd';
+import { Dropdown, Tag } from 'antd';
 import { ArrowDownCircle, ArrowUpCircle, FileText, LogOut, ChevronDown, Monitor } from 'lucide-react';
 import { Button } from '@/components/ui';
 import styles from './ShiftControlPanel.module.scss';
@@ -10,23 +10,38 @@ const ShiftControlPanel = ({ shift, onDeposit, onWithdraw, onXReport, onCloseShi
     ? new Date(shift.opened_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
     : '';
 
-  const menu = (
-    <Menu className={styles.dropdownMenu}>
-      <Menu.Item key="deposit" onClick={onDeposit} icon={<ArrowDownCircle size={16} />}>
-        Внесение денег
-      </Menu.Item>
-      <Menu.Item key="withdraw" onClick={onWithdraw} icon={<ArrowUpCircle size={16} />}>
-        Выемка денег
-      </Menu.Item>
-      <Menu.Item key="xreport" onClick={onXReport} icon={<FileText size={16} />}>
-        Показать X-Отчет
-      </Menu.Item>
-      <Menu.Divider />
-      <Menu.Item key="close" onClick={onCloseShift} icon={<LogOut size={16} />} danger>
-        Закрыть смену (Z-Отчет)
-      </Menu.Item>
-    </Menu>
-  );
+  // API antd v5: menu={{ items }} вместо устаревшего overlay={<Menu/>}
+  const menu = {
+    className: styles.dropdownMenu,
+    items: [
+      {
+        key: 'deposit',
+        label: 'Внесение денег',
+        icon: <ArrowDownCircle size={16} />,
+        onClick: onDeposit,
+      },
+      {
+        key: 'withdraw',
+        label: 'Выемка денег',
+        icon: <ArrowUpCircle size={16} />,
+        onClick: onWithdraw,
+      },
+      {
+        key: 'xreport',
+        label: 'Показать X-Отчет',
+        icon: <FileText size={16} />,
+        onClick: onXReport,
+      },
+      { type: 'divider' },
+      {
+        key: 'close',
+        label: 'Закрыть смену (Z-Отчет)',
+        icon: <LogOut size={16} />,
+        danger: true,
+        onClick: onCloseShift,
+      },
+    ],
+  };
 
   return (
     <div className={styles.panel}>
@@ -49,7 +64,7 @@ const ShiftControlPanel = ({ shift, onDeposit, onWithdraw, onXReport, onCloseShi
       </div>
 
       <div className={styles.actions}>
-        <Dropdown overlay={menu} trigger={['click']}>
+        <Dropdown menu={menu} trigger={['click']}>
           <Button variant="secondary" className={styles.menuBtn}>
             Управление сменой <ChevronDown size={16} />
           </Button>

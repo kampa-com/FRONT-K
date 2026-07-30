@@ -82,11 +82,13 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
       onCancel={onClose}
       footer={null}
       width={600}
-      destroyOnClose
+      destroyOnHidden
     >
       {isLoading ? (
         <div className={styles.loading}>
-          <Spin size="large" tip="Загрузка отчета..." />
+          <Spin size="large">
+          <div style={{ padding: 24 }}>Загрузка отчета...</div>
+        </Spin>
         </div>
       ) : (
         <div className={styles.container}>

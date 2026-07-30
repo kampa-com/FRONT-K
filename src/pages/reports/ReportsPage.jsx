@@ -49,7 +49,7 @@ const ReportsPage = () => {
         onChange={handleTabChange}
         items={tabItems}
         className={styles.tabs}
-        destroyInactiveTabPane
+        destroyOnHidden
       />
     </div>
   );

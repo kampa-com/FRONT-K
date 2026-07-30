@@ -49,6 +49,22 @@ export const PAYMENT_STATUS = {
   CANCELLED: 'cancelled',
 };
 
+// Токены дизайн-системы для JS-потребителей (графики recharts, canvas и т.п.).
+// Значения синхронизированы с src/assets/styles/variables.scss.
+export const THEME_COLORS = {
+  primary: '#3e7cb1',
+  primaryHover: '#5590c5',
+  success: '#34d399',
+  danger: '#f87171',
+  warning: '#fbbf24',
+  border: '#2a2e33',
+  bgCard: '#15181d',
+  bgElevated: '#1b1f24',
+  textPrimary: '#e6e1d6',
+  textSecondary: '#b7bdc6',
+  textMuted: '#7e858e',
+};
+
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_PAGE_SIZE: 10,

@@ -23,6 +23,7 @@ import { PRICE_TYPE_LABELS, PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { showApiErrors as showSaleApiErrors } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
+import { today } from '@utils/date';
 
 const createTempItemId = () => `tmp-sale-item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -84,7 +85,7 @@ const SaleCreatePage = () => {
   const agentPriceTypeLabel =
     currentUser?.agent_price_type_display || PRICE_TYPE_LABELS[agentPriceType] || agentPriceType;
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: today(),
     sale_type: 'wholesale',
     customer: undefined,
     retail_customer_name: '',

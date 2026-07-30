@@ -1,8 +1,16 @@
-export const today = () => new Date().toISOString().split('T')[0];
+// Дата берётся по локальному времени: toISOString() переводит в UTC и в поясах
+// восточнее Гринвича (KG = UTC+6) сдвигает дату на день назад — период отчёта
+// начинался с 30-го числа предыдущего месяца.
+const pad = (value) => String(value).padStart(2, '0');
+
+const toLocalIsoDate = (date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export const today = () => toLocalIsoDate(new Date());
 
 export const monthStart = () => {
   const date = new Date();
-  return new Date(date.getFullYear(), date.getMonth(), 1).toISOString().split('T')[0];
+  return toLocalIsoDate(new Date(date.getFullYear(), date.getMonth(), 1));
 };
 
 export const toList = (data) => {

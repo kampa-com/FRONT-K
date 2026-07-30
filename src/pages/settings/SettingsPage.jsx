@@ -83,7 +83,9 @@ const SettingsPage = () => {
         {isLoadingCompanies ? (
           <Card title="Настройки компании">
             <div style={{ display: 'flex', justifyContent: 'center', padding: '24px' }}>
-              <Spin tip="Загрузка данных компании..." />
+              <Spin>
+              <div style={{ padding: 24 }}>Загрузка данных компании...</div>
+            </Spin>
             </div>
           </Card>
         ) : (

@@ -8,246 +8,170 @@
 
 .header {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
   gap: $spacing-md;
   flex-wrap: wrap;
 }
 
 .titleSection {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: $spacing-md;
 }
 
 .icon {
-  color: $accent;
+  color: $text-secondary;
+  margin-top: $spacing-xs;
+  flex-shrink: 0;
 }
 
 .title {
-  font-size: $font-2xl;
-  font-weight: 600;
   margin: 0;
+  font-size: $font-2xl;
+  font-weight: $font-semibold;
 }
 
-.period {
+.subtitle {
+  margin: $spacing-xs 0 0;
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.inlineSpin {
+  margin-left: $spacing-sm;
+}
+
+.headerActions {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   flex-wrap: wrap;
-
-  input {
-    width: auto;
-  }
 }
 
-// ── Вкладки разделов финансов ──
-.tabs {
+.quickLinks {
   display: flex;
   gap: $spacing-xs;
-  border-bottom: 1px solid $border;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  padding: $spacing-xs;
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  background-color: $bg-card;
 }
 
-.tab {
-  padding: $spacing-sm $spacing-md;
-  color: $text-secondary;
-  font-weight: 600;
-  font-size: $font-sm;
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  transition: $transition;
+.filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
 
-  &:hover {
-    color: $text-primary;
+  :global(.ant-segmented) {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }
 
-.tabActive {
-  color: $accent;
-  border-bottom-color: $accent;
+.dateRange {
+  display: flex;
+  align-items: flex-end;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
 }
 
 .loader {
-  text-align: center;
-  padding: 50px;
+  display: flex;
+  justify-content: center;
+  padding: $spacing-2xl 0;
 }
 
-// ── KPI-карточки остатков и потока ──
-.kpiGrid {
+.statsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: $spacing-md;
 }
 
-.kpiCard {
-  height: 100%;
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: $spacing-lg;
+  align-items: start;
 }
 
-.kpiAccent {
-  border-color: $accent-border;
-  background: $accent-soft;
-}
-
-.kpiHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $spacing-sm;
-  margin-bottom: $spacing-sm;
-}
-
-.kpiLabel {
-  font-size: $font-sm;
-  color: $text-secondary;
-  font-weight: 600;
-}
-
-.kpiIcon {
+.note {
+  margin: $spacing-md 0 0;
+  font-size: $font-xs;
+  line-height: 1.5;
   color: $text-muted;
-  flex-shrink: 0;
 }
 
-.kpiValue {
-  display: block;
-  font-size: $font-xl;
-  font-weight: 700;
-  color: $text-primary;
-}
-
-// ── Секции с таблицами ──
-.sectionHead {
-  display: flex;
+.cellName {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: $spacing-md;
-  margin-bottom: $spacing-md;
+  gap: $spacing-sm;
 }
 
-.sectionTitle {
-  font-size: $font-lg;
-  font-weight: 600;
-  margin: 0;
+.tag,
+.tagMuted {
+  padding: 2px $spacing-sm;
+  border-radius: $border-radius-sm;
+  font-size: $font-xs;
+  font-weight: $font-semibold;
+  white-space: nowrap;
 }
 
-.sectionLink {
-  color: $primary;
-  font-size: $font-sm;
-  font-weight: 600;
-
-  &:hover {
-    color: $primary-hover;
-  }
+.tag {
+  color: $warning;
+  background-color: $warning-light;
 }
 
-.periodNote {
-  margin: 0 0 $spacing-md;
-  color: $text-secondary;
-  font-size: $font-sm;
-}
-
-.empty {
-  color: $text-secondary;
-  text-align: center;
-  padding: $spacing-lg 0;
-}
-
-.tableWrapper {
-  overflow-x: auto;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: $spacing-md;
-    text-align: left;
-    border-bottom: 1px solid $border;
-  }
-
-  th {
-    font-weight: 600;
-    color: $text-secondary;
-    font-size: $font-sm;
-    text-transform: uppercase;
-    background-color: $bg-muted;
-  }
-
-  tbody tr {
-    transition: background-color $transition;
-
-    &:hover {
-      background-color: $bg-muted;
-    }
-  }
-
-  tfoot td {
-    font-weight: 600;
-    color: $text-primary;
-    border-bottom: none;
-  }
-}
-
-.right {
-  text-align: right;
-}
-
-.money {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.muted {
-  color: $text-secondary;
+.tagMuted {
+  color: $text-muted;
+  background-color: $bg-muted;
 }
 
 .income {
   color: $success;
-  font-variant-numeric: tabular-nums;
 }
 
 .expense {
-  color: $destructive;
-  font-variant-numeric: tabular-nums;
-}
-
-.grandTotal td {
-  border-top: 2px solid $border;
-  color: $accent;
-  font-size: $font-base;
-}
-
-.badge {
-  display: inline-block;
-  padding: $spacing-xs $spacing-sm;
-  border-radius: $border-radius-sm;
-  font-size: $font-xs;
-  font-weight: 600;
-}
-
-.badgeCash {
-  background-color: rgba(52, 211, 153, 0.15);
-  color: $success;
-}
-
-.badgeBank {
-  background-color: rgba(62, 124, 177, 0.18);
-  color: $primary-hover;
+  color: $danger;
 }
 
 @media (max-width: 767px) {
   .header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
-  .table {
-    th,
-    td {
-      padding: $spacing-sm;
-      white-space: nowrap;
+  .headerActions {
+    width: 100%;
+
+    button {
+      flex: 1;
     }
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dateRange {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+
+    button {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .columns {
+    grid-template-columns: 1fr;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
   }
 }

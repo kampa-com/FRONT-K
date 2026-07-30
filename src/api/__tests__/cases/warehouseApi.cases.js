@@ -1,0 +1,77 @@
+export const CASES = [
+  { name: 'getWarehouses', arg: { page: 1 }, path: '/warehouses/', query: { page: '1' } },
+  { name: 'getWarehouseById', arg: 3, path: '/warehouses/3/' },
+  {
+    name: 'createWarehouse',
+    arg: { name: 'Основной склад' },
+    method: 'POST',
+    path: '/warehouses/',
+    body: { name: 'Основной склад' },
+  },
+  {
+    name: 'updateWarehouse',
+    arg: { id: 3, name: 'Склад №1' },
+    method: 'PUT',
+    path: '/warehouses/3/',
+    body: { name: 'Склад №1' },
+  },
+  { name: 'deleteWarehouse', arg: 3, method: 'DELETE', path: '/warehouses/3/' },
+  { name: 'getStocks', arg: { page: 1 }, path: '/stocks/', query: { page: '1' } },
+  {
+    name: 'getProductStocks',
+    arg: { productId: 11, page_size: 50 },
+    path: '/stocks/',
+    query: { product: '11', page_size: '50' },
+  },
+  {
+    name: 'getWarehouseStocks',
+    arg: { warehouseId: 3, page: 1 },
+    path: '/stocks/',
+    query: { warehouse: '3', page: '1' },
+  },
+  // Числом — просто остаток по id
+  { name: 'getStockById', arg: 77, path: '/stocks/77/' },
+  // Объектом — id вместе с доп. параметрами
+  { name: 'getStockById', arg: { id: 77, expand: 'product' }, path: '/stocks/77/', query: { expand: 'product' } },
+  {
+    name: 'updateStock',
+    arg: { id: 77, quantity: 12 },
+    method: 'PATCH',
+    path: '/stocks/77/',
+    body: { quantity: 12 },
+  },
+  {
+    name: 'adjustStock',
+    arg: { product: 11, warehouse: 3, quantity: 5 },
+    method: 'POST',
+    path: '/stocks/adjust/',
+    body: { product: 11, warehouse: 3, quantity: 5 },
+  },
+  {
+    name: 'scanStock',
+    arg: { barcode: '4870001234567', warehouse: 3, direction: 'out' },
+    method: 'POST',
+    path: '/stocks/scan/',
+    body: { barcode: '4870001234567', warehouse: 3, direction: 'out' },
+  },
+  {
+    name: 'transferStock',
+    arg: { product: 11, from_warehouse: 3, to_warehouse: 4, quantity: 2 },
+    method: 'POST',
+    path: '/stocks/transfer/',
+    body: { product: 11, from_warehouse: 3, to_warehouse: 4, quantity: 2 },
+  },
+  { name: 'getStockMovements', arg: { page: 1 }, path: '/stock-movements/', query: { page: '1' } },
+  {
+    name: 'getWarehouseStockMovements',
+    arg: { warehouseId: 3, page: 1 },
+    path: '/warehouses/3/movements/',
+    query: { page: '1' },
+  },
+  {
+    name: 'getStockMovementById',
+    arg: { id: 55, expand: 'product' },
+    path: '/stock-movements/55/',
+    query: { expand: 'product' },
+  },
+];

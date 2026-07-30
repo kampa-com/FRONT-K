@@ -295,7 +295,9 @@ const CashierDeskPage = () => {
   if (isLoadingShift) {
     return (
       <div className={styles.loadingContainer}>
-        <Spin size="large" tip="Загрузка кассовой смены..." />
+        <Spin size="large">
+          <div style={{ padding: 24 }}>Загрузка кассовой смены...</div>
+        </Spin>
       </div>
     );
   }

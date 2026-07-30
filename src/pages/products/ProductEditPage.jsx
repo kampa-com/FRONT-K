@@ -493,7 +493,7 @@ const ProductEditPage = () => {
         open={isAdjustModalOpen}
         onCancel={closeAdjustModal}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={adjustForm} layout="vertical" onFinish={handleAdjustSubmit}>
           <Form.Item

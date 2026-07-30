@@ -378,7 +378,7 @@ const SystemErrorListPage = () => {
         okText="Сохранить"
         cancelText="Отмена"
         confirmLoading={isResolving}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleResolveSubmit}>
           <Form.Item

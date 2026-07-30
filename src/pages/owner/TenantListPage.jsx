@@ -268,7 +268,7 @@ const TenantUsersDrawer = ({ tenant, open, onClose }) => {
         okText="Обновить пароль"
         cancelText="Отмена"
         confirmLoading={isResetting}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={passwordForm} layout="vertical" onFinish={handleResetPasswordSubmit}>
           <Form.Item
@@ -550,7 +550,7 @@ const TenantListPage = () => {
         okText="Создать"
         cancelText="Отмена"
         confirmLoading={isCreating}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleCreate} preserve={false}>
           <h4 className={styles.formSection}>Компания</h4>
@@ -610,7 +610,7 @@ const TenantListPage = () => {
         okText="Сохранить"
         cancelText="Отмена"
         confirmLoading={isUpdatingNotes}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={notesForm} layout="vertical" onFinish={handleSaveSupportNotes}>
           <Form.Item name="support_notes" label="Заметки / договоренности / настройки">

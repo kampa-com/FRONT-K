@@ -32,8 +32,8 @@ import {
   UNIT_PURCHASE_MODE,
 } from '@/utils/productPackages';
 import styles from '../sales/SaleReturnListPage.module.scss';
+import { today } from '@utils/date';
 
-const today = () => new Date().toISOString().split('T')[0];
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const formatDate = (date) => (date ? new Date(date).toLocaleDateString('ru-RU') : '-');
 const formatAmount = (value) =>
@@ -448,7 +448,7 @@ const SupplierReturnListPage = () => {
         footer={null}
         width={isMobile ? '100%' : 1000}
         style={isMobile ? { top: 12, paddingBottom: 12 } : undefined}
-        destroyOnClose
+        destroyOnHidden
       >
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.section}>

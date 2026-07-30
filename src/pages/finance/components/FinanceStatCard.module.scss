@@ -1,0 +1,140 @@
+@use '../../../assets/styles/variables' as *;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  padding: $spacing-lg;
+  border: 1px solid $border;
+  border-left: 3px solid $border;
+  border-radius: $border-radius-lg;
+  background-color: $bg-card;
+  transition: border-color $transition, box-shadow $transition;
+
+  &:hover {
+    box-shadow: $shadow-md;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+}
+
+.label {
+  font-size: $font-xs;
+  font-weight: $font-semibold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $text-secondary;
+}
+
+.icon {
+  color: $text-muted;
+  flex-shrink: 0;
+}
+
+.value {
+  font-size: $font-2xl;
+  font-weight: $font-bold;
+  line-height: 1.2;
+  color: $text-primary;
+  word-break: break-word;
+}
+
+.hint {
+  font-size: $font-xs;
+  color: $text-muted;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin: $spacing-sm 0 0;
+  padding-top: $spacing-sm;
+  border-top: 1px solid $border;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $spacing-sm;
+}
+
+.rowLabel {
+  margin: 0;
+  font-size: $font-xs;
+  color: $text-secondary;
+}
+
+.rowValue {
+  margin: 0;
+  font-size: $font-sm;
+  font-weight: $font-semibold;
+  color: $text-primary;
+  white-space: nowrap;
+}
+
+// ─── Тональности ────────────────────────────────────────────────────────────
+
+.default {
+  border-left-color: $border;
+}
+
+.accent {
+  border-left-color: $primary;
+
+  .value {
+    color: $primary-hover;
+  }
+}
+
+.positive {
+  border-left-color: $success;
+
+  .value {
+    color: $success;
+  }
+}
+
+.negative {
+  border-left-color: $danger;
+
+  .value {
+    color: $danger;
+  }
+}
+
+.warning {
+  border-left-color: $warning;
+
+  .value {
+    color: $warning;
+  }
+}
+
+.income {
+  color: $success;
+}
+
+.expense {
+  color: $danger;
+}
+
+.muted {
+  color: $text-secondary;
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: $spacing-md;
+  }
+
+  .value {
+    font-size: $font-xl;
+  }
+}

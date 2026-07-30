@@ -1,0 +1,14 @@
+@use '../../../assets/styles/variables' as *;
+
+.chart {
+  width: 100%;
+  min-height: 320px;
+}
+
+.empty {
+  margin: 0;
+  padding: $spacing-2xl 0;
+  text-align: center;
+  color: $text-muted;
+  font-size: $font-sm;
+}

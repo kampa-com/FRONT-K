@@ -1,0 +1,41 @@
+export const CASES = [
+  { name: 'getSuppliers', arg: { page: 1 }, path: '/suppliers/', query: { page: '1' } },
+  { name: 'getSuppliersSelect', arg: { search: 'опт' }, path: '/suppliers/select/', query: { search: 'опт' } },
+  { name: 'getSupplierById', arg: 4, path: '/suppliers/4/' },
+  {
+    name: 'createSupplier',
+    arg: { name: 'ОсОО Поставщик' },
+    method: 'POST',
+    path: '/suppliers/',
+    body: { name: 'ОсОО Поставщик' },
+  },
+  {
+    name: 'updateSupplier',
+    arg: { id: 4, name: 'ОсОО Поставщик+' },
+    method: 'PUT',
+    path: '/suppliers/4/',
+    body: { name: 'ОсОО Поставщик+' },
+  },
+  { name: 'deleteSupplier', arg: 4, method: 'DELETE', path: '/suppliers/4/' },
+  { name: 'getSupplierPurchases', arg: 4, path: '/suppliers/4/purchases/' },
+  {
+    name: 'getSupplierDebtHistory',
+    arg: { id: 4, page: 1 },
+    path: '/suppliers/4/debt_history/',
+    query: { page: '1' },
+  },
+  {
+    name: 'addSupplierManualDebt',
+    arg: { id: 4, amount: '9000.00' },
+    method: 'POST',
+    path: '/suppliers/4/add_manual_debt/',
+    body: { amount: '9000.00' },
+  },
+  {
+    name: 'settleSupplierManualDebt',
+    arg: { id: 4, amount: '9000.00' },
+    method: 'POST',
+    path: '/suppliers/4/settle_manual_debt/',
+    body: { amount: '9000.00' },
+  },
+];

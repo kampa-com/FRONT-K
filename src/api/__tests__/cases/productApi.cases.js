@@ -1,0 +1,82 @@
+export const CASES = [
+  { name: 'getCategories', arg: { page_size: 100 }, path: '/categories/', query: { page_size: '100' } },
+  { name: 'getCategoryById', arg: 2, path: '/categories/2/' },
+  {
+    name: 'createCategory',
+    arg: { name: 'Напитки' },
+    method: 'POST',
+    path: '/categories/',
+    body: { name: 'Напитки' },
+  },
+  {
+    name: 'updateCategory',
+    arg: { id: 2, name: 'Напитки и вода' },
+    method: 'PATCH',
+    path: '/categories/2/',
+    body: { name: 'Напитки и вода' },
+  },
+  { name: 'deleteCategory', arg: 2, method: 'DELETE', path: '/categories/2/' },
+  {
+    name: 'getProducts',
+    arg: { page: 1, category: 2, search: 'вода' },
+    path: '/products/',
+    query: { page: '1', category: '2', search: 'вода' },
+  },
+  { name: 'getProductById', arg: 11, path: '/products/11/' },
+  // Строкой — только штрих-код
+  {
+    name: 'getProductByBarcode',
+    arg: '4870001234567',
+    path: '/products/by-barcode/',
+    query: { barcode: '4870001234567' },
+  },
+  // Объектом — штрих-код вместе со складом
+  {
+    name: 'getProductByBarcode',
+    arg: { barcode: '4870001234567', warehouse: 3 },
+    path: '/products/by-barcode/',
+    query: { barcode: '4870001234567', warehouse: '3' },
+  },
+  {
+    name: 'receiveByBarcode',
+    arg: { barcode: '4870001234567', warehouse: 3, quantity: 10 },
+    method: 'POST',
+    path: '/products/barcode-receive/',
+    body: { barcode: '4870001234567', warehouse: 3, quantity: 10 },
+  },
+  {
+    name: 'createProduct',
+    arg: { name: 'Вода 0.5', selling_price: '35.00' },
+    method: 'POST',
+    path: '/products/',
+    body: { name: 'Вода 0.5', selling_price: '35.00' },
+  },
+  {
+    name: 'updateProduct',
+    arg: { id: 11, selling_price: '40.00' },
+    method: 'PATCH',
+    path: '/products/11/',
+    body: { selling_price: '40.00' },
+  },
+  {
+    name: 'partialUpdateProduct',
+    arg: { id: 11, is_active: false },
+    method: 'PATCH',
+    path: '/products/11/',
+    body: { is_active: false },
+  },
+  { name: 'deleteProduct', arg: 11, method: 'DELETE', path: '/products/11/' },
+  {
+    name: 'bulkUpdatePrices',
+    arg: { products: [11, 12], percent: 5 },
+    method: 'POST',
+    path: '/products/bulk_update_prices/',
+    body: { products: [11, 12], percent: 5 },
+  },
+  {
+    name: 'getLowStockProducts',
+    arg: { threshold: 100 },
+    path: '/products/low_stock/',
+    query: { threshold: '100' },
+  },
+];
