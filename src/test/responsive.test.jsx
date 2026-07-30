@@ -53,6 +53,21 @@ describe('Адаптивность — разметка', () => {
     expect(unscrollable, `Таблицы без горизонтальной прокрутки: ${unscrollable.join(', ')}`).toEqual([]);
   });
 
+  it('html/body не создают контекст прокрутки — иначе ломается sticky', () => {
+    const globalCss = read('src/assets/styles/global.scss');
+    const htmlBodyBlock = /html,\s*body\s*\{[^}]*\}/.exec(globalCss)?.[0] || '';
+
+    // overflow: hidden/auto/scroll на html или body отключает position: sticky
+    // у шапки и сайдбара — они уезжают вверх при скролле страницы.
+    expect(htmlBodyBlock).not.toMatch(/overflow(-x|-y)?:\s*(hidden|auto|scroll)/);
+
+    const stickyLayout = [
+      'src/components/layout/AppHeader.module.scss',
+      'src/components/layout/AppSidebar.module.scss',
+    ];
+    stickyLayout.forEach((file) => expect(read(file)).toMatch(/position:\s*sticky/));
+  });
+
   it('нет вёрстки шириной ровно 100vw (даёт горизонтальный скролл под скроллбар)', () => {
     const offenders = styleFiles
       .concat('src/assets/styles/global.scss')

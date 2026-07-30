@@ -16,8 +16,14 @@ body {
   font-size: $font-base;
   color: $text-primary;
   background-color: $bg-body;
-  overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+}
+
+// overflow-x: hidden на html/body делает их скролл-контейнером и ломает
+// position: sticky у шапки и сайдбара — при скролле они уезжали вверх.
+// clip подрезает так же, но нового контекста прокрутки не создаёт.
+body {
+  overflow-x: clip;
 }
 
 #root {
