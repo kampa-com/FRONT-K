@@ -1,0 +1,152 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-lg;
+  padding: $spacing-lg;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: $bg-card;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: 600;
+}
+
+.icon {
+  color: $text-secondary;
+}
+
+.muted {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  color: $text-secondary;
+}
+
+.counter {
+  min-width: 140px;
+  padding: $spacing-md;
+  border: 1px solid rgba(91, 147, 219, 0.30);
+  border-radius: $border-radius;
+  background-color: rgba(91, 147, 219, 0.10);
+  text-align: center;
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: $primary;
+    font-size: $font-3xl;
+    line-height: 1;
+  }
+
+  span {
+    margin-top: $spacing-xs;
+    color: $text-secondary;
+    font-size: $font-xs;
+    text-transform: uppercase;
+  }
+}
+
+.empty {
+  padding: $spacing-xl;
+  color: $text-secondary;
+  text-align: center;
+}
+
+.deliveryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: $spacing-md;
+}
+
+.deliveryCard {
+  border: 1px solid $border;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+}
+
+.number {
+  color: $primary;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  background-color: rgba(91, 147, 219, 0.15);
+  color: #5b93db;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.factList {
+  display: grid;
+  gap: $spacing-sm;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: $spacing-md;
+    padding: $spacing-sm;
+    border: 1px solid $border;
+    border-radius: $border-radius;
+    background-color: $bg-muted;
+  }
+
+  span {
+    color: $text-secondary;
+  }
+}
+
+.note {
+  width: 100%;
+  min-height: 72px;
+  margin: $spacing-md 0;
+  padding: $spacing-sm;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $spacing-sm;
+}
+
+@media (max-width: 760px) {
+  .hero,
+  .cardHeader,
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

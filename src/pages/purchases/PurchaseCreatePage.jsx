@@ -19,7 +19,6 @@ import {
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { isAdminPurchaseRole } from './purchaseWorkflowPermissions';
 import styles from '../sales/SaleCreatePage.module.scss';
-import { today } from '@utils/date';
 
 const newPurchaseItem = () => ({
   id: Date.now() + Math.random(),
@@ -65,7 +64,7 @@ const PurchaseCreatePage = () => {
   const location = useLocation();
   const currentUser = useSelector(selectCurrentUser);
   const [formData, setFormData] = useState({
-    date: today(),
+    date: new Date().toISOString().split('T')[0],
     supplier: undefined,
     warehouse: undefined,
     paymentAmount: '0.00',

@@ -48,7 +48,7 @@ const CashOperationModal = ({ open, onClose, shift }) => {
       open={open}
       onCancel={onClose}
       footer={null}
-      destroyOnHidden
+      destroyOnClose
     >
       <form onSubmit={handleSubmit} className={styles.form}>
         <div className={styles.typeSelector}>

@@ -46,9 +46,7 @@ const OpenShiftOverlay = ({ onOpenSuccess }) => {
   if (isLoadingCashboxes) {
     return (
       <div className={styles.loadingContainer}>
-        <Spin size="large">
-          <div style={{ padding: 24 }}>Загрузка касс...</div>
-        </Spin>
+        <Spin size="large" tip="Загрузка касс..." />
       </div>
     );
   }

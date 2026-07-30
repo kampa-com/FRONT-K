@@ -28,7 +28,7 @@ const SaleItemsPreview = ({ sale, open, onClose }) => {
       onCancel={onClose}
       footer={null}
       width={900}
-      destroyOnHidden
+      destroyOnClose
     >
       <div className={styles.summary}>
         <div className={styles.number}>{sale?.number || '-'}</div>

@@ -181,7 +181,7 @@ const CashboxListPage = () => {
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form
           form={form}

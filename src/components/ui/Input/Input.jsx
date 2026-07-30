@@ -1,29 +1,21 @@
 import { Input as AntInput } from 'antd';
-import { forwardRef, useId } from 'react';
+import { forwardRef } from 'react';
 import styles from './Input.module.scss';
 
 const joinClassNames = (...values) => values.filter(Boolean).join(' ');
 
 const getLabelText = ({ label, placeholder }) => label || placeholder || '';
 
-const renderField = (Control, props, ref, generatedId) => {
-  const { label, placeholder, className, rootClassName, id, ...restProps } = props;
+const renderField = (Control, props, ref) => {
+  const { label, placeholder, className, rootClassName, ...restProps } = props;
   const labelText = getLabelText({ label, placeholder });
   const hasLabel = Boolean(labelText);
-  // Свой id нужен, когда поле используется вне antd Form (там id приходит сверху).
-  // Без связки label↔input скринридер не озвучивает подпись.
-  const controlId = id || generatedId;
 
   return (
     <div className={joinClassNames(styles.field, rootClassName)}>
-      {hasLabel && (
-        <label className={styles.label} htmlFor={controlId}>
-          {labelText}
-        </label>
-      )}
+      {hasLabel && <label className={styles.label}>{labelText}</label>}
       <Control
         ref={ref}
-        id={controlId}
         className={joinClassNames(styles.input, className)}
         placeholder={hasLabel ? undefined : placeholder}
         {...restProps}
@@ -32,16 +24,10 @@ const renderField = (Control, props, ref, generatedId) => {
   );
 };
 
-const BaseInput = forwardRef((props, ref) => {
-  const generatedId = useId();
-  return renderField(AntInput, props, ref, generatedId);
-});
+const BaseInput = forwardRef((props, ref) => renderField(AntInput, props, ref));
 BaseInput.displayName = 'Input';
 
-const PasswordInput = forwardRef((props, ref) => {
-  const generatedId = useId();
-  return renderField(AntInput.Password, props, ref, generatedId);
-});
+const PasswordInput = forwardRef((props, ref) => renderField(AntInput.Password, props, ref));
 PasswordInput.displayName = 'Input.Password';
 
 const TextAreaInput = forwardRef((props, ref) =>
@@ -49,10 +35,7 @@ const TextAreaInput = forwardRef((props, ref) =>
 );
 TextAreaInput.displayName = 'Input.TextArea';
 
-const SearchInput = forwardRef((props, ref) => {
-  const generatedId = useId();
-  return renderField(AntInput.Search, props, ref, generatedId);
-});
+const SearchInput = forwardRef((props, ref) => renderField(AntInput.Search, props, ref));
 SearchInput.displayName = 'Input.Search';
 
 BaseInput.Password = PasswordInput;

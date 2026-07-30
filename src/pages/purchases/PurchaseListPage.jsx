@@ -595,7 +595,7 @@ const PurchaseListPage = () => {
         open={Boolean(assigningPurchase)}
         onCancel={() => setAssigningPurchase(null)}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={assignForm} layout="vertical" onFinish={handleAssignDriver}>
           <Form.Item label="Режим доставки">

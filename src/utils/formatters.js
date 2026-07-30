@@ -23,21 +23,12 @@ export const formatNumber = (number) => {
   return new Intl.NumberFormat('ru-RU').format(number);
 };
 
-// Кыргызские номера — 12 цифр (996 + 9), российские — 11 (7 + 10).
-// Раньше подходил только 11-значный формат, и +996 700 11 22 33 оставался «сырым».
 export const formatPhone = (phone) => {
   const cleaned = ('' + phone).replace(/\D/g, '');
-
-  const kg = cleaned.match(/^(996)(\d{3})(\d{2})(\d{2})(\d{2})$/);
-  if (kg) {
-    return `+${kg[1]} ${kg[2]} ${kg[3]}-${kg[4]}-${kg[5]}`;
+  const match = cleaned.match(/^(\d{1})(\d{3})(\d{3})(\d{2})(\d{2})$/);
+  if (match) {
+    return `+${match[1]} ${match[2]} ${match[3]}-${match[4]}-${match[5]}`;
   }
-
-  const ru = cleaned.match(/^(\d{1})(\d{3})(\d{3})(\d{2})(\d{2})$/);
-  if (ru) {
-    return `+${ru[1]} ${ru[2]} ${ru[3]}-${ru[4]}-${ru[5]}`;
-  }
-
   return phone;
 };
 

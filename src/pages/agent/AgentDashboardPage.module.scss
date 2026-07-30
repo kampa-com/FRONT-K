@@ -1,0 +1,267 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header,
+.titleSection,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.header {
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: 600;
+}
+
+.icon {
+  color: $text-secondary;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.debtValue {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.saleAmounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm $spacing-lg;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.summaryLabel,
+.muted {
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.summaryValue {
+  color: $text-primary;
+  font-size: $font-2xl;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-lg;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: $font-lg;
+  font-weight: 600;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.itemList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin: $spacing-sm 0;
+}
+
+.itemPill {
+  padding: 3px $spacing-sm;
+  border-radius: 999px;
+  background-color: $bg-muted;
+  color: $text-secondary;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.lowStock {
+  color: #f87171;
+  background-color: rgba(248, 113, 113, 0.15);
+}
+
+.itemCard {
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: $bg-card;
+}
+
+.itemHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin-bottom: $spacing-sm;
+}
+
+.number {
+  color: $primary;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $border-radius;
+  font-size: $font-xs;
+  font-weight: 600;
+}
+
+.statusPending {
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.15);
+}
+
+.statusDelivered {
+  color: #34d399;
+  background-color: rgba(52, 211, 153, 0.15);
+}
+
+.statusNotDelivered {
+  color: #f87171;
+  background-color: rgba(248, 113, 113, 0.15);
+}
+
+.note {
+  width: 100%;
+  min-height: 70px;
+  margin: $spacing-sm 0;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.empty {
+  padding: $spacing-xl;
+  color: $text-secondary;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .header,
+  .itemHeader,
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .titleSection {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .itemCard {
+    padding: $spacing-sm;
+  }
+
+  .statusBadge {
+    align-self: flex-start;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+
+  .itemPill {
+    width: 100%;
+    border-radius: $border-radius;
+  }
+}
+/* agent-mobile-compact */
+@media (max-width: 760px) {
+  .container {
+    gap: $spacing-sm;
+  }
+
+  .header {
+    gap: $spacing-sm;
+  }
+
+  .title {
+    font-size: $font-lg;
+    line-height: 1.2;
+  }
+
+  .summaryGrid,
+  .grid,
+  .cardList {
+    gap: $spacing-sm;
+  }
+
+  .summaryValue {
+    font-size: $font-lg;
+    line-height: 1.1;
+  }
+
+  .sectionTitle {
+    font-size: $font-md;
+  }
+
+  .saleAmounts {
+    gap: 6px;
+    font-size: $font-xs;
+  }
+
+  .itemCard {
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .itemHeader {
+    gap: $spacing-xs;
+    margin-bottom: 6px;
+  }
+
+  .note {
+    min-height: 56px;
+    margin: 6px 0;
+    padding: 8px 10px;
+    font-size: $font-sm;
+  }
+
+  .empty {
+    padding: $spacing-md;
+    font-size: $font-sm;
+  }
+}

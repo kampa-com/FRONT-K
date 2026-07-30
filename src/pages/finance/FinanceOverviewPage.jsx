@@ -1,499 +1,204 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Alert, Empty, Segmented, Spin, message } from 'antd';
+import { Link } from 'react-router-dom';
+import { Button, Card, CardContent, Input } from '@/components/ui';
+import { Spin, message } from 'antd';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Banknote,
   CreditCard,
-  FileSpreadsheet,
   Landmark,
-  RefreshCw,
-  Scale,
-  Users,
+  TrendingDown,
+  TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { Button, Card, CardContent, Input } from '@/components/ui';
-import { ROUTES } from '@/constants';
 import {
   useGetCashboxesQuery,
   useGetExpensesQuery,
   useGetPaymentsQuery,
-  useGetTransactionsQuery,
 } from '@/api/financeApi';
-import { useGetDebtsReportQuery } from '@/api/reportApi';
-import { getRows, getTotal } from '@/utils/apiList';
-import { downloadBlob, getSummaryValue } from '@pages/reports/reportUtils';
-import FinanceStatCard from './components/FinanceStatCard';
-import FinanceTable from './components/FinanceTable';
-import CashFlowChart from './components/CashFlowChart';
-import {
-  CASHBOX_TYPE_LABELS,
-  DEFAULT_CURRENCY,
-  PERIOD_PRESETS,
-  SOURCE_TYPE_LABELS,
-  buildBalanceCsv,
-  buildBalanceGroups,
-  buildCashboxRows,
-  buildFlowSeries,
-  buildMethodRows,
-  buildSourceRows,
-  cleanParams,
-  formatAmount,
-  formatDate,
-  formatPercent,
-  formatSignedAmount,
-  getCurrencies,
-  getGroupTotals,
-  shiftDate,
-  sumGroupTotals,
-  toNumber,
-  today,
-} from './financeUtils';
+import { getRows } from '@/utils/apiList';
+import { ROUTES } from '@/constants';
+import { formatMoney, monthStart, toNumber, today } from '@/pages/reports/reportUtils';
 import styles from './FinanceOverviewPage.module.scss';
 
-// Потолок выборки движений: сводка считается на клиенте, поэтому о превышении
-// честно предупреждаем, а не показываем «обрезанные» итоги как полные.
-const MOVEMENTS_PAGE_SIZE = 1000;
+// Классификация касс: наличные vs безналичные (всё, что не cash).
+const isCashType = (type) => type === 'cash';
 
-const DEFAULT_RANGE = PERIOD_PRESETS.find((preset) => preset.value === 'month').getRange();
+// Способы оплаты платежей/расходов -> нал / безнал / прочее.
+const METHOD_LABELS = {
+  cash: 'Наличные',
+  bank_transfer: 'Банковский перевод',
+  card: 'Карта',
+  other: 'Другое',
+};
+const METHOD_ORDER = ['cash', 'bank_transfer', 'card', 'other'];
+const CASH_METHODS = new Set(['cash']);
+
+const FINANCE_TABS = [
+  { label: 'Обзор', to: ROUTES.FINANCE, exact: true },
+  { label: 'Платежи', to: ROUTES.PAYMENTS },
+  { label: 'Кассы', to: ROUTES.CASHBOXES },
+  { label: 'Зарплаты', to: ROUTES.SALARIES },
+];
+
+const emptyFlow = () => ({ in: 0, out: 0 });
 
 const FinanceOverviewPage = () => {
-  const navigate = useNavigate();
-  const [preset, setPreset] = useState('month');
-  const [period, setPeriod] = useState(DEFAULT_RANGE);
-  const [draftPeriod, setDraftPeriod] = useState(DEFAULT_RANGE);
+  const [filters, setFilters] = useState({ date_from: monthStart(), date_to: today() });
+  const [draftFilters, setDraftFilters] = useState(filters);
 
-  const movementParams = useMemo(
-    () =>
-      cleanParams({
-        date_from: period.dateFrom,
-        date_to: period.dateTo,
-        page_size: MOVEMENTS_PAGE_SIZE,
-        ordering: '-date',
-      }),
-    [period]
+  const flowParams = useMemo(
+    () => ({
+      date_from: filters.date_from,
+      date_to: filters.date_to,
+      page_size: 1000,
+      ordering: '-date',
+    }),
+    [filters]
   );
 
-  // Движения после периода нужны, чтобы получить остаток на конец периода
-  // из текущего баланса кассы. Если период заканчивается сегодня — их нет.
-  const isCurrentPeriod = period.dateTo >= today();
-  const laterParams = useMemo(
-    () =>
-      cleanParams({
-        date_from: shiftDate(period.dateTo, 1),
-        page_size: MOVEMENTS_PAGE_SIZE,
-      }),
-    [period.dateTo]
-  );
+  const {
+    data: cashboxesData,
+    isLoading: isLoadingCashboxes,
+    error: cashboxesError,
+  } = useGetCashboxesQuery({ page_size: 200 });
+  const {
+    data: paymentsData,
+    isLoading: isLoadingPayments,
+    error: paymentsError,
+  } = useGetPaymentsQuery(flowParams);
+  const {
+    data: expensesData,
+    isLoading: isLoadingExpenses,
+    error: expensesError,
+  } = useGetExpensesQuery(flowParams);
 
-  const cashboxesQuery = useGetCashboxesQuery({ page_size: 200 });
-  const transactionsQuery = useGetTransactionsQuery(movementParams);
-  const laterTransactionsQuery = useGetTransactionsQuery(laterParams, { skip: isCurrentPeriod });
-  const paymentsQuery = useGetPaymentsQuery(movementParams);
-  const expensesQuery = useGetExpensesQuery(movementParams);
-  const debtsQuery = useGetDebtsReportQuery({ page_size: 1 });
+  const cashboxes = getRows(cashboxesData);
+  const payments = getRows(paymentsData);
+  const expenses = getRows(expensesData);
 
-  const cashboxes = getRows(cashboxesQuery.data);
-  const transactions = getRows(transactionsQuery.data);
-  const laterTransactions = useMemo(
-    () => (isCurrentPeriod ? [] : getRows(laterTransactionsQuery.data)),
-    [isCurrentPeriod, laterTransactionsQuery.data]
-  );
-  const payments = getRows(paymentsQuery.data);
-  const expenses = getRows(expensesQuery.data);
+  // ── Остатки по кассам: нал / безнал / общий ──
+  const balances = useMemo(() => {
+    const active = cashboxes.filter((cashbox) => cashbox.is_active !== false);
+    const cash = active
+      .filter((cashbox) => isCashType(cashbox.type))
+      .reduce((sum, cashbox) => sum + toNumber(cashbox.balance), 0);
+    const bank = active
+      .filter((cashbox) => !isCashType(cashbox.type))
+      .reduce((sum, cashbox) => sum + toNumber(cashbox.balance), 0);
+    return { cash, bank, total: cash + bank };
+  }, [cashboxes]);
+
+  // ── Движение денег за период по способам оплаты ──
+  const flow = useMemo(() => {
+    const byMethod = METHOD_ORDER.reduce((acc, method) => {
+      acc[method] = emptyFlow();
+      return acc;
+    }, {});
+
+    const add = (method, direction, amount) => {
+      const key = byMethod[method] ? method : 'other';
+      byMethod[key][direction === 'out' ? 'out' : 'in'] += toNumber(amount);
+    };
+
+    payments.forEach((payment) => add(payment.method, payment.direction, payment.amount));
+    // Прочие расходы всегда идут в расход.
+    expenses.forEach((expense) => add(expense.method, 'out', expense.amount));
+
+    const totals = METHOD_ORDER.reduce(
+      (acc, method) => {
+        acc.in += byMethod[method].in;
+        acc.out += byMethod[method].out;
+        return acc;
+      },
+      emptyFlow()
+    );
+
+    const cashFlow = emptyFlow();
+    const bankFlow = emptyFlow();
+    METHOD_ORDER.forEach((method) => {
+      const target = CASH_METHODS.has(method) ? cashFlow : bankFlow;
+      target.in += byMethod[method].in;
+      target.out += byMethod[method].out;
+    });
+
+    return { byMethod, totals, cashFlow, bankFlow };
+  }, [payments, expenses]);
 
   const cashboxRows = useMemo(
-    () => buildCashboxRows({ cashboxes, transactions, laterTransactions }),
-    [cashboxes, transactions, laterTransactions]
-  );
-  const balanceGroups = useMemo(() => buildBalanceGroups(cashboxRows), [cashboxRows]);
-  const totals = useMemo(() => sumGroupTotals(balanceGroups), [balanceGroups]);
-  const cashTotals = getGroupTotals(balanceGroups, 'cash');
-  const bankTotals = getGroupTotals(balanceGroups, 'bank');
-  const currencies = useMemo(() => getCurrencies(cashboxRows), [cashboxRows]);
-  const baseCurrency = currencies.length === 1 ? currencies[0] : DEFAULT_CURRENCY;
-
-  const methodRows = useMemo(() => buildMethodRows(payments), [payments]);
-  const sourceRows = useMemo(() => buildSourceRows(transactions), [transactions]);
-  const flow = useMemo(
     () =>
-      buildFlowSeries(transactions, {
-        dateFrom: period.dateFrom,
-        dateTo: period.dateTo,
-        openingBalance: totals.opening,
-      }),
-    [transactions, period, totals.opening]
+      [...cashboxes].sort((a, b) => toNumber(b.balance) - toNumber(a.balance)),
+    [cashboxes]
   );
 
-  const expensesTotal = useMemo(
-    () => expenses.reduce((sum, expense) => sum + Math.abs(toNumber(expense.amount)), 0),
-    [expenses]
-  );
-  const methodTurnover = methodRows.reduce((sum, row) => sum + row.turnover, 0);
-
-  const receivables = getSummaryValue(debtsQuery.data, ['receivables_total'], 0);
-  const payables = getSummaryValue(debtsQuery.data, ['payables_total'], 0);
-
-  const isLoading = cashboxesQuery.isLoading || transactionsQuery.isLoading;
-  const isFetching =
-    cashboxesQuery.isFetching ||
-    transactionsQuery.isFetching ||
-    laterTransactionsQuery.isFetching ||
-    paymentsQuery.isFetching ||
-    expensesQuery.isFetching;
-  const hasError = Boolean(cashboxesQuery.error || transactionsQuery.error);
-
-  // Итоги считаются по выгруженным строкам — если бэкенд отдал не всё, говорим об этом.
-  const truncatedMovements = getTotal(transactionsQuery.data) > transactions.length;
-  const truncatedLater = !isCurrentPeriod && getTotal(laterTransactionsQuery.data) > laterTransactions.length;
-  const truncatedPayments = getTotal(paymentsQuery.data) > payments.length;
-
   useEffect(() => {
-    if (cashboxesQuery.error) {
-      message.error('Ошибка при загрузке касс');
+    if (cashboxesError || paymentsError || expensesError) {
+      message.error('Не удалось загрузить финансовые данные');
     }
-  }, [cashboxesQuery.error]);
+  }, [cashboxesError, paymentsError, expensesError]);
 
-  useEffect(() => {
-    if (transactionsQuery.error) {
-      message.error('Ошибка при загрузке движений денег');
-    }
-  }, [transactionsQuery.error]);
+  const isLoading = isLoadingCashboxes || isLoadingPayments || isLoadingExpenses;
+  const netFlow = flow.totals.in - flow.totals.out;
 
-  // «Свой период» появляется в переключателе только после ручного выбора дат.
-  const presetOptions = useMemo(() => {
-    const options = PERIOD_PRESETS.map((item) => ({ value: item.value, label: item.label }));
-    return preset === 'custom' ? [...options, { value: 'custom', label: 'Свой период' }] : options;
-  }, [preset]);
-
-  const applyPreset = (value) => {
-    if (value === 'custom') return;
-    setPreset(value);
-    const range = PERIOD_PRESETS.find((item) => item.value === value)?.getRange();
-    if (range) {
-      setPeriod(range);
-      setDraftPeriod(range);
-    }
-  };
-
-  const applyDraft = () => {
-    if (draftPeriod.dateFrom > draftPeriod.dateTo) {
-      message.warning('Дата начала не может быть позже даты окончания');
-      return;
-    }
-    setPreset('custom');
-    setPeriod(draftPeriod);
-  };
-
-  const handleRefresh = () => {
-    cashboxesQuery.refetch();
-    transactionsQuery.refetch();
-    paymentsQuery.refetch();
-    expensesQuery.refetch();
-    debtsQuery.refetch();
-    if (!isCurrentPeriod) {
-      laterTransactionsQuery.refetch();
-    }
-  };
-
-  const handleExport = () => {
-    if (cashboxRows.length === 0) {
-      message.warning('Нечего выгружать: нет данных по кассам');
-      return;
-    }
-
-    const csv = buildBalanceCsv({
-      groups: balanceGroups,
-      totals,
-      dateFrom: period.dateFrom,
-      dateTo: period.dateTo,
-    });
-    downloadBlob(
-      new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
-      `ostatki-${period.dateFrom}-${period.dateTo}.csv`
-    );
-  };
-
-  // ─── Строки таблицы остатков: касса + подытог по группе + общий итог ───────
-  const balanceTableRows = useMemo(() => {
-    const rows = [];
-
-    balanceGroups.forEach((group) => {
-      const groupCurrencies = [...new Set(group.rows.map((row) => row.currency))];
-      const groupCurrency = groupCurrencies.length === 1 ? groupCurrencies[0] : baseCurrency;
-
-      group.rows.forEach((row) => rows.push(row));
-      rows.push({
-        ...group.totals,
-        key: `subtotal-${group.key}`,
-        name: `Итого · ${group.label}`,
-        currency: groupCurrency,
-        variant: 'subtotal',
-        isSummary: true,
-      });
-    });
-
-    if (balanceGroups.length > 0) {
-      rows.push({
-        ...totals,
-        key: 'grand-total',
-        name: 'Всего по кассам',
-        currency: baseCurrency,
-        variant: 'total',
-        isSummary: true,
-      });
-    }
-
-    return rows;
-  }, [balanceGroups, totals, baseCurrency]);
-
-  const balanceColumns = [
+  const kpis = [
     {
-      key: 'name',
-      title: 'Касса',
-      render: (row) => (
-        <span className={styles.cellName}>
-          {row.name}
-          {!row.isSummary && !row.isKnown && <span className={styles.tag}>вне справочника</span>}
-          {!row.isSummary && row.isKnown && !row.isActive && (
-            <span className={styles.tagMuted}>неактивна</span>
-          )}
-        </span>
-      ),
+      key: 'total',
+      icon: Wallet,
+      label: 'Общий остаток',
+      value: balances.total,
+      accent: true,
     },
-    {
-      key: 'type',
-      title: 'Тип',
-      render: (row) => (row.isSummary ? '' : CASHBOX_TYPE_LABELS[row.type] || 'Прочее'),
-    },
-    {
-      key: 'currency',
-      title: 'Валюта',
-      render: (row) => (row.isSummary ? '' : row.currency),
-    },
-    {
-      key: 'opening',
-      title: 'Остаток на начало',
-      align: 'right',
-      render: (row) => formatAmount(row.opening, row.currency),
-    },
-    {
-      key: 'income',
-      title: 'Приход',
-      align: 'right',
-      render: (row) => (
-        <span className={styles.income}>{formatAmount(row.income, row.currency)}</span>
-      ),
-    },
-    {
-      key: 'expense',
-      title: 'Расход',
-      align: 'right',
-      render: (row) => (
-        <span className={styles.expense}>{formatAmount(row.expense, row.currency)}</span>
-      ),
-    },
-    {
-      key: 'turnover',
-      title: 'Изменение',
-      align: 'right',
-      render: (row) => (
-        <span className={row.income - row.expense >= 0 ? styles.income : styles.expense}>
-          {formatSignedAmount(row.income - row.expense, row.currency)}
-        </span>
-      ),
-    },
-    {
-      key: 'closing',
-      title: 'Остаток на конец',
-      align: 'right',
-      render: (row) => <strong>{formatAmount(row.closing, row.currency)}</strong>,
-    },
-    {
-      key: 'operations',
-      title: 'Операций',
-      align: 'right',
-      render: (row) => row.operations,
-    },
-  ];
-
-  const methodColumns = [
-    { key: 'label', title: 'Способ оплаты' },
-    {
-      key: 'income',
-      title: 'Приход',
-      align: 'right',
-      render: (row) => <span className={styles.income}>{formatAmount(row.income, baseCurrency)}</span>,
-    },
-    {
-      key: 'expense',
-      title: 'Расход',
-      align: 'right',
-      render: (row) => (
-        <span className={styles.expense}>{formatAmount(row.expense, baseCurrency)}</span>
-      ),
-    },
+    { key: 'cash', icon: Banknote, label: 'Наличные (нал)', value: balances.cash },
+    { key: 'bank', icon: Landmark, label: 'Безналичные (безнал)', value: balances.bank },
+    { key: 'in', icon: TrendingUp, label: 'Приход за период', value: flow.totals.in, tone: 'income' },
+    { key: 'out', icon: TrendingDown, label: 'Расход за период', value: flow.totals.out, tone: 'expense' },
     {
       key: 'net',
-      title: 'Итого',
-      align: 'right',
-      render: (row) => formatSignedAmount(row.net, baseCurrency),
+      icon: CreditCard,
+      label: 'Чистый поток',
+      value: netFlow,
+      tone: netFlow >= 0 ? 'income' : 'expense',
     },
-    {
-      key: 'share',
-      title: 'Доля оборота',
-      align: 'right',
-      render: (row) => formatPercent(row.turnover, methodTurnover),
-    },
-    { key: 'operations', title: 'Операций', align: 'right' },
   ];
-
-  const sourceColumns = [
-    { key: 'label', title: 'Источник' },
-    {
-      key: 'income',
-      title: 'Приход',
-      align: 'right',
-      render: (row) => <span className={styles.income}>{formatAmount(row.income, baseCurrency)}</span>,
-    },
-    {
-      key: 'expense',
-      title: 'Расход',
-      align: 'right',
-      render: (row) => (
-        <span className={styles.expense}>{formatAmount(row.expense, baseCurrency)}</span>
-      ),
-    },
-    {
-      key: 'net',
-      title: 'Итого',
-      align: 'right',
-      render: (row) => formatSignedAmount(row.net, baseCurrency),
-    },
-    { key: 'operations', title: 'Операций', align: 'right' },
-  ];
-
-  const recentColumns = [
-    { key: 'date', title: 'Дата', render: (row) => formatDate(row.date) },
-    { key: 'cashbox_name', title: 'Касса', render: (row) => row.cashbox_name || '—' },
-    {
-      key: 'source',
-      title: 'Источник',
-      render: (row) => SOURCE_TYPE_LABELS[row.source_type] || row.source_type || '—',
-    },
-    {
-      key: 'amount',
-      title: 'Сумма',
-      align: 'right',
-      render: (row) => (
-        <span className={row.direction === 'in' ? styles.income : styles.expense}>
-          {row.direction === 'in' ? '+' : '−'}
-          {formatAmount(Math.abs(toNumber(row.amount)), baseCurrency)}
-        </span>
-      ),
-    },
-    { key: 'note', title: 'Примечание', render: (row) => row.note || '—' },
-  ];
-
-  const recentTransactions = transactions.slice(0, 10);
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
+      <div className={styles.header}>
         <div className={styles.titleSection}>
-          <Wallet className={styles.icon} aria-hidden="true" />
-          <div>
-            <h1 className={styles.title}>Финансы</h1>
-            <p className={styles.subtitle}>
-              Отчёт об остатках, наличных и безналичных средствах за{' '}
-              {formatDate(period.dateFrom)} — {formatDate(period.dateTo)}
-            </p>
-            {isFetching && <Spin size="small" className={styles.inlineSpin} />}
-          </div>
+          <Wallet className={styles.icon} />
+          <h1 className={styles.title}>Финансы</h1>
         </div>
-        <div className={styles.headerActions}>
-          <Button variant="outline" onClick={handleRefresh} loading={isFetching}>
-            <RefreshCw size={16} />
-            Обновить
-          </Button>
-          <Button variant="outline" onClick={handleExport}>
-            <FileSpreadsheet size={16} />
-            Выгрузить CSV
+        <div className={styles.period}>
+          <Input
+            type="date"
+            value={draftFilters.date_from}
+            onChange={(event) =>
+              setDraftFilters((prev) => ({ ...prev, date_from: event.target.value }))
+            }
+          />
+          <Input
+            type="date"
+            value={draftFilters.date_to}
+            onChange={(event) =>
+              setDraftFilters((prev) => ({ ...prev, date_to: event.target.value }))
+            }
+          />
+          <Button variant="outline" onClick={() => setFilters(draftFilters)}>
+            Применить
           </Button>
         </div>
-      </header>
+      </div>
 
-      <nav className={styles.quickLinks} aria-label="Разделы финансов">
-        <Button variant="ghost" onClick={() => navigate(ROUTES.PAYMENTS)}>
-          Платежи
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.CASHBOXES)}>
-          Кассы и счета
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.SALARIES)}>
-          Зарплаты
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.REPORT_DEBTS)}>
-          Взаиморасчёты
-        </Button>
+      <nav className={styles.tabs}>
+        {FINANCE_TABS.map((tab) => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            className={`${styles.tab} ${tab.exact ? styles.tabActive : ''}`}
+          >
+            {tab.label}
+          </Link>
+        ))}
       </nav>
-
-      <Card>
-        <CardContent>
-          <div className={styles.filters}>
-            <Segmented value={preset} onChange={applyPreset} options={presetOptions} />
-            <div className={styles.dateRange}>
-              <Input
-                type="date"
-                label="С"
-                value={draftPeriod.dateFrom}
-                onChange={(event) =>
-                  setDraftPeriod((prev) => ({ ...prev, dateFrom: event.target.value }))
-                }
-              />
-              <Input
-                type="date"
-                label="По"
-                value={draftPeriod.dateTo}
-                onChange={(event) =>
-                  setDraftPeriod((prev) => ({ ...prev, dateTo: event.target.value }))
-                }
-              />
-              <Button variant="outline" onClick={applyDraft}>
-                Применить
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {hasError && (
-        <Alert
-          type="error"
-          showIcon
-          message="Не удалось загрузить финансовые данные"
-          description="Проверьте соединение и обновите страницу — часть показателей может быть неполной."
-        />
-      )}
-
-      {(truncatedMovements || truncatedLater || truncatedPayments) && (
-        <Alert
-          type="warning"
-          showIcon
-          message="Показана часть движений"
-          description={`Сервер вернул больше ${MOVEMENTS_PAGE_SIZE} операций, поэтому обороты и остатки за период рассчитаны не полностью. Выберите более короткий период.`}
-        />
-      )}
-
-      {currencies.length > 1 && (
-        <Alert
-          type="info"
-          showIcon
-          message="В кассах используется несколько валют"
-          description={`Валюты: ${currencies.join(', ')}. Итоговые суммы складываются без конвертации.`}
-        />
-      )}
 
       {isLoading ? (
         <div className={styles.loader}>
@@ -501,178 +206,181 @@ const FinanceOverviewPage = () => {
         </div>
       ) : (
         <>
-          <section className={styles.statsGrid} aria-label="Ключевые показатели">
-            <FinanceStatCard
-              label="Остаток на конец периода"
-              value={formatAmount(totals.closing, baseCurrency)}
-              icon={Wallet}
-              tone="accent"
-              rows={[
-                { label: 'На начало периода', value: formatAmount(totals.opening, baseCurrency) },
-                {
-                  label: 'Изменение',
-                  value: formatSignedAmount(totals.income - totals.expense, baseCurrency),
-                  tone: totals.income - totals.expense >= 0 ? 'income' : 'expense',
-                },
-              ]}
-            />
-            <FinanceStatCard
-              label="Наличные"
-              value={formatAmount(cashTotals.closing, baseCurrency)}
-              hint={`${balanceGroups.find((group) => group.key === 'cash')?.rows.length || 0} касс · ${formatPercent(cashTotals.closing, totals.closing)} остатков`}
-              icon={Banknote}
-              rows={[
-                {
-                  label: 'Приход',
-                  value: formatAmount(cashTotals.income, baseCurrency),
-                  tone: 'income',
-                },
-                {
-                  label: 'Расход',
-                  value: formatAmount(cashTotals.expense, baseCurrency),
-                  tone: 'expense',
-                },
-              ]}
-            />
-            <FinanceStatCard
-              label="Безналичные"
-              value={formatAmount(bankTotals.closing, baseCurrency)}
-              hint={`${balanceGroups.find((group) => group.key === 'bank')?.rows.length || 0} счетов · ${formatPercent(bankTotals.closing, totals.closing)} остатков`}
-              icon={Landmark}
-              rows={[
-                {
-                  label: 'Приход',
-                  value: formatAmount(bankTotals.income, baseCurrency),
-                  tone: 'income',
-                },
-                {
-                  label: 'Расход',
-                  value: formatAmount(bankTotals.expense, baseCurrency),
-                  tone: 'expense',
-                },
-              ]}
-            />
-            <FinanceStatCard
-              label="Приход за период"
-              value={formatAmount(totals.income, baseCurrency)}
-              hint={`${totals.operations} операций всего`}
-              icon={ArrowDownLeft}
-              tone="positive"
-            />
-            <FinanceStatCard
-              label="Расход за период"
-              value={formatAmount(totals.expense, baseCurrency)}
-              hint={`Прочие расходы: ${formatAmount(expensesTotal, baseCurrency)}`}
-              icon={ArrowUpRight}
-              tone="negative"
-            />
-            <FinanceStatCard
-              label="Чистый денежный поток"
-              value={formatSignedAmount(totals.income - totals.expense, baseCurrency)}
-              hint="Приход минус расход за период"
-              icon={Scale}
-              tone={totals.income - totals.expense >= 0 ? 'positive' : 'negative'}
-            />
-            <FinanceStatCard
-              label="Нам должны"
-              value={formatAmount(receivables, baseCurrency)}
-              hint="Дебиторская задолженность"
-              icon={Users}
-              tone="warning"
-            />
-            <FinanceStatCard
-              label="Мы должны"
-              value={formatAmount(payables, baseCurrency)}
-              hint={`Баланс расчётов: ${formatSignedAmount(toNumber(receivables) - toNumber(payables), baseCurrency)}`}
-              icon={CreditCard}
-              tone="warning"
-            />
-          </section>
+          <div className={styles.kpiGrid}>
+            {kpis.map(({ key, icon: Icon, label, value, accent, tone }) => (
+              <Card
+                key={key}
+                className={`${styles.kpiCard} ${accent ? styles.kpiAccent : ''}`}
+              >
+                <CardContent>
+                  <div className={styles.kpiHead}>
+                    <span className={styles.kpiLabel}>{label}</span>
+                    <Icon size={18} className={styles.kpiIcon} />
+                  </div>
+                  <span className={`${styles.kpiValue} ${tone ? styles[tone] : ''}`}>
+                    {formatMoney(value)}
+                  </span>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
 
-          <Card title="Динамика движения денег">
+          <Card>
             <CardContent>
-              {/* Без движений график был бы «пилой из нулей» — показываем пустое состояние */}
-              <CashFlowChart
-                points={transactions.length > 0 ? flow.points : []}
-                currency={baseCurrency}
-                emptyText="За выбранный период движений по кассам не было"
-              />
-              <p className={styles.note}>
-                {flow.granularity === 'month' ? 'Группировка по месяцам' : 'Группировка по дням'}.
-                Линия «Остаток» — накопленный остаток по всем кассам.
-              </p>
-            </CardContent>
-          </Card>
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>Отчёт об остатках по кассам</h2>
+                <Link to={ROUTES.CASHBOXES} className={styles.sectionLink}>
+                  Все кассы
+                </Link>
+              </div>
 
-          <Card title="Отчёт об остатках по кассам">
-            <CardContent>
               {cashboxRows.length === 0 ? (
-                <Empty description="Кассы ещё не заведены">
-                  <Button onClick={() => navigate(ROUTES.CASHBOXES)}>Добавить кассу</Button>
-                </Empty>
+                <p className={styles.empty}>Кассы ещё не заведены</p>
               ) : (
-                <>
-                  <FinanceTable
-                    columns={balanceColumns}
-                    rows={balanceTableRows}
-                    rowKey={(row) => row.key}
-                  />
-                  <p className={styles.note}>
-                    Остаток на конец рассчитан от текущего баланса кассы с учётом движений после{' '}
-                    {formatDate(period.dateTo)}. Остаток на начало = остаток на конец минус оборот за
-                    период.
-                  </p>
-                </>
+                <div className={styles.tableWrapper}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Касса</th>
+                        <th>Тип</th>
+                        <th>Валюта</th>
+                        <th>Статус</th>
+                        <th className={styles.right}>Остаток</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cashboxRows.map((cashbox) => (
+                        <tr key={cashbox.id}>
+                          <td>{cashbox.name}</td>
+                          <td>
+                            <span
+                              className={`${styles.badge} ${
+                                isCashType(cashbox.type) ? styles.badgeCash : styles.badgeBank
+                              }`}
+                            >
+                              {isCashType(cashbox.type) ? 'Наличные' : 'Безналичные'}
+                            </span>
+                          </td>
+                          <td>{cashbox.currency || 'KGS'}</td>
+                          <td className={styles.muted}>
+                            {cashbox.is_active === false ? 'Неактивна' : 'Активна'}
+                          </td>
+                          <td className={`${styles.right} ${styles.money}`}>
+                            {toNumber(cashbox.balance).toLocaleString('ru-RU')}{' '}
+                            {cashbox.currency || 'KGS'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={4}>Итого наличными</td>
+                        <td className={`${styles.right} ${styles.money}`}>
+                          {formatMoney(balances.cash)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan={4}>Итого безналичными</td>
+                        <td className={`${styles.right} ${styles.money}`}>
+                          {formatMoney(balances.bank)}
+                        </td>
+                      </tr>
+                      <tr className={styles.grandTotal}>
+                        <td colSpan={4}>Общий остаток</td>
+                        <td className={`${styles.right} ${styles.money}`}>
+                          {formatMoney(balances.total)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
               )}
             </CardContent>
           </Card>
 
-          <div className={styles.columns}>
-            <Card title="Обороты по способам оплаты">
-              <CardContent>
-                <FinanceTable
-                  columns={methodColumns}
-                  rows={methodRows}
-                  rowKey={(row) => row.key}
-                  emptyText="Платежей за период не было"
-                />
-                <p className={styles.note}>
-                  Разрез нал / безнал по платежам за период. Зарплаты и внутренние движения сюда не
-                  входят — они показаны в структуре ниже.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card title="Структура движений по источникам">
-              <CardContent>
-                <FinanceTable
-                  columns={sourceColumns}
-                  rows={sourceRows}
-                  rowKey={(row) => row.key}
-                  emptyText="Движений за период не было"
-                />
-                <p className={styles.note}>
-                  Все движения по кассам за период, сгруппированные по типу документа.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card
-            title="Последние операции"
-            extra={
-              <Button variant="link" onClick={() => navigate(ROUTES.PAYMENTS)}>
-                Все платежи
-              </Button>
-            }
-          >
+          <Card>
             <CardContent>
-              <FinanceTable
-                columns={recentColumns}
-                rows={recentTransactions}
-                rowKey={(row, index) => row.id ?? `transaction-${index}`}
-                emptyText="Операций за период не было"
-              />
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>Движение денег за период</h2>
+                <Link to={ROUTES.PAYMENTS} className={styles.sectionLink}>
+                  Все платежи
+                </Link>
+              </div>
+              <p className={styles.periodNote}>
+                {new Date(filters.date_from).toLocaleDateString('ru-RU')} —{' '}
+                {new Date(filters.date_to).toLocaleDateString('ru-RU')}
+              </p>
+
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Способ оплаты</th>
+                      <th className={styles.right}>Приход</th>
+                      <th className={styles.right}>Расход</th>
+                      <th className={styles.right}>Итого</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {METHOD_ORDER.map((method) => {
+                      const stat = flow.byMethod[method];
+                      const net = stat.in - stat.out;
+                      return (
+                        <tr key={method}>
+                          <td>{METHOD_LABELS[method]}</td>
+                          <td className={`${styles.right} ${styles.income}`}>
+                            +{stat.in.toLocaleString('ru-RU')}
+                          </td>
+                          <td className={`${styles.right} ${styles.expense}`}>
+                            -{stat.out.toLocaleString('ru-RU')}
+                          </td>
+                          <td className={`${styles.right} ${styles.money}`}>
+                            {net.toLocaleString('ru-RU')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td>Наличные</td>
+                      <td className={`${styles.right} ${styles.income}`}>
+                        +{flow.cashFlow.in.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.expense}`}>
+                        -{flow.cashFlow.out.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.money}`}>
+                        {(flow.cashFlow.in - flow.cashFlow.out).toLocaleString('ru-RU')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Безналичные</td>
+                      <td className={`${styles.right} ${styles.income}`}>
+                        +{flow.bankFlow.in.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.expense}`}>
+                        -{flow.bankFlow.out.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.money}`}>
+                        {(flow.bankFlow.in - flow.bankFlow.out).toLocaleString('ru-RU')}
+                      </td>
+                    </tr>
+                    <tr className={styles.grandTotal}>
+                      <td>Всего</td>
+                      <td className={`${styles.right} ${styles.income}`}>
+                        +{flow.totals.in.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.expense}`}>
+                        -{flow.totals.out.toLocaleString('ru-RU')}
+                      </td>
+                      <td className={`${styles.right} ${styles.money}`}>
+                        {netFlow.toLocaleString('ru-RU')}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </>

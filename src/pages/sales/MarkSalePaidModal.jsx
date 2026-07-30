@@ -51,7 +51,7 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
       confirmLoading={isLoading}
       okText="Завершить продажу"
       cancelText="Отмена"
-      destroyOnHidden
+      destroyOnClose
     >
       <div style={{ display: 'grid', gap: 12 }}>
         <div style={{ color: '#6b7280' }}>
@@ -68,7 +68,7 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
             step={100}
             stringMode
             style={{ width: '100%' }}
-            suffix="KGS"
+            addonAfter="KGS"
             placeholder="Введите сумму"
           />
         </label>

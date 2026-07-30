@@ -11,7 +11,7 @@ import {
 import { useGetUsersQuery } from '@/api/userApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
-import { today } from '@utils/date';
+const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 
 const statusOptions = [
@@ -354,7 +354,7 @@ const EmployeeSalaryPage = () => {
         open={isCreateModalOpen}
         onCancel={() => setIsCreateModalOpen(false)}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={form} layout="vertical" onFinish={handleCreate}>
           <Form.Item name="date" label="Дата" rules={[{ required: true, message: 'Выберите дату' }]}>
@@ -409,7 +409,7 @@ const EmployeeSalaryPage = () => {
         open={Boolean(payingSalary)}
         onCancel={() => setPayingSalary(null)}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={payForm} layout="vertical" onFinish={handlePay}>
           <Form.Item name="cashbox" label="Касса" rules={[{ required: true, message: 'Выберите кассу' }]}>

@@ -57,7 +57,6 @@ import {
 } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 import MarkSalePaidModal from './MarkSalePaidModal';
-import { today } from '@utils/date';
 
 const createTempItemId = () => `tmp-sale-item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -89,6 +88,7 @@ const isPersistedEntityId = (value) =>
   value !== '' &&
   ((typeof value === 'number' && Number.isInteger(value)) || /^\d+$/.test(String(value)));
 const getItemProductId = (item) => getEntityId(item.product);
+const today = () => new Date().toISOString().split('T')[0];
 const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
@@ -1498,7 +1498,7 @@ const SaleEditPage = () => {
         open={isExpenseModalOpen}
         onCancel={() => setIsExpenseModalOpen(false)}
         footer={null}
-        destroyOnHidden
+        destroyOnClose
       >
         <Form form={expenseForm} layout="vertical" onFinish={handleCreateExpense}>
           <Form.Item name="date" label="Дата" rules={[{ required: true, message: 'Выберите дату' }]}>

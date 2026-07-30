@@ -1,0 +1,260 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: $spacing-md;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  justify-content: flex-end;
+}
+
+.titleSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.icon {
+  color: $text-secondary;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-2xl;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: $spacing-xs 0 0;
+  color: $text-secondary;
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin-top: $spacing-sm;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: 999px;
+  font-size: $font-xs;
+  font-weight: 700;
+  background: rgba(91, 147, 219, 0.10);
+  color: #818cf8;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+}
+
+.metaCard {
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  padding: $spacing-lg;
+  background: $bg-card;
+}
+
+.metaLabel {
+  margin: 0 0 $spacing-xs;
+  font-size: $font-xs;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: $text-secondary;
+}
+
+.metaValue {
+  margin: 0;
+  font-size: $font-lg;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.metaText {
+  margin: $spacing-xs 0 0;
+  color: $text-secondary;
+  line-height: 1.5;
+}
+
+.itemsSection {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.itemsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.itemsTitle {
+  margin: 0;
+  font-size: $font-xl;
+  font-weight: 700;
+}
+
+.itemsCount {
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $spacing-md;
+    text-align: left;
+    border-bottom: 1px solid $border;
+    vertical-align: top;
+  }
+
+  th {
+    background: $bg-muted;
+    color: $text-secondary;
+    font-size: $font-xs;
+    text-transform: uppercase;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+.itemName {
+  margin: 0;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.itemMeta {
+  margin-top: $spacing-xs;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.quantityMain {
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.quantitySub {
+  margin-top: $spacing-xs;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.money {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  line-height: 1.6;
+  color: $text-primary;
+}
+
+.mobileList {
+  display: none;
+}
+
+.itemCard {
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  padding: $spacing-md;
+  background: $bg-card;
+}
+
+.itemCardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: $spacing-sm;
+}
+
+.itemCardIndex {
+  color: $text-secondary;
+  font-size: $font-sm;
+  font-weight: 700;
+}
+
+.itemCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm $spacing-md;
+  margin-top: $spacing-md;
+}
+
+.itemCardField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.itemCardLabel {
+  font-size: $font-xs;
+  text-transform: uppercase;
+  color: $text-secondary;
+  font-weight: 700;
+}
+
+.itemCardValue {
+  color: $text-primary;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: stretch;
+
+    :global(.ant-btn) {
+      flex: 1 1 auto;
+    }
+  }
+
+  .metaGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .tableWrapper {
+    display: none;
+  }
+
+  .mobileList {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+  }
+
+  .itemCardGrid {
+    grid-template-columns: 1fr;
+  }
+}

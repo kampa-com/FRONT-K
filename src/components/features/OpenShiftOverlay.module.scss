@@ -9,9 +9,11 @@
 }
 
 .overlay {
-  // inset вместо 100vw/100vh: 100vw шире вьюпорта на ширину скроллбара
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   background-color: rgba(15, 23, 42, 0.6); // Slate 900 with opacity
   backdrop-filter: blur(4px);
   display: flex;

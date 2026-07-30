@@ -28,7 +28,7 @@ const PurchaseItemsPreview = ({ purchase, open, onClose }) => {
       onCancel={onClose}
       footer={null}
       width={900}
-      destroyOnHidden
+      destroyOnClose
     >
       <div className={styles.summary}>
         <div className={styles.number}>{purchase?.number || '-'}</div>
