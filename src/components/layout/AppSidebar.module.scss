@@ -5,7 +5,7 @@
   top: 0;
   height: 100vh;
   border-right: 1px solid $border-color;
-  background-color: white;
+  background-color: $bg-card;
   transition: $transition;
   z-index: 20;
 
@@ -46,7 +46,9 @@
   span {
     font-size: $font-2xl;
     font-weight: $font-bold;
-    color: $primary;
+    // Логотип — Copper Gold: единственная «дорогая» точка в шапке меню
+    color: $accent;
+    letter-spacing: 0.04em;
   }
 }
 
@@ -98,9 +100,9 @@
   }
 
   &.active {
-    border-left-color: $primary;
-    background-color: $primary-light;
-    color: $primary;
+    border-left-color: $accent;
+    background-color: $accent-soft;
+    color: $accent;
     font-weight: $font-semibold;
   }
 }
@@ -133,9 +135,9 @@
   }
 
   &.active {
-    border-left-color: $primary;
-    background-color: $primary-light;
-    color: $primary;
+    border-left-color: $accent;
+    background-color: $accent-soft;
+    color: $accent;
   }
 }
 

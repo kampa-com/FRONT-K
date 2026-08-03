@@ -136,3 +136,52 @@
     font-weight: 600;
   }
 }
+
+// Разные базы штрих-кодов дают разные названия — показываем их списком,
+// чтобы кладовщик выбрал верное, а не правил подставленное вручную.
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.candidatesLabel {
+  font-size: $font-xs;
+  color: $text-muted;
+}
+
+.candidateList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.candidate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background-color: $bg-muted;
+  color: $text-primary;
+  font-size: $font-sm;
+  text-align: left;
+  cursor: pointer;
+  transition: $transition-fast;
+
+  &:hover {
+    border-color: $accent-border;
+  }
+}
+
+.candidateActive {
+  border-color: $accent;
+  background-color: $accent-soft;
+  color: $accent;
+}
+
+.candidateSource {
+  font-size: $font-xs;
+  color: $text-muted;
+}

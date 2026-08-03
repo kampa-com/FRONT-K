@@ -55,7 +55,7 @@ const WarehouseListPage = () => {
             <Spin size="large" />
           </div>
         ) : warehouses.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Список складов пуст
           </div>
         ) : (

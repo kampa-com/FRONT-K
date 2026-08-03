@@ -279,7 +279,7 @@ const EmployeeSalaryPage = () => {
                 <tbody>
                   {salaries.length === 0 ? (
                     <tr>
-                      <td colSpan="8" style={{ textAlign: 'center', color: '#6b7280' }}>
+                      <td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                         Зарплат пока нет
                       </td>
                     </tr>

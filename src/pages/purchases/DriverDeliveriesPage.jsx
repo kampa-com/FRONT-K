@@ -146,7 +146,7 @@ const DriverDeliveriesPage = () => {
       ) : deliveries.length === 0 ? (
         <Card>
           <CardContent>
-            <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
               Доставок закупок пока нет
             </div>
           </CardContent>

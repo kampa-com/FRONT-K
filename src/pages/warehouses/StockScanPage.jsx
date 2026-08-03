@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Empty, InputNumber, Segmented, Select, Spin, Tag, message } from 'antd';
+import { Checkbox, Empty, InputNumber, Segmented, Select, Spin, Tag, message } from 'antd';
 import { ArrowLeft, PackageCheck, PackagePlus, ScanLine } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import {
@@ -18,9 +18,31 @@ const EMPTY_DRAFT = {
   brand: '',
   source: '',
   cached: false,
+  // Варианты названий из разных внешних баз: они часто расходятся,
+  // поэтому выбор оставляем за кладовщиком, а не берём первый попавшийся.
+  candidates: [],
+  // Автоподставленное название нужно подтвердить: базы ошибаются,
+  // а неверное имя потом расходится по всем накладным.
+  nameChecked: false,
   purchase_price: null,
   selling_price: null,
   category: null,
+};
+
+// Бэкенд может отдать варианты по-разному: массивом, объектом или одним названием.
+const collectCandidates = (external) => {
+  const raw = external?.candidates || external?.matches || external?.results || [];
+  const list = (Array.isArray(raw) ? raw : [raw])
+    .map((item) => (typeof item === 'string' ? { name: item } : item))
+    .filter((item) => item?.name);
+
+  if (external?.name && !list.some((item) => item.name === external.name)) {
+    list.unshift({ name: external.name, source: external.source, brand: external.brand });
+  }
+
+  return list.filter(
+    (item, index) => list.findIndex((other) => other.name === item.name) === index
+  );
 };
 
 const StockScanPage = () => {
@@ -99,6 +121,7 @@ const StockScanPage = () => {
       // остаётся ввести количество и цены, а не заполнять карточку с нуля.
       if (error?.status === 404) {
         const external = error?.data?.external;
+        const candidates = collectCandidates(external);
         setDraft({
           ...EMPTY_DRAFT,
           barcode: code,
@@ -106,12 +129,15 @@ const StockScanPage = () => {
           brand: external?.brand || '',
           source: external?.source || '',
           cached: Boolean(external?.cached),
+          candidates,
+          // Своё название кладовщик вводит сам — подтверждать нечего
+          nameChecked: !external?.name,
         });
         setQuantity(1);
         setOperation('in'); // новый товар можно только принять
         message.info(
           external
-            ? `Товара нет в каталоге. Название найдено в базе ${external.source}`
+            ? `Товара нет в каталоге. Название подставлено из базы ${external.source} — проверьте его`
             : 'Товар не найден ни в каталоге, ни во внешних базах — введите название',
         );
       } else {
@@ -127,6 +153,10 @@ const StockScanPage = () => {
     if (!draft) return;
     if (!draft.name.trim()) {
       message.warning('Введите название товара');
+      return;
+    }
+    if (!draft.nameChecked) {
+      message.warning('Подтвердите название: внешние базы штрих-кодов часто ошибаются');
       return;
     }
     if (draft.purchase_price == null || draft.selling_price == null) {
@@ -308,10 +338,10 @@ const StockScanPage = () => {
                 </div>
 
                 {draft.source ? (
-                  <Tag color="blue">
-                    Найдено в базе {draft.source}
+                  <Tag color="warning">
+                    Название из базы {draft.source}
                     {draft.cached ? ' (из кеша)' : ''}
-                    {draft.brand ? ` · ${draft.brand}` : ''}
+                    {draft.brand ? ` · ${draft.brand}` : ''} — проверьте
                   </Tag>
                 ) : (
                   <Tag color="orange">Во внешних базах не найден — введите название вручную</Tag>
@@ -320,9 +350,54 @@ const StockScanPage = () => {
                 <Input
                   label="Название товара"
                   value={draft.name}
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  onChange={(event) =>
+                    // Правка вручную = кладовщик название уже проверил
+                    setDraft({ ...draft, name: event.target.value, nameChecked: true })
+                  }
                   placeholder="Название из внешней базы"
                 />
+
+                {draft.candidates.length > 1 && (
+                  <div className={styles.candidates}>
+                    <span className={styles.candidatesLabel}>
+                      Базы дали разные названия — выберите верное:
+                    </span>
+                    <div className={styles.candidateList}>
+                      {draft.candidates.map((candidate) => (
+                        <button
+                          key={candidate.name}
+                          type="button"
+                          className={`${styles.candidate} ${
+                            candidate.name === draft.name ? styles.candidateActive : ''
+                          }`}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              name: candidate.name,
+                              brand: candidate.brand || draft.brand,
+                              source: candidate.source || draft.source,
+                              nameChecked: true,
+                            })
+                          }
+                        >
+                          {candidate.name}
+                          {candidate.source ? (
+                            <span className={styles.candidateSource}>{candidate.source}</span>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {draft.source ? (
+                  <Checkbox
+                    checked={draft.nameChecked}
+                    onChange={(event) => setDraft({ ...draft, nameChecked: event.target.checked })}
+                  >
+                    Название верное — завести товар с ним
+                  </Checkbox>
+                ) : null}
 
                 <div className={styles.field}>
                   <label className={styles.label}>Категория</label>
@@ -379,7 +454,11 @@ const StockScanPage = () => {
                 </div>
 
                 <div className={styles.actions}>
-                  <Button onClick={handleReceiveNew} loading={isReceiving} disabled={isReceiving}>
+                  <Button
+                    onClick={handleReceiveNew}
+                    loading={isReceiving}
+                    disabled={isReceiving || !draft.nameChecked}
+                  >
                     Завести и принять на склад
                   </Button>
                   <Button variant="outline" onClick={resetScan} disabled={isReceiving}>

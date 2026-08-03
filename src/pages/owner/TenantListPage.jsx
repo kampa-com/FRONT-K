@@ -67,13 +67,13 @@ const TenantAnalyticsDrawer = ({ tenant, open, onClose }) => {
             </div>
             <div className={styles.analyticsCard}>
               <span className={styles.analyticsLabel}>Продаж проведено</span>
-              <span className={styles.analyticsValue} style={{ color: '#16a34a' }}>
+              <span className={styles.analyticsValue} style={{ color: 'var(--success)' }}>
                 {analytics.sales_completed_count}
               </span>
             </div>
             <div className={styles.analyticsCard}>
               <span className={styles.analyticsLabel}>Черновиков</span>
-              <span className={styles.analyticsValue} style={{ color: '#d97706' }}>
+              <span className={styles.analyticsValue} style={{ color: 'var(--warning)' }}>
                 {analytics.sales_draft_count}
               </span>
             </div>
@@ -93,7 +93,7 @@ const TenantAnalyticsDrawer = ({ tenant, open, onClose }) => {
               <span className={styles.analyticsLabel}>Ошибок системы</span>
               <span
                 className={styles.analyticsValue}
-                style={{ color: analytics.unresolved_errors_count > 0 ? '#dc2626' : '#16a34a' }}
+                style={{ color: analytics.unresolved_errors_count > 0 ? 'var(--danger)' : 'var(--success)' }}
               >
                 {analytics.unresolved_errors_count}
               </span>
@@ -182,7 +182,7 @@ const TenantUsersDrawer = ({ tenant, open, onClose }) => {
       render: (name, u) => (
         <div>
           <div style={{ fontWeight: 600 }}>{name || `${u.first_name || ''} ${u.last_name || ''}`}</div>
-          <div style={{ fontSize: 12, color: '#64748b' }}>{u.email}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{u.email}</div>
         </div>
       ),
     },

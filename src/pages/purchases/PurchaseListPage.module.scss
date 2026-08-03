@@ -96,13 +96,13 @@
 }
 
 .statusAssigned {
-  background-color: rgba(167, 139, 250, 0.15);
-  color: #a78bfa;
+  background-color: rgba(62, 124, 177, 0.15);
+  color: $primary;
 }
 
 .statusTransit {
-  background-color: rgba(103, 232, 249, 0.15);
-  color: #67e8f9;
+  background-color: rgba(183, 189, 198, 0.15);
+  color: $titanium-silver;
 }
 
 .statusArrived {

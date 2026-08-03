@@ -92,7 +92,7 @@ const SalePaymentReviewPage = () => {
             <Spin size="large" />
           </div>
         ) : sales.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Нет заявок на подтверждение оплаты
           </div>
         ) : (
@@ -132,7 +132,7 @@ const SalePaymentReviewPage = () => {
                       <td>{sale.payment_marked_by_name || '-'}</td>
                       <td>
                         <div>{getSaleStatusLabel(sale.status, sale.status_display, sale.submitted_to_admin_at)}</div>
-                        <div style={{ color: '#6b7280', fontSize: '12px' }}>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
                           {getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}
                         </div>
                       </td>

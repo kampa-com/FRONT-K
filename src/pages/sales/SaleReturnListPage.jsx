@@ -459,7 +459,7 @@ const SaleReturnListPage = () => {
             <Spin size="large" />
           </div>
         ) : returns.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Возвратов пока нет
           </div>
         ) : (

@@ -1,3 +1,5 @@
+@use '../../assets/styles/variables' as *;
+
 .container {
   display: flex;
   flex-direction: column;
@@ -20,14 +22,14 @@
 }
 
 .icon {
-  color: #ef4444;
+  color: $danger;
 }
 
 .title {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
+  color: $text-primary;
 }
 
 .stats {
@@ -36,7 +38,9 @@
   gap: 16px;
 }
 
-.statCard {
+// Класс на корне antd-карточки не влияет на её тело — колонку задаём .ant-card-body,
+// иначе подпись и число рендерятся в одну строку.
+.statCard :global(.ant-card-body) {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -45,22 +49,22 @@
 
 .statLabel {
   font-size: 13px;
-  color: #64748b;
+  color: $text-muted;
   font-weight: 500;
 }
 
 .statValue {
   font-size: 26px;
   font-weight: 700;
-  color: #0f172a;
+  color: $text-primary;
 }
 
 .criticalValue {
-  color: #dc2626;
+  color: $danger;
 }
 
 .warningValue {
-  color: #d97706;
+  color: $warning;
 }
 
 .filters {
@@ -88,8 +92,8 @@
 }
 
 .codeBlock {
-  background-color: #0f172a;
-  color: #f8fafc;
+  background-color: $carbon-black;
+  color: $text-primary;
   padding: 12px 16px;
   border-radius: 8px;
   font-family: monospace;
@@ -108,7 +112,7 @@
 .detailLabel {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: $text-muted;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 4px;
@@ -117,7 +121,7 @@
 
 .detailValue {
   font-size: 14px;
-  color: #1e293b;
+  color: $text-primary;
 }
 
 .methodBadge {
@@ -125,7 +129,7 @@
   font-family: monospace;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #e2e8f0;
-  color: #334155;
+  background: $bg-muted;
+  color: $text-secondary;
   margin-right: 8px;
 }

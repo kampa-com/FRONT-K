@@ -1448,7 +1448,7 @@ const SaleEditPage = () => {
                   <tbody>
                     {expenses.length === 0 ? (
                       <tr>
-                        <td colSpan="7" style={{ textAlign: 'center', color: '#6b7280' }}>
+                        <td colSpan="7" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                           Расходов по продаже пока нет
                         </td>
                       </tr>

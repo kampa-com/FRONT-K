@@ -3,6 +3,44 @@
 // Шрифт Inter подключён в main.jsx: @fontsource отдаёт готовые CSS-файлы,
 // а @use в Sass работает только с scss-модулями.
 
+// Палитра, продублированная в CSS-переменные. Нужна там, где до SCSS не
+// дотянуться: inline style={{...}} в JSX. Без неё цвета в разметке приходилось
+// писать хардкодом, и в приложение натекли остатки светлой темы.
+// Источник правды — variables.scss, здесь только проекция.
+:root {
+  // Фирменные цвета
+  --carbon-black: #{$carbon-black};
+  --concrete-grey: #{$concrete-grey};
+  --architectural-grey: #{$architectural-grey};
+  --deep-ocean-blue: #{$deep-ocean-blue};
+  --copper-gold: #{$copper-gold};
+  --titanium-silver: #{$titanium-silver};
+  --sand-white: #{$sand-white};
+
+  // Поверхности
+  --bg-body: #{$bg-body};
+  --bg-card: #{$bg-card};
+  --bg-muted: #{$bg-muted};
+  --border: #{$border};
+
+  // Текст
+  --text-primary: #{$text-primary};
+  --text-secondary: #{$text-secondary};
+  --text-muted: #{$text-muted};
+
+  // Смысловые состояния
+  --primary: #{$primary};
+  --accent: #{$accent};
+  --success: #{$success};
+  --success-bg: #{$success-light};
+  --success-border: #{$success-border};
+  --danger: #{$danger};
+  --danger-bg: #{$danger-light};
+  --warning: #{$warning};
+  --warning-bg: #{$warning-light};
+  --info: #{$info};
+}
+
 * {
   margin: 0;
   padding: 0;

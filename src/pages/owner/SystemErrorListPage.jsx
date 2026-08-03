@@ -81,7 +81,7 @@ const SystemErrorListPage = () => {
       render: (name, item) => (
         <div>
           <div style={{ fontWeight: 600 }}>{name || '—'}</div>
-          {item.user_email && <div style={{ fontSize: 12, color: '#64748b' }}>{item.user_email}</div>}
+          {item.user_email && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{item.user_email}</div>}
         </div>
       ),
     },
@@ -102,7 +102,7 @@ const SystemErrorListPage = () => {
       ellipsis: true,
       render: (msg) => (
         <Tooltip title={msg}>
-          <span style={{ color: '#ef4444', fontFamily: 'monospace', fontSize: 13 }}>{msg}</span>
+          <span style={{ color: 'var(--danger)', fontFamily: 'monospace', fontSize: 13 }}>{msg}</span>
         </Tooltip>
       ),
     },
@@ -302,7 +302,7 @@ const SystemErrorListPage = () => {
 
             <div className={styles.detailRow}>
               <span className={styles.detailLabel}>IP и User-Agent</span>
-              <div className={styles.detailValue} style={{ fontSize: 13, color: '#64748b' }}>
+              <div className={styles.detailValue} style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                 IP: {selectedError.ip_address || '—'}
                 <br />
                 User-Agent: {selectedError.user_agent || '—'}
@@ -311,7 +311,7 @@ const SystemErrorListPage = () => {
 
             <div className={styles.detailRow}>
               <span className={styles.detailLabel}>Текст ошибки (Message)</span>
-              <div style={{ color: '#ef4444', fontWeight: 600, fontFamily: 'monospace' }}>
+              <div style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace' }}>
                 {selectedError.message}
               </div>
             </div>
@@ -334,16 +334,16 @@ const SystemErrorListPage = () => {
               <div
                 className={styles.detailRow}
                 style={{
-                  background: '#f0fdf4',
+                  background: 'var(--success-bg)',
                   padding: 12,
                   borderRadius: 8,
-                  border: '1px solid #bbf7d0',
+                  border: '1px solid var(--success-border)',
                 }}
               >
-                <span className={styles.detailLabel} style={{ color: '#166534' }}>
+                <span className={styles.detailLabel} style={{ color: 'var(--success)' }}>
                   Информация о решении
                 </span>
-                <div style={{ fontSize: 13, color: '#14532d' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                   <strong>Решено пользователем:</strong> {selectedError.resolved_by_email || '—'}
                   <br />
                   <strong>Дата решения:</strong> {formatDate(selectedError.resolved_at)}

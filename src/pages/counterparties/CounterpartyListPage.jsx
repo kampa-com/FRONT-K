@@ -465,7 +465,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
               <Spin size="large" />
             </div>
           ) : paginatedParties.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+            <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
               {searchTerm ? 'Ничего не найдено' : emptyText}
             </div>
           ) : (

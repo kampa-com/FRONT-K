@@ -39,7 +39,9 @@
   gap: $spacing-md;
 }
 
-.statCard {
+// Класс попадает на корень antd-карточки, а подпись и число лежат в .ant-card-body.
+// Колонку задаём телу, иначе они склеиваются в одну строку: «Всего компаний1».
+.statCard :global(.ant-card-body) {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
@@ -125,8 +127,8 @@
 }
 
 .analyticsCard {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: $bg-muted;
+  border: 1px solid $border;
   border-radius: 8px;
   padding: 12px;
   display: flex;
@@ -136,12 +138,12 @@
 
 .analyticsLabel {
   font-size: 12px;
-  color: #64748b;
+  color: $text-muted;
 }
 
 .analyticsValue {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: $text-primary;
 }
 

@@ -235,7 +235,7 @@ const SaleListPage = () => {
     return (
       <div className={styles.container}>
         <Card>
-          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
             Общий список продаж недоступен для вашей роли. Используйте кабинет доставок или главную страницу.
           </div>
         </Card>
@@ -312,11 +312,11 @@ const SaleListPage = () => {
             <Spin size="large" />
           </div>
         ) : error ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#b91c1c' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--danger)' }}>
             {getApiErrorMessage(error, 'Ошибка при загрузке продаж')}
           </div>
         ) : sales.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Список продаж пуст
           </div>
         ) : (
@@ -459,7 +459,7 @@ const SaleListPage = () => {
                       <td>
                         {sale.customer_name || '-'}
                         {sale.customer_phone ? (
-                          <div style={{ color: '#6b7280', fontSize: '12px' }}>{sale.customer_phone}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{sale.customer_phone}</div>
                         ) : null}
                       </td>
                       <td>{getDeliveryResponsibleLabel(sale)}</td>

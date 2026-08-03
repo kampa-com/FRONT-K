@@ -198,7 +198,7 @@ const WarehouseReceivingPage = () => {
       ) : purchases.length === 0 ? (
         <Card>
           <CardContent>
-            <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
               Нет закупок, готовых к приемке
             </div>
           </CardContent>
@@ -233,7 +233,7 @@ const WarehouseReceivingPage = () => {
                       >
                         {purchase.status_display || getPurchaseStatusLabel(purchase.status)}
                       </span>
-                      <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px' }}>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>
                         {purchase.status || '-'}
                       </div>
                     </td>
@@ -241,7 +241,7 @@ const WarehouseReceivingPage = () => {
                     <td>
                       {getPurchaseItems(purchase).length}
                       {getPurchaseItems(purchase).length > 0 ? (
-                        <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px' }}>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>
                           {getPurchaseItems(purchase)
                             .slice(0, 2)
                             .map((item, index) => getItemName(item, index))
@@ -305,7 +305,7 @@ const WarehouseReceivingPage = () => {
       >
         {partialPurchase ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ color: '#6b7280', fontSize: '14px' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
               Всё, что не будет принято, автоматически уйдет в черновик возврата поставщику.
             </div>
 

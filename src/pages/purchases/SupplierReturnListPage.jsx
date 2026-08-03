@@ -339,7 +339,7 @@ const SupplierReturnListPage = () => {
             <Spin size="large" />
           </div>
         ) : supplierReturns.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Возвратов поставщику пока нет
           </div>
         ) : (
@@ -565,7 +565,7 @@ const SupplierReturnListPage = () => {
                             <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
                               {product?.sku && <div className={styles.muted}>SKU: {product.sku}</div>}
                               {stock !== null && (
-                                <div className={styles.muted} style={isLowStock(stock) ? { color: '#b91c1c', fontWeight: 700 } : undefined}>
+                                <div className={styles.muted} style={isLowStock(stock) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>
                                   Остаток: {stock.toLocaleString('ru-RU')} {unitLabel}
                                 </div>
                               )}

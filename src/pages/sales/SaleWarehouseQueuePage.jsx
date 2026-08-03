@@ -56,7 +56,7 @@ const SaleWarehouseQueuePage = () => {
             <Spin size="large" />
           </div>
         ) : sales.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Нет продаж, ожидающих выгрузки
           </div>
         ) : (

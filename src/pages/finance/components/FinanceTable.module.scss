@@ -69,7 +69,8 @@
 .total {
   td {
     font-weight: $font-bold;
-    color: $text-primary;
+    // Итоговая строка — Copper Gold, как сумма чека на кассе
+    color: $accent;
     background-color: $bg-muted;
   }
 

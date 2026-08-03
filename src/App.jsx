@@ -46,7 +46,9 @@ const antdTheme = {
       defaultColor: '#e6e1d6',
       defaultBorderColor: '#3a3f46',
       defaultHoverBg: '#2a2e33',
-      defaultHoverColor: '#ffffff',
+      // Не чистый белый: на Carbon Black он бьёт по глазам, а в палитре
+      // роль «самого светлого» держит Sand White.
+      defaultHoverColor: '#f2eee7',
       defaultHoverBorderColor: '#5a6169',
       defaultShadow: 'none',
       fontWeight: 500,

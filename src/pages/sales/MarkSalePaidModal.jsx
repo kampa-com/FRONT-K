@@ -54,8 +54,8 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
       destroyOnHidden
     >
       <div style={{ display: 'grid', gap: 12 }}>
-        <div style={{ color: '#6b7280' }}>
-          Сумма продажи: <strong style={{ color: '#111827' }}>{formatAmount(totalAmount)}</strong>
+        <div style={{ color: 'var(--text-muted)' }}>
+          Сумма продажи: <strong style={{ color: 'var(--text-primary)' }}>{formatAmount(totalAmount)}</strong>
         </div>
         <label style={{ display: 'grid', gap: 6 }}>
           <span>Сколько денег фактически получил агент</span>

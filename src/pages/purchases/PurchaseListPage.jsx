@@ -238,7 +238,7 @@ const PurchaseListPage = () => {
     return (
       <div className={styles.container}>
         <Card>
-          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
             Общий список закупок недоступен для вашей роли.
           </div>
         </Card>
@@ -322,7 +322,7 @@ const PurchaseListPage = () => {
             <Spin size="large" />
           </div>
         ) : purchases.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: '#999' }}>
+          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
             Список закупок пуст
           </div>
         ) : (

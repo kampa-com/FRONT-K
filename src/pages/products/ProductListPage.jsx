@@ -115,7 +115,7 @@ const ProductListPage = () => {
       <div className={styles.container}>
         <Card>
           <CardContent>
-            <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
               Каталог товаров недоступен для вашей роли.
             </div>
           </CardContent>
