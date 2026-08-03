@@ -4,20 +4,23 @@
   border-radius: $border-radius-lg;
   border: 1px solid $border-color;
   background-color: $bg-card;
-  box-shadow: $shadow-sm;
+  box-shadow: $shadow-md;
 }
 
 .header {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: $spacing-lg;
+  padding: $spacing-lg $spacing-lg $spacing-md;
 }
 
+// Заголовок карточки — не «баннер»: спокойный размер и вес.
+// Иерархию на экране держат сумма и кнопки, а не подписи к блокам.
 .title {
-  font-size: $font-2xl;
+  font-size: $font-lg;
   font-weight: $font-semibold;
-  line-height: 1;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 

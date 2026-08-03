@@ -297,6 +297,7 @@ const HomePage = () => {
     const sales = data?.sales || {};
     const returns = data?.returns || {};
 
+
     return (
       <>
         <div className={styles.hero}>

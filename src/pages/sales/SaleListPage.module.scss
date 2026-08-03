@@ -154,13 +154,18 @@
 .filterBar {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
-  margin-bottom: $spacing-md;
+  // Переносим фильтры на вторую строку вместо того, чтобы сжимать их
+  // до нечитаемых «Н…», «Кл…» на узком экране.
   flex-wrap: wrap;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
 
-  :global(.ant-select) {
+  :global(.ant-input),
+  :global(.ant-select),
+  :global(.ant-picker) {
     width: 100%;
-    max-width: 160px;
+    min-width: 170px;
+    max-width: 220px;
   }
 
   @media (max-width: 767px) {

@@ -148,16 +148,21 @@
 .filterBar {
   display: flex;
   align-items: center;
+  // Переносим фильтры на вторую строку вместо того, чтобы сжимать их
+  // до нечитаемых обрезков на узком экране.
+  flex-wrap: wrap;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
 
   :global(.ant-input) {
     width: 100%;
+    min-width: 170px;
     max-width: 220px;
   }
 
   :global(.ant-select) {
     width: 100%;
+    min-width: 170px;
     max-width: 220px;
   }
 }

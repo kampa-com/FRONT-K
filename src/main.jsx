@@ -2,6 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from '@store/store';
+// Inter — фирменный шрифт. Хостим у себя, а не тянем с Google Fonts:
+// касса должна открываться и без интернета.
+// Вариативная версия: один файл на все начертания 100–900 вместо четырёх
+// отдельных весов, каждый из которых тянул 7 наборов символов (56 файлов).
+import '@fontsource-variable/inter/wght.css';
 import App from './App.jsx';
 import './assets/styles/global.scss';
 

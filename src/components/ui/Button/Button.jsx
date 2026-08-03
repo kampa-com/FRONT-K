@@ -1,42 +1,39 @@
 import { Button as AntButton } from 'antd';
 import { forwardRef } from 'react';
 
-// Нативные типы <button>. Если в проп type пришёл один из них, это HTML-тип
-// (управляет сабмитом формы) → отдаём его antd как htmlType, а не как стиль.
-const NATIVE_BUTTON_TYPES = ['submit', 'reset', 'button'];
+const Button = forwardRef(({ variant = 'primary', size = 'default', danger = false, type, htmlType, ...props }, ref) => {
+  const antdType = {
+    primary: 'primary',
+    secondary: 'default',
+    destructive: 'primary',
+    outline: 'default',
+    ghost: 'ghost',
+    link: 'link',
+  };
 
-const Button = forwardRef(
-  ({ variant = 'primary', size = 'default', danger = false, type, htmlType, ...props }, ref) => {
-    const antdType = {
-      primary: 'primary',
-      secondary: 'default',
-      destructive: 'primary',
-      outline: 'default',
-      ghost: 'ghost',
-      link: 'link',
-    };
+  const antdSize = {
+    default: 'middle',
+    sm: 'small',
+    lg: 'large',
+  };
 
-    const antdSize = {
-      default: 'middle',
-      sm: 'small',
-      lg: 'large',
-    };
+  const isDanger = variant === 'destructive' || danger;
 
-    const isDanger = variant === 'destructive' || danger;
-    const isNativeType = NATIVE_BUTTON_TYPES.includes(type);
+  const isHtmlType = type === 'submit' || type === 'button' || type === 'reset';
+  const resolvedHtmlType = htmlType || (isHtmlType ? type : undefined);
+  const resolvedType = isHtmlType ? antdType[variant] : (type || antdType[variant]);
 
-    return (
-      <AntButton
-        ref={ref}
-        type={isNativeType ? antdType[variant] : type ?? antdType[variant]}
-        htmlType={htmlType ?? (isNativeType ? type : undefined)}
-        size={antdSize[size]}
-        danger={isDanger}
-        {...props}
-      />
-    );
-  }
-);
+  return (
+    <AntButton
+      ref={ref}
+      type={resolvedType}
+      htmlType={resolvedHtmlType}
+      size={antdSize[size]}
+      danger={isDanger}
+      {...props}
+    />
+  );
+});
 
 Button.displayName = 'Button';
 

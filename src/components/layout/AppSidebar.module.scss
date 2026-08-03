@@ -5,7 +5,7 @@
   top: 0;
   height: 100vh;
   border-right: 1px solid $border-color;
-  background-color: $bg-card;
+  background-color: white;
   transition: $transition;
   z-index: 20;
 
@@ -83,9 +83,6 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    // Иконки навигации всегда серые — даже у активного пункта
-    // (акцент активного даёт медная полоса слева + подсветка фона).
-    color: $text-secondary;
   }
 
   span {
