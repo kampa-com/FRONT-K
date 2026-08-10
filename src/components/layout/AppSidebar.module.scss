@@ -212,10 +212,11 @@
   }
 
   &.active {
-    border-left-color: $primary;
-    color: $primary;
+    // Тот же медный акцент, что и у пунктов верхнего уровня
+    border-left-color: $accent;
+    color: $accent;
     font-weight: $font-semibold;
-    background-color: $primary-light;
+    background-color: $accent-soft;
 
     svg {
       opacity: 1;

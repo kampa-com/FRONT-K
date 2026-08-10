@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -189,8 +189,23 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     }
   };
 
-  const isLinkActive = (to) =>
-    location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'));
+  // Все адреса меню, включая вложенные пункты групп.
+  const allLinks = useMemo(
+    () => menuItems.flatMap((item) => (item.type === 'group' ? item.items.map((child) => child.to) : item.to || [])),
+    []
+  );
+
+  // Подсвечиваем только самое точное совпадение. Иначе на /sales/returns
+  // горел бы и «Список продаж» (/sales), потому что это префикс адреса.
+  const activeLink = useMemo(() => {
+    const matches = allLinks.filter(
+      (to) => location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'))
+    );
+
+    return matches.sort((left, right) => right.length - left.length)[0] || null;
+  }, [allLinks, location.pathname]);
+
+  const isLinkActive = (to) => to === activeLink;
 
   const isGroupActive = (group) =>
     group.items?.some((child) => isLinkActive(child.to));

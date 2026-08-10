@@ -37,7 +37,9 @@
   // Вкладки прикреплены к верху при прокрутке
   :global(.ant-tabs-nav) {
     margin-bottom: 0;
-    background: white;
+    // Панель вкладок липкая, поэтому ей нужен непрозрачный фон —
+    // но фон поверхности, а не белый: на тёмной теме он резал глаза.
+    background-color: $bg-card;
     border-bottom: 1px solid $border;
     padding: 0 $spacing-md;
     position: sticky;

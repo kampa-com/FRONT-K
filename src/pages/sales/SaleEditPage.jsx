@@ -191,7 +191,11 @@ const SaleEditPage = () => {
   });
   const [fetchProductById] = useLazyGetProductByIdQuery();
   const [fetchCustomerById] = useLazyGetCustomerByIdQuery();
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
+  // Список сотрудников закрыт для кассира/агента — не дёргаем эндпоинт впустую
+  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
+    { page_size: 100 },
+    { skip: !isAdminSaleRole(currentUser?.role) }
+  );
   const [updateSale, { isLoading: isUpdating }] = useUpdateSaleMutation();
   const [setSaleStatus, { isLoading: isSettingStatus }] = useSetSaleStatusMutation();
   const [confirmSale, { isLoading: isConfirmingSale }] = useConfirmSaleMutation();

@@ -68,7 +68,7 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
             step={100}
             stringMode
             style={{ width: '100%' }}
-            addonAfter="KGS"
+            suffix="KGS"
             placeholder="Введите сумму"
           />
         </label>

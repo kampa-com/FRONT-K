@@ -32,23 +32,50 @@ export const getWebSocketPrintUrl = (token) => {
  * Хук для подключения к серверу печати чеков по WebSocket.
  * Принимает опциональный каллбэк onReceiptReceived(data).
  */
+// Пока бэкенд не поднял /ws/print/, соединение выключено флагом: неудачное
+// рукопожатие браузер логирует красным сам, из JS это не подавить. Включается
+// через VITE_PRINT_SOCKET=on в .env, когда эндпоинт появится.
+const isPrintSocketEnabled = () =>
+  String(import.meta.env.VITE_PRINT_SOCKET || '').toLowerCase() === 'on';
+
+// Сколько раз пробуем достучаться, прежде чем признать сервис печати недоступным.
+// Без этого при выключенном ws-эндпоинте (404) хук стучался каждые 5 секунд вечно
+// и заваливал консоль ошибками.
+const MAX_ATTEMPTS = 5;
+const BASE_RECONNECT_DELAY = 5000;
+const MAX_RECONNECT_DELAY = 60000;
+
 export const useReceiptPrintSocket = (onReceiptReceived) => {
   const token = useSelector(selectAccessToken);
-  const [status, setStatus] = useState('disconnected'); // 'connecting' | 'connected' | 'disconnected'
+  // 'connecting' | 'connected' | 'disconnected' | 'unavailable'
+  const [status, setStatus] = useState('disconnected');
   const [connectionInfo, setConnectionInfo] = useState(null);
   const [lastReceipt, setLastReceipt] = useState(null);
 
   const socketRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   const onReceiptRef = useRef(onReceiptReceived);
+  // Считаем неудачи подряд: успешное открытие обнуляет счётчик
+  const failedAttemptsRef = useRef(0);
+  const gaveUpRef = useRef(false);
 
   useEffect(() => {
     onReceiptRef.current = onReceiptReceived;
   }, [onReceiptReceived]);
 
   const connect = useCallback(() => {
+    if (!isPrintSocketEnabled()) {
+      setStatus('unavailable');
+      return;
+    }
+
     if (!token) {
       setStatus('disconnected');
+      return;
+    }
+
+    // Сдались после серии неудач — новые попытки только по кнопке reconnect
+    if (gaveUpRef.current) {
       return;
     }
 
@@ -67,6 +94,7 @@ export const useReceiptPrintSocket = (onReceiptReceived) => {
 
       ws.onopen = () => {
         setStatus('connected');
+        failedAttemptsRef.current = 0;
         if (reconnectTimerRef.current) {
           clearTimeout(reconnectTimerRef.current);
           reconnectTimerRef.current = null;
@@ -90,20 +118,38 @@ export const useReceiptPrintSocket = (onReceiptReceived) => {
         }
       };
 
-      ws.onerror = (error) => {
-        console.warn('Ошибка WebSocket соединения печати чеков:', error);
-      };
+      // Само по себе событие ошибки ничего не сообщает (браузер прячет детали),
+      // а лог на каждую попытку только засоряет консоль — разбираемся в onclose.
+      ws.onerror = () => {};
 
       ws.onclose = (event) => {
-        setStatus('disconnected');
         socketRef.current = null;
 
-        // Автоматический реконнект через 5 секунд при нештатном закрытии
-        if (!event.wasClean && token) {
-          reconnectTimerRef.current = setTimeout(() => {
-            connect();
-          }, 5000);
+        if (event.wasClean || !token) {
+          setStatus('disconnected');
+          return;
         }
+
+        failedAttemptsRef.current += 1;
+
+        if (failedAttemptsRef.current >= MAX_ATTEMPTS) {
+          gaveUpRef.current = true;
+          setStatus('unavailable');
+          console.warn(
+            `Сервис печати чеков недоступен (${MAX_ATTEMPTS} неудачных попыток). ` +
+              'Автоподключение остановлено — печать доступна из карточки продажи.'
+          );
+          return;
+        }
+
+        setStatus('disconnected');
+
+        // Растущая пауза: 5с, 10с, 20с… не дольше минуты
+        const delay = Math.min(
+          BASE_RECONNECT_DELAY * 2 ** (failedAttemptsRef.current - 1),
+          MAX_RECONNECT_DELAY
+        );
+        reconnectTimerRef.current = setTimeout(connect, delay);
       };
     } catch (err) {
       console.error('Не удалось открыть WebSocket соединение:', err);
@@ -129,12 +175,20 @@ export const useReceiptPrintSocket = (onReceiptReceived) => {
     setLastReceipt(null);
   }, []);
 
+  // Ручное переподключение сбрасывает счётчик — иначе кнопка не работала бы
+  // после того, как хук признал сервис недоступным.
+  const reconnect = useCallback(() => {
+    failedAttemptsRef.current = 0;
+    gaveUpRef.current = false;
+    connect();
+  }, [connect]);
+
   return {
     status,
     connectionInfo,
     lastReceipt,
     clearLastReceipt,
-    reconnect: connect,
+    reconnect,
   };
 };
 

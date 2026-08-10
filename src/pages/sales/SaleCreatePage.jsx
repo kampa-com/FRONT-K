@@ -21,7 +21,7 @@ import {
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import { PRICE_TYPE_LABELS, PRICE_TYPE_OPTIONS, getProductPrice } from '@/utils/pricing';
 import { selectCurrentUser } from '@/store/slices/authSlice';
-import { showApiErrors as showSaleApiErrors } from './saleWorkflow';
+import { isAdminSaleRole, showApiErrors as showSaleApiErrors } from './saleWorkflow';
 import styles from './SaleCreatePage.module.scss';
 
 const createTempItemId = () => `tmp-sale-item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -121,7 +121,13 @@ const SaleCreatePage = () => {
     ...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
     ...(formData.warehouse ? { warehouse: formData.warehouse } : {}),
   });
-  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery({ page_size: 100 });
+  // Справочник сотрудников доступен только руководству: кассиру и агенту
+  // бэкенд отвечает 403, а список агентов им и не показывается.
+  const canListUsers = isAdminSaleRole(currentUser?.role);
+  const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery(
+    { page_size: 100 },
+    { skip: !canListUsers }
+  );
   const [getCustomerById] = useLazyGetCustomerByIdQuery();
   const [createSale, { isLoading: isCreating }] = useCreateSaleMutation();
   const [confirmSale, { isLoading: isConfirming }] = useConfirmSaleMutation();

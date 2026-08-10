@@ -49,6 +49,9 @@ export default defineConfig({
       VITE_API_BASE_URL: 'http://api.test',
     },
     include: ['src/**/*.{test,spec}.{js,jsx}'],
+    // Рендер страницы с antd в jsdom занимает секунды, а полный прогон
+    // грузит машину — дефолтных 5 с не хватало и тесты падали по таймауту.
+    testTimeout: 20000,
     coverage: {
       reporter: ['text', 'html'],
       include: ['src/**/*.{js,jsx}'],

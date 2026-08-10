@@ -159,18 +159,22 @@ textarea {
 }
 
 // Нативные (не-antd) поля ввода: браузер по умолчанию рисует их белыми —
-// принудительно даём тёмный фон и светлый текст. У antd-полей выше специфичность
-// (класс .ant-input), поэтому их тёмная тема из ConfigProvider не ломается.
-textarea,
-input:not([type='checkbox']):not([type='radio']):not([type='range']),
-select {
+// принудительно даём тёмный фон и светлый текст.
+//
+// Элементы antd исключены по [class*='ant-']: у составных полей (иконка-суффикс,
+// кнопка поиска) внутренний <input class="ant-input"> должен быть прозрачным и
+// растягиваться на всю обёртку. Когда правило красило и его, он рисовал вторую,
+// более светлую коробку внутри рамки — поле выглядело «недозаполненным».
+textarea:not([class*='ant-']),
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([class*='ant-']),
+select:not([class*='ant-']) {
   background-color: $bg-muted;
   color: $text-primary;
   border-color: $border;
 }
 
-textarea::placeholder,
-input::placeholder {
+textarea:not([class*='ant-'])::placeholder,
+input:not([class*='ant-'])::placeholder {
   color: $text-muted;
 }
 
@@ -219,6 +223,26 @@ input::placeholder {
 
 :where(textarea.ant-input) {
   min-height: 96px;
+}
+
+// Составные поля — Input.Search, поля с addon-кнопкой, Space.Compact.
+// Высоту и скругление там держит внешняя обёртка, а внутренний .ant-input
+// получал от правил выше и свой min-height, и свой радиус — и рисовался
+// отдельной коробкой внутри рамки (поиск в списке сотрудников).
+:where(.ant-input-group) :where(.ant-input),
+:where(.ant-input-affix-wrapper) :where(.ant-input) {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: inherit;
+}
+
+// …но сама группа должна совпадать по высоте с обычными полями,
+// иначе поиск получается ниже соседних инпутов и кнопок.
+:where(.ant-input-group) > :where(.ant-input, .ant-input-affix-wrapper),
+:where(.ant-input-group) :where(.ant-input-search-button),
+:where(.ant-input-group-addon) :where(.ant-btn) {
+  height: 46px;
 }
 
 // Utility classes

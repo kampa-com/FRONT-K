@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { Pagination, Select, Spin, Tag, message } from 'antd';
 import { Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
-import { useDeleteProductMutation, useGetProductsQuery } from '@/api/productApi';
+import {
+  useDeleteProductMutation,
+  useGetCategoriesQuery,
+  useGetProductsQuery,
+} from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { getRows, getTotal } from '@/utils/apiList';
@@ -66,6 +70,7 @@ const ProductListPage = () => {
   const currentUser = useSelector(selectCurrentUser);
   const [searchText, setSearchText] = useState('');
   const [warehouseFilter, setWarehouseFilter] = useState(undefined);
+  const [categoryFilter, setCategoryFilter] = useState(undefined);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const canManageProducts = ['super_admin', 'company_admin', 'manager'].includes(currentUser?.role);
@@ -78,15 +83,21 @@ const ProductListPage = () => {
       page_size: pageSize,
       search: searchText,
       ...(warehouseFilter ? { warehouse: warehouseFilter } : {}),
+      ...(categoryFilter ? { category: categoryFilter } : {}),
     },
     { skip: !canAccessProducts }
   );
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery(undefined, {
     skip: !canAccessProducts,
   });
+  const { data: categoriesData, isLoading: isLoadingCategories } = useGetCategoriesQuery(
+    { page_size: 200 },
+    { skip: !canAccessProducts }
+  );
 
   const [deleteProduct] = useDeleteProductMutation();
   const warehouses = getRows(warehousesData);
+  const categories = getRows(categoriesData);
   const products = getRows(data);
   const totalProducts = getTotal(data);
 
@@ -173,6 +184,23 @@ const ProductListPage = () => {
               options={warehouses.map((warehouse) => ({
                 value: warehouse.id,
                 label: warehouse.name,
+              }))}
+            />
+            <Select
+              placeholder="Категория"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              value={categoryFilter}
+              loading={isLoadingCategories}
+              onChange={(value) => {
+                setPage(1);
+                setCategoryFilter(value);
+              }}
+              className={styles.warehouseFilter}
+              options={categories.map((category) => ({
+                value: category.id,
+                label: category.name,
               }))}
             />
           </div>

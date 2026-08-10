@@ -110,16 +110,28 @@ describe('Финансовая сводка', () => {
   });
 
   it('смена периода перезапрашивает данные с новыми датами', async () => {
-    const { calls } = renderPage();
-    await screen.findByText('Остаток на конец периода');
-    const before = calls.length;
+    // Дату фиксируем: в первую неделю месяца «7 дней» совпадает с «текущим
+    // месяцем», параметры запроса не меняются и RTK отдаёт кеш — тест падал бы
+    // в зависимости от числа календаря.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-07-15T10:00:00'));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    await userEvent.setup().click(screen.getByText('7 дней'));
+    try {
+      const { calls } = renderPage();
+      await screen.findByText('Остаток на конец периода');
+      const before = calls.length;
 
-    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
-    const last = calls.filter((call) => call.pathname === '/transactions/').at(-1);
-    expect(last.query.date_from).not.toBe(last.query.date_to);
-    expect(last.query.page_size).toBe('1000');
+      await user.click(screen.getByText('7 дней'));
+
+      await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+      const last = calls.filter((call) => call.pathname === '/transactions/').at(-1);
+      expect(last.query.date_from).toBe('2026-07-09');
+      expect(last.query.date_to).toBe('2026-07-15');
+      expect(last.query.page_size).toBe('1000');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('пустые данные: отчёт предлагает завести кассу', async () => {

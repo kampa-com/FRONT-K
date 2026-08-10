@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input, Space, Table, Tag, message } from 'antd';
-import { Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
 import { useDeleteUserMutation, useGetUsersQuery } from '@/api/userApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import { PRICE_TYPE_LABELS } from '@/utils/pricing';
@@ -169,17 +169,17 @@ const UserListPage = () => {
       </div>
 
       <div className={styles.filters}>
-        <Input.Search
-          placeholder={'Поиск по имени или email'}
+        {/* Обычный Input с иконкой вместо Input.Search: antd строит Search
+            на устаревшем addonAfter и пишет предупреждение в консоль. */}
+        <Input
+          placeholder="Поиск по имени или email"
+          value={searchText}
           onChange={(event) => {
             setPage(1);
             setSearchText(event.target.value);
           }}
-          onSearch={(value) => {
-            setPage(1);
-            setSearchText(value);
-          }}
           className={styles.search}
+          suffix={<Search size={16} />}
           allowClear
         />
       </div>

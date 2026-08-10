@@ -108,7 +108,8 @@ beforeEach(() => {
     // Шум окружения, а не код страниц:
     // - предупреждения react-router v7 и act() из тестовой обвязки;
     // - jsdom не умеет getComputedStyle с псевдоэлементом (antd Wave-эффект);
-    // - deprecation внутри antd Input.Search (в нашем коде addonAfter больше нет).
+    // - addonAfter ругается сама antd: так устроен её Input.Search.
+    //   В нашем коде этого пропа нет — проверено grep'ом по src.
     if (
       /React Router Future Flag|not wrapped in act|validateDOMNesting|getComputedStyle|addonAfter` is deprecated/.test(
         text

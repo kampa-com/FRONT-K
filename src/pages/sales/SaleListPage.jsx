@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   Printer,
+  Search as SearchIcon,
   ShoppingCart,
   Trash2,
   Truck,
@@ -271,6 +272,7 @@ const SaleListPage = () => {
             }}
             allowClear
             className={styles.searchInput}
+            suffix={<SearchIcon size={16} />}
           />
           <AntInput
             type="date"
