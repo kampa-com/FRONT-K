@@ -4,6 +4,7 @@ const initialState = {
   sidebarCollapsed: false,
   theme: localStorage.getItem('theme') || 'light',
   language: localStorage.getItem('language') || 'ru',
+  notificationsEnabled: localStorage.getItem('notificationsEnabled') !== 'false',
   notifications: [],
 };
 
@@ -25,9 +26,16 @@ const uiSlice = createSlice({
       state.language = action.payload;
       localStorage.setItem('language', action.payload);
     },
+    setNotificationsEnabled: (state, action) => {
+      state.notificationsEnabled = Boolean(action.payload);
+      localStorage.setItem('notificationsEnabled', String(state.notificationsEnabled));
+    },
     addNotification: (state, action) => {
+      // Date.now() давал одинаковый id двум уведомлениям из одного ответа
+      // сервера, и removeNotification гасил сразу оба.
+      state.nextNotificationId = (state.nextNotificationId || 0) + 1;
       state.notifications.push({
-        id: Date.now(),
+        id: `n-${state.nextNotificationId}`,
         ...action.payload,
       });
     },
@@ -47,12 +55,14 @@ export const {
   setSidebarCollapsed,
   setTheme,
   setLanguage,
+  setNotificationsEnabled,
   addNotification,
   removeNotification,
   clearNotifications,
 } = uiSlice.actions;
 
 export const selectSidebarCollapsed = (state) => state.ui.sidebarCollapsed;
+export const selectNotificationsEnabled = (state) => state.ui.notificationsEnabled;
 export const selectTheme = (state) => state.ui.theme;
 export const selectLanguage = (state) => state.ui.language;
 export const selectNotifications = (state) => state.ui.notifications;

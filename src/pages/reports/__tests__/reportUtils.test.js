@@ -70,7 +70,11 @@ describe('reportUtils — общий разбор отчётов', () => {
   });
 
   it('форматирование денег и чисел', () => {
-    expect(formatMoney('1000')).toBe(`1${String.fromCharCode(160)}000 KGS`);
+    const nbsp = String.fromCharCode(160);
+    expect(formatMoney('1000')).toBe(`1${nbsp}000,00 KGS`);
+    // Копейки не теряются: без minimumFractionDigits суммы в отчётах
+    // расходились с документами (1 234,5 вместо 1 234,50).
+    expect(formatMoney('1234.5')).toBe(`1${nbsp}234,50 KGS`);
     expect(toNumber(undefined)).toBe(0);
     expect(monthStart()).toMatch(/^\d{4}-\d{2}-01$/);
   });

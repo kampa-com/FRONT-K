@@ -1,8 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { expect, it, vi } from 'vitest';
 import { apiSlice } from '@api/apiSlice';
-import authReducer from '@store/slices/authSlice';
-import uiReducer from '@store/slices/uiSlice';
+import rootReducer from '@store/rootReducer';
 
 // Подключаем все модули эндпоинтов — они инжектятся в общий apiSlice.
 import '@api/authApi';
@@ -24,13 +23,11 @@ import '@api/warehouseApi';
 
 export const API_BASE = 'http://api.test';
 
+// Тот же rootReducer, что и в приложении: сброс кэша при смене пользователя
+// должен проверяться на реальном поведении стора, а не на его копии.
 export const createTestStore = (preloadedState) =>
   configureStore({
-    reducer: {
-      [apiSlice.reducerPath]: apiSlice.reducer,
-      auth: authReducer,
-      ui: uiReducer,
-    },
+    reducer: rootReducer,
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(apiSlice.middleware),
     preloadedState,
   });

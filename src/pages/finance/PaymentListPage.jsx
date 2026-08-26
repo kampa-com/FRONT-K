@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
-import { Form, Modal, Pagination, Select, Spin, message } from 'antd';
+import { Alert, Form, Modal, Pagination, Select, Spin, message } from 'antd';
 import { Plus, Wallet } from 'lucide-react';
 import {
   useCreateExpenseMutation,
@@ -13,6 +13,7 @@ import {
 import { useGetPurchasesQuery } from '@/api/purchaseApi';
 import { useGetSalesQuery } from '@/api/saleApi';
 import { getRows, getTotal } from '@/utils/apiList';
+import { getApiErrorMessages } from '@/utils/apiError';
 import styles from './PaymentListPage.module.scss';
 import { today } from '@utils/date';
 
@@ -88,18 +89,38 @@ const PaymentListPage = () => {
     [transactionFilters, transactionsPage, transactionsPageSize]
   );
 
-  const { data: paymentsData, isLoading: isLoadingPayments } = useGetPaymentsQuery(paymentsQueryParams);
-  const { data: transactionsData, isLoading: isLoadingTransactions } = useGetTransactionsQuery(
-    transactionsQueryParams
-  );
-  const { data: expensesData, isLoading: isLoadingExpenses } = useGetExpensesQuery({
+  const {
+    data: paymentsData,
+    isLoading: isLoadingPayments,
+    error: paymentsError,
+  } = useGetPaymentsQuery(paymentsQueryParams);
+  const {
+    data: transactionsData,
+    isLoading: isLoadingTransactions,
+    error: transactionsError,
+  } = useGetTransactionsQuery(transactionsQueryParams);
+  const {
+    data: expensesData,
+    isLoading: isLoadingExpenses,
+    error: expensesError,
+  } = useGetExpensesQuery({
     page: expensesPage,
     page_size: expensesPageSize,
     ordering: '-date',
   });
-  const { data: cashboxesData, isLoading: isLoadingCashboxes } = useGetCashboxesQuery({ page_size: 200 });
-  const { data: salesData } = useGetSalesQuery({ page_size: 200 });
-  const { data: purchasesData } = useGetPurchasesQuery({ page_size: 200 });
+  const {
+    data: cashboxesData,
+    isLoading: isLoadingCashboxes,
+    error: cashboxesError,
+  } = useGetCashboxesQuery({ page_size: 200 });
+  const { data: salesData, error: salesError } = useGetSalesQuery({ page_size: 200 });
+  const { data: purchasesData, error: purchasesError } = useGetPurchasesQuery({ page_size: 200 });
+
+  // Ни один запрос страницы не разбирал error, поэтому при 500 бухгалтер видел
+  // пустые таблицы («Прочих расходов пока нет») и делал вывод, что денег не
+  // поступало. Пустой список и недоступный сервер — разные вещи.
+  const loadError =
+    paymentsError || transactionsError || expensesError || cashboxesError || salesError || purchasesError;
   const [createPayment, { isLoading: isCreating }] = useCreatePaymentMutation();
   const [createExpense, { isLoading: isCreatingExpense }] = useCreateExpenseMutation();
 
@@ -203,6 +224,18 @@ const PaymentListPage = () => {
 
   return (
     <div className={styles.container}>
+      {loadError && (
+        <Alert
+          type="error"
+          showIcon
+          message="Не удалось загрузить финансовые данные"
+          description={getApiErrorMessages(
+            loadError,
+            'Сервер не ответил. Показанные таблицы могут быть неполными — обновите страницу.'
+          ).join(' ')}
+        />
+      )}
+
       <div className={styles.header}>
         <div className={styles.titleSection}>
           <Wallet className={styles.icon} />

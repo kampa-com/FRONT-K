@@ -2,12 +2,18 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { selectAccessToken } from '@/store/slices/authSlice';
 
+// Токен передаём подпротоколом, а не в query-строке: URL WebSocket оседает в
+// логах прокси и в истории соединений, а своего заголовка Authorization у
+// браузерного WebSocket нет. Бэкенд читает пару из Sec-WebSocket-Protocol
+// (sales/auth_middleware.py) и обязан выбрать этот подпротокол в ответе.
+export const JWT_SUBPROTOCOL = 'kampa-jwt';
+
+export const getPrintSocketProtocols = (token) => (token ? [JWT_SUBPROTOCOL, token] : null);
+
 /**
  * Преобразует HTTP/HTTPS базовый URL в WS/WSS URL для эндпоинта печати чеков.
  */
-export const getWebSocketPrintUrl = (token) => {
-  if (!token) return null;
-
+export const getWebSocketPrintUrl = () => {
   let base = import.meta.env.VITE_WS_BASE_URL;
 
   if (!base) {
@@ -25,7 +31,7 @@ export const getWebSocketPrintUrl = (token) => {
 
   // Чистим возможный концевой слэш в базовом URL
   const cleanBase = base.replace(/\/+$/, '');
-  return `${cleanBase}/ws/print/?token=${encodeURIComponent(token)}`;
+  return `${cleanBase}/ws/print/`;
 };
 
 /**
@@ -79,8 +85,9 @@ export const useReceiptPrintSocket = (onReceiptReceived) => {
       return;
     }
 
-    const wsUrl = getWebSocketPrintUrl(token);
-    if (!wsUrl) return;
+    const wsUrl = getWebSocketPrintUrl();
+    const protocols = getPrintSocketProtocols(token);
+    if (!wsUrl || !protocols) return;
 
     if (socketRef.current && (socketRef.current.readyState === WebSocket.OPEN || socketRef.current.readyState === WebSocket.CONNECTING)) {
       return;
@@ -89,7 +96,7 @@ export const useReceiptPrintSocket = (onReceiptReceived) => {
     setStatus('connecting');
 
     try {
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(wsUrl, protocols);
       socketRef.current = ws;
 
       ws.onopen = () => {

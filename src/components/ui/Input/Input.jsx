@@ -44,9 +44,12 @@ const PasswordInput = forwardRef((props, ref) => {
 });
 PasswordInput.displayName = 'Input.Password';
 
-const TextAreaInput = forwardRef((props, ref) =>
-  renderField(AntInput.TextArea, props, ref)
-);
+const TextAreaInput = forwardRef((props, ref) => {
+  // Без generatedId у textarea не было id, и label оставался несвязанным:
+  // скринридер не озвучивал подпись, а клик по ней не фокусировал поле.
+  const generatedId = useId();
+  return renderField(AntInput.TextArea, props, ref, generatedId);
+});
 TextAreaInput.displayName = 'Input.TextArea';
 
 const SearchInput = forwardRef((props, ref) => {

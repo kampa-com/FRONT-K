@@ -33,15 +33,22 @@ const logoutAndRedirect = (api) => {
   redirectToLogin();
 };
 
-const baseQueryWithReauth = async (args, api, extraOptions) => {
-  let result = await baseQuery(args, api, extraOptions);
+// Одно обновление токена на всех. Каждый параллельный 401 запускал свой запрос
+// к /auth/jwt/refresh/, а бэкенд с BLACKLIST_AFTER_ROTATION гасит старый refresh
+// после первого использования — второй и третий получали 401 и выкидывали
+// пользователя на логин посреди работы, теряя несохранённую форму.
+let refreshPromise = null;
 
-  if (result?.error?.status === 401 && !isAuthRequest(args)) {
+const requestNewAccessToken = (api, extraOptions) => {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
     const refreshToken = api.getState().auth.refreshToken;
 
     if (!refreshToken) {
-      logoutAndRedirect(api);
-      return result;
+      return null;
     }
 
     const refreshResult = await baseQuery(
@@ -54,18 +61,42 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
       extraOptions
     );
 
-    if (!refreshResult?.data?.access) {
-      logoutAndRedirect(api);
-      return result;
+    const accessToken = refreshResult?.data?.access;
+
+    if (!accessToken) {
+      return null;
     }
 
     api.dispatch(
       setCredentials({
         user: api.getState().auth.user,
-        accessToken: refreshResult.data.access,
-        refreshToken,
+        accessToken,
+        // Бэкенд может ротировать refresh — сохраняем новый, иначе следующее
+        // обновление пойдёт с уже погашенным токеном.
+        refreshToken: refreshResult.data.refresh || refreshToken,
       })
     );
+
+    return accessToken;
+  })();
+
+  refreshPromise.finally(() => {
+    refreshPromise = null;
+  });
+
+  return refreshPromise;
+};
+
+const baseQueryWithReauth = async (args, api, extraOptions) => {
+  let result = await baseQuery(args, api, extraOptions);
+
+  if (result?.error?.status === 401 && !isAuthRequest(args)) {
+    const accessToken = await requestNewAccessToken(api, extraOptions);
+
+    if (!accessToken) {
+      logoutAndRedirect(api);
+      return result;
+    }
 
     result = await baseQuery(args, api, extraOptions);
 

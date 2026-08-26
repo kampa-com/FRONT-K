@@ -158,6 +158,13 @@ const TenantUsersDrawer = ({ tenant, open, onClose }) => {
         userId: user.id,
       }).unwrap();
 
+      // Без проверки в localStorage ложилась строка "undefined", сессия
+      // считалась живой и приложение зацикливалось на `Bearer undefined`.
+      if (!res?.access || !res?.refresh) {
+        message.error('Сервер не вернул токены — вход от имени клиента отменён');
+        return;
+      }
+
       dispatch(
         setCredentials({
           user: res.user,

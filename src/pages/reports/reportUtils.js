@@ -76,7 +76,13 @@ export const getBlockCount = (data, key, fallbackValue = 0) => {
 
 export const toNumber = (value) => Number(value || 0);
 
-export const formatMoney = (value) => `${toNumber(value).toLocaleString('ru-RU')} KGS`;
+// Без minimumFractionDigits toLocaleString съедал копейки (1 234,5) и округлял
+// до трёх знаков — в отчётах суммы не сходились с документами.
+export const formatMoney = (value) =>
+  `${toNumber(value).toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} KGS`;
 
 export const getPeriodParams = (filters) =>
   filters.period

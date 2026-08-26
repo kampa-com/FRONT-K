@@ -3,24 +3,39 @@ import 'dayjs/locale/ru';
 
 dayjs.locale('ru');
 
+// Прочерк вместо даты и суммы: пустое значение в документе — это «не указано»,
+// а не сегодняшнее число и не «NaN». dayjs(undefined) возвращает текущий момент,
+// из-за чего накладная без даты доставки выглядела оформленной сегодня.
+export const EMPTY_VALUE = '—';
+
 export const formatDate = (date, format = 'DD.MM.YYYY') => {
-  return dayjs(date).format(format);
+  if (date === null || date === undefined || date === '') return EMPTY_VALUE;
+  const parsed = dayjs(date);
+  return parsed.isValid() ? parsed.format(format) : EMPTY_VALUE;
 };
 
-export const formatDateTime = (date) => {
-  return dayjs(date).format('DD.MM.YYYY HH:mm');
-};
+export const formatDateTime = (date) => formatDate(date, 'DD.MM.YYYY HH:mm');
 
-export const formatCurrency = (amount, currency = '₽') => {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'decimal',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount) + ' ' + currency;
+// Валюта проекта — сом: рублёвый символ остался от шаблона.
+export const formatCurrency = (amount, currency = 'KGS') => {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return EMPTY_VALUE;
+
+  return (
+    new Intl.NumberFormat('ru-RU', {
+      style: 'decimal',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value) +
+    ' ' +
+    currency
+  );
 };
 
 export const formatNumber = (number) => {
-  return new Intl.NumberFormat('ru-RU').format(number);
+  const value = Number(number);
+  if (!Number.isFinite(value)) return EMPTY_VALUE;
+  return new Intl.NumberFormat('ru-RU').format(value);
 };
 
 // Кыргызские номера — 12 цифр (996 + 9), российские — 11 (7 + 10).
@@ -42,6 +57,9 @@ export const formatPhone = (phone) => {
 };
 
 export const truncateText = (text, maxLength = 50) => {
-  if (text.length <= maxLength) return text;
-  return text.substr(0, maxLength) + '...';
+  // Поле с бэкенда бывает null — обрезать нечего, но и падать незачем.
+  if (text === null || text === undefined) return '';
+  const value = String(text);
+  if (value.length <= maxLength) return value;
+  return value.slice(0, maxLength) + '...';
 };

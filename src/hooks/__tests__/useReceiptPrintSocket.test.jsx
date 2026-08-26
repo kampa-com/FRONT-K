@@ -1,7 +1,11 @@
 import { Provider } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useReceiptPrintSocket, getWebSocketPrintUrl } from '@hooks/useReceiptPrintSocket';
+import {
+  useReceiptPrintSocket,
+  getWebSocketPrintUrl,
+  getPrintSocketProtocols,
+} from '@hooks/useReceiptPrintSocket';
 import { createTestStore } from '@/test/apiHarness';
 
 const sockets = [];
@@ -10,8 +14,9 @@ class FakeWebSocket {
   static CONNECTING = 0;
   static OPEN = 1;
 
-  constructor(url) {
+  constructor(url, protocols) {
     this.url = url;
+    this.protocols = protocols;
     this.readyState = FakeWebSocket.CONNECTING;
     sockets.push(this);
   }
@@ -61,9 +66,20 @@ describe('useReceiptPrintSocket', () => {
     expect(result.current.status).toBe('unavailable');
   });
 
-  it('передаёт токен в адрес ws-эндпоинта', () => {
-    expect(getWebSocketPrintUrl('abc')).toContain('/ws/print/?token=abc');
-    expect(getWebSocketPrintUrl(null)).toBeNull();
+  it('токен уходит подпротоколом, а не в адресе ws-эндпоинта', () => {
+    // JWT в query-строке оседает в логах прокси и в истории соединений.
+    expect(getWebSocketPrintUrl()).toContain('/ws/print/');
+    expect(getWebSocketPrintUrl()).not.toContain('token');
+    expect(getPrintSocketProtocols('abc')).toEqual(['kampa-jwt', 'abc']);
+    expect(getPrintSocketProtocols(null)).toBeNull();
+  });
+
+  it('открывает сокет с подпротоколом авторизации', () => {
+    vi.stubEnv('VITE_PRINT_SOCKET', 'on');
+    renderHook(() => useReceiptPrintSocket(), { wrapper });
+
+    expect(sockets.at(-1).protocols).toEqual(['kampa-jwt', 'access-1']);
+    expect(sockets.at(-1).url).not.toContain('access-1');
   });
 
   it('перестаёт долбиться после пяти неудач и сообщает о недоступности', () => {

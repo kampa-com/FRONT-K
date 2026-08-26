@@ -302,8 +302,15 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        // На странице лежат реквизиты компании (ИНН, название, телефон MBank),
+        // поэтому маршрут закрыт ролями, а не только авторизацией: раньше её
+        // открывал прямым URL любой сотрудник, включая водителя.
         path: 'settings',
-        element: <SettingsPage />,
+        element: (
+          <ProtectedRoute allowedRoles={['super_admin', 'company_admin']}>
+            <SettingsPage />
+          </ProtectedRoute>
+        ),
       },
     ],
   },

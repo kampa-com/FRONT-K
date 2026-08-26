@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Card, Form, Switch, Select, Button, Input, Spin, message } from 'antd';
 import { useGetCompaniesQuery, usePartialUpdateCompanyMutation } from '@/api/companyApi';
+import { setLanguage, setNotificationsEnabled, setTheme } from '@store/slices/uiSlice';
+import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
 import styles from './SettingsPage.module.scss';
 
@@ -8,6 +11,13 @@ const { Option } = Select;
 
 const SettingsPage = () => {
   const [companyForm] = Form.useForm();
+  const dispatch = useDispatch();
+  const appSettings = useSelector((state) => state.ui);
+  const currentUser = useSelector(selectCurrentUser);
+  // Реквизиты компании (ИНН, название, телефон MBank) — не для всех: маршрут
+  // закрыт ролями, но страницу могут отрендерить и напрямую, поэтому блок
+  // прячем ещё и здесь.
+  const canEditCompany = ['super_admin', 'company_admin'].includes(currentUser?.role);
   
   const { data: companiesData, isLoading: isLoadingCompanies } = useGetCompaniesQuery();
   const [partialUpdateCompany, { isLoading: isUpdatingCompany }] = usePartialUpdateCompanyMutation();
@@ -26,9 +36,13 @@ const SettingsPage = () => {
     }
   }, [company, companyForm]);
 
+  // Раньше кнопка только писала значения в консоль и показывала «успешно
+  // сохранены» — при перезагрузке всё сбрасывалось.
   const onFinish = (values) => {
-    console.log('Received values of form: ', values);
-    message.success('Настройки приложения успешно сохранены!');
+    dispatch(setTheme(values.theme));
+    dispatch(setLanguage(values.language));
+    dispatch(setNotificationsEnabled(values.notifications));
+    message.success('Настройки приложения сохранены');
   };
 
   const onCompanyFinish = async (values) => {
@@ -52,9 +66,9 @@ const SettingsPage = () => {
             layout="vertical"
             onFinish={onFinish}
             initialValues={{
-              theme: 'light',
-              language: 'ru',
-              notifications: true,
+              theme: appSettings.theme,
+              language: appSettings.language,
+              notifications: appSettings.notificationsEnabled,
             }}
           >
             <Form.Item name="theme" label="Тема оформления">
@@ -80,7 +94,7 @@ const SettingsPage = () => {
           </Form>
         </Card>
 
-        {isLoadingCompanies ? (
+        {!canEditCompany ? null : isLoadingCompanies ? (
           <Card title="Настройки компании">
             <div style={{ display: 'flex', justifyContent: 'center', padding: '24px' }}>
               <Spin>

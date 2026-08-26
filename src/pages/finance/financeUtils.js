@@ -30,6 +30,10 @@ export const toNumber = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+// Деньги считаются в копейках: сложение float-ов накапливает погрешность
+// (0.1 + 0.2 = 0.30000000000000004), и она уезжает вдоль всего графика.
+export const roundMoney = (value) => Math.round(toNumber(value) * 100) / 100;
+
 export const formatAmount = (value, currency = DEFAULT_CURRENCY) =>
   `${toNumber(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency}`;
 
@@ -339,9 +343,13 @@ export const buildFlowSeries = (transactions = [], { dateFrom, dateTo, openingBa
   const points = [...buckets.values()]
     .sort((left, right) => left.key.localeCompare(right.key))
     .map((bucket) => {
-      balance += bucket.income - bucket.expense;
+      // Накопление float-ов уводило баланс в 0.30000000000000004 — округляем
+      // до копеек на каждом шаге, иначе ошибка растёт вдоль всего графика.
+      balance = roundMoney(balance + bucket.income - bucket.expense);
       return {
         ...bucket,
+        income: roundMoney(bucket.income),
+        expense: roundMoney(bucket.expense),
         label: bucketLabel(bucket.key, granularity),
         balance,
       };

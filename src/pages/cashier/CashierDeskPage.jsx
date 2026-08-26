@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Empty, InputNumber, Select, Spin, Segmented, message } from 'antd';
-import { ScanLine, Trash2, Plus, Minus, Banknote, Search, Coins, DollarSign } from 'lucide-react';
+import { ScanLine, Trash2, Plus, Minus, Banknote, Search, Coins, DollarSign, QrCode } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useLazyGetProductByBarcodeQuery, useGetProductsQuery } from '@/api/productApi';
 import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
@@ -11,11 +11,39 @@ import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
 import ShiftControlPanel from '@/components/features/ShiftControlPanel';
 import CashOperationModal from '@/components/features/CashOperationModal';
 import ShiftReportModal from '@/components/features/ShiftReportModal';
+import MbankQr from '@/components/features/MbankQr';
 import { getRows } from '@/utils/apiList';
 import { showApiErrors } from '@/pages/sales/saleWorkflow';
 import styles from './CashierDeskPage.module.scss';
 
 const CASH_BILLS = [100, 200, 500, 1000, 2000, 5000];
+
+// Копейка: с ней сравниваем деньги, потому что 10.10 * 3 в double даёт
+// 30.299999999999997, а в чеке напечатано 30.30.
+const MONEY_EPSILON = 0.005;
+
+// Способ оплаты чека -> метод платежа для /pay/.
+const PAYMENT_METHOD_BY_TYPE = {
+  cash: 'cash',
+  bank_transfer: 'bank_transfer',
+  qr_mbank: 'qr_mbank',
+};
+
+/**
+ * Цена из карточки товара в число.
+ *
+ * Возвращает null, если разобрать нельзя: бэкенд иногда отдаёт строку с
+ * разделителем разрядов ("1 200.00"), и Number() давал NaN. Раньше этот NaN
+ * доезжал до чека («NaN KGS»), а кнопка «ПРОБИТЬ ЧЕК» оставалась активной —
+ * на сервер уходил amount: "NaN".
+ */
+const parsePrice = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatMoney = (value) => (Number.isFinite(value) ? value.toFixed(2) : '—');
 
 /**
  * Касса: удобный POS-терминал с быстрым сканированием, выбором оплаты,
@@ -32,6 +60,14 @@ const CashierDeskPage = () => {
   const [productSearch, setProductSearch] = useState('');
   const [printModalData, setPrintModalData] = useState(null);
   const [printModalOpen, setPrintModalOpen] = useState(false);
+
+  // Продажа, которая уже создана на сервере, но ещё не оплачена. Чек — это два
+  // запроса (createSale -> /pay/), и падение второго оставляло на бэкенде
+  // документ on_credit со списанным товаром: повторное нажатие плодило дубль.
+  const pendingSaleRef = useRef(null);
+  // Флаг «запрос в полёте» держим в ref, а не только в isSubmitting/isPaying:
+  // между двумя мутациями оба флага успевают стать false.
+  const submitInFlightRef = useRef(false);
 
   // Кассовые смены и составная оплата
   const { data: currentShiftData, isLoading: isLoadingShift, refetch: refetchShift } = useGetCurrentShiftQuery();
@@ -76,8 +112,19 @@ const CashierDeskPage = () => {
     focusBarcode();
   }, []);
 
+  // Позиция с неразобранной ценой блокирует чек целиком: молча считать её
+  // нулём — значит отпустить товар бесплатно.
+  const hasInvalidPrice = useMemo(
+    () => items.some((item) => !Number.isFinite(item.price)),
+    [items]
+  );
+
   const total = useMemo(
-    () => items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0),
+    () =>
+      items.reduce(
+        (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0),
+        0
+      ),
     [items]
   );
 
@@ -98,7 +145,9 @@ const CashierDeskPage = () => {
   const isShortPayment = useMemo(() => {
     if (paymentType !== 'cash' || !receivedAmount) return false;
     const received = Number(receivedAmount) || 0;
-    return received < total;
+    // Без допуска ввод ровно той суммы, что напечатана в чеке, считался
+    // недоплатой и блокировал кнопку.
+    return received < total - MONEY_EPSILON;
   }, [paymentType, receivedAmount, total]);
 
   const addToReceipt = (product) => {
@@ -116,7 +165,7 @@ const CashierDeskPage = () => {
         {
           product: product.id,
           name: product.name,
-          price: Number(product.selling_price ?? 0),
+          price: parsePrice(product.selling_price),
           quantity: 1,
           available: product.total_stock,
         },
@@ -132,6 +181,9 @@ const CashierDeskPage = () => {
 
     try {
       const product = await lookupBarcode({ barcode: code }).unwrap();
+      if (parsePrice(product.selling_price) === null) {
+        message.error(`У товара «${product.name}» некорректная цена — исправьте карточку`);
+      }
       addToReceipt(product);
       setBarcode('');
     } catch (error) {
@@ -178,6 +230,7 @@ const CashierDeskPage = () => {
   };
 
   const resetReceipt = useCallback(() => {
+    pendingSaleRef.current = null;
     setItems([]);
     setCustomerName('');
     setBarcode('');
@@ -194,6 +247,10 @@ const CashierDeskPage = () => {
   }, []);
 
   const handleSubmit = useCallback(async () => {
+    if (submitInFlightRef.current) {
+      return;
+    }
+
     if (!activeShift) {
       message.warning('Необходимо открыть кассовую смену для проведения продаж!');
       return;
@@ -201,6 +258,11 @@ const CashierDeskPage = () => {
 
     if (!items.length) {
       message.warning('Чек пустой — отсканируйте товар');
+      return;
+    }
+
+    if (hasInvalidPrice) {
+      message.warning('В чеке есть позиция с некорректной ценой — удалите её или исправьте карточку товара');
       return;
     }
 
@@ -214,6 +276,8 @@ const CashierDeskPage = () => {
       message.warning(`Сумма составной оплаты (${totalMixedPaid.toFixed(2)} KGS) должна быть равна сумме чека (${total.toFixed(2)} KGS)`);
       return;
     }
+
+    submitInFlightRef.current = true;
 
     try {
       // 1. Создать продажу как on_credit = true ( completed, но paid_amount = 0 )
@@ -232,7 +296,10 @@ const CashierDeskPage = () => {
         payload.retail_customer_name = customerName.trim();
       }
 
-      const sale = await createSale(payload).unwrap();
+      // Если предыдущая попытка упала уже после создания продажи — доплачиваем
+      // её, а не создаём вторую.
+      const sale = pendingSaleRef.current || (await createSale(payload).unwrap());
+      pendingSaleRef.current = sale;
 
       // 2. Сформировать массив платежей для эндпоинта /pay/
       let payments = [];
@@ -245,9 +312,8 @@ const CashierDeskPage = () => {
             cashbox: activeShift.cashbox,
           }));
       } else {
-        const method = paymentType === 'bank_transfer' ? 'bank_transfer' : 'cash';
         payments = [{
-          method,
+          method: PAYMENT_METHOD_BY_TYPE[paymentType] || 'cash',
           amount: total.toFixed(2),
           cashbox: activeShift.cashbox,
         }];
@@ -265,9 +331,16 @@ const CashierDeskPage = () => {
       resetReceipt();
     } catch (error) {
       console.error('Create retail sale / pay error:', error);
+      if (pendingSaleRef.current) {
+        message.warning(
+          `Чек ${pendingSaleRef.current.number} создан, но не оплачен. Нажмите «ПРОБИТЬ ЧЕК» ещё раз — дубль не появится.`
+        );
+      }
       showApiErrors(error, message, 'Не удалось провести чек — проверьте остатки на складе');
+    } finally {
+      submitInFlightRef.current = false;
     }
-  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt]);
+  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice]);
 
   // Горячие клавиши для кассира (F2 — Скан, F9 — Пробить, Esc — Сброс)
   useEffect(() => {
@@ -277,7 +350,10 @@ const CashierDeskPage = () => {
         focusBarcode();
       } else if (e.key === 'F9' || (e.ctrlKey && e.key === 'Enter')) {
         e.preventDefault();
-        if (items.length && !isSubmitting) {
+        // Кнопка блокируется по isSubmitting || isPaying, а хоткей смотрел
+        // только на isSubmitting: второе нажатие во время оплаты создавало
+        // вторую продажу и списывало товар дважды.
+        if (items.length && !isSubmitting && !isPaying && !submitInFlightRef.current) {
           handleSubmit();
         }
       } else if (e.key === 'Escape') {
@@ -290,7 +366,7 @@ const CashierDeskPage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [items, isSubmitting, total, paymentType, customerName, handleSubmit, resetReceipt]);
+  }, [items, isSubmitting, isPaying, total, paymentType, customerName, handleSubmit, resetReceipt]);
 
   if (isLoadingShift) {
     return (
@@ -382,7 +458,11 @@ const CashierDeskPage = () => {
                   <li key={item.product} className={styles.item}>
                     <div className={styles.itemInfo}>
                       <span className={styles.itemName}>{item.name}</span>
-                      <span className={styles.itemPrice}>{Number(item.price).toFixed(2)} KGS</span>
+                      <span className={styles.itemPrice}>
+                        {Number.isFinite(item.price)
+                          ? `${formatMoney(item.price)} KGS`
+                          : 'цена не указана'}
+                      </span>
                     </div>
 
                     <div className={styles.quantityControls}>
@@ -414,7 +494,7 @@ const CashierDeskPage = () => {
                     </div>
 
                     <span className={styles.itemTotal}>
-                      {(Number(item.price) * Number(item.quantity || 0)).toFixed(2)}
+                      {formatMoney(Number(item.price) * Number(item.quantity || 0))}
                     </span>
 
                     <Button
@@ -435,7 +515,7 @@ const CashierDeskPage = () => {
           <Card className={styles.payCard}>
             <div className={styles.totalDisplay}>
               <span className={styles.totalLabel}>Итого к оплате</span>
-              <strong className={styles.totalAmount}>{total.toFixed(2)} KGS</strong>
+              <strong className={styles.totalAmount}>{formatMoney(total)} KGS</strong>
             </div>
 
             <div className={styles.paySection}>
@@ -446,6 +526,7 @@ const CashierDeskPage = () => {
                 onChange={setPaymentType}
                 options={[
                   { label: 'Наличные', value: 'cash', icon: <Banknote size={16} /> },
+                  { label: 'MBank QR', value: 'qr_mbank', icon: <QrCode size={16} /> },
                   { label: 'Перевод', value: 'bank_transfer', icon: <DollarSign size={16} /> },
                   { label: 'Составная', value: 'mixed', icon: <Coins size={16} /> },
                 ]}
@@ -456,18 +537,11 @@ const CashierDeskPage = () => {
               <div className={styles.mbankSection}>
                 <label className={styles.fieldLabel}>Сканируйте для оплаты через MBank</label>
                 <div className={styles.qrContainer}>
-                  {activeShift?.company ? (
-                    <img
-                      src={`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'}/companies/${activeShift.company}/mbank-qr/?amount=${total.toFixed(0)}`}
-                      alt="MBank QR Code"
-                      className={styles.qrImage}
-                    />
-                  ) : (
-                    <span>Загрузка компании...</span>
-                  )}
+                  {/* Сумма — с копейками: toFixed(0) округлял чек до целого сома. */}
+                  <MbankQr companyId={activeShift?.company} amount={formatMoney(total)} />
                 </div>
                 <div className={styles.qrInstructions}>
-                  Покупатель переводит <strong>{total.toFixed(2)} KGS</strong>.<br/>
+                  Покупатель переводит <strong>{formatMoney(total)} KGS</strong>.<br/>
                   После подтверждения перевода нажмите кнопку ниже.
                 </div>
               </div>
@@ -487,7 +561,7 @@ const CashierDeskPage = () => {
                   <button
                     type="button"
                     className={styles.billBtn}
-                    onClick={() => setReceivedAmount(String(total))}
+                    onClick={() => setReceivedAmount(formatMoney(total))}
                   >
                     Без сдачи
                   </button>
@@ -506,7 +580,7 @@ const CashierDeskPage = () => {
                 {Boolean(receivedAmount) && (
                   <div className={`${styles.changeBox} ${isShortPayment ? styles.short : styles.exact}`}>
                     {isShortPayment ? (
-                      <span>Не хватает: <strong>{(total - Number(receivedAmount)).toFixed(2)} KGS</strong></span>
+                      <span>Не хватает: <strong>{formatMoney(total - Number(receivedAmount))} KGS</strong></span>
                     ) : (
                       <span>Сдача: <strong>{changeAmount.toFixed(2)} KGS</strong></span>
                     )}
@@ -597,6 +671,8 @@ const CashierDeskPage = () => {
                 loading={isSubmitting || isPaying}
                 disabled={
                   !items.length ||
+                  hasInvalidPrice ||
+                  !Number.isFinite(total) ||
                   (paymentType === 'cash' && isShortPayment) ||
                   (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) ||
                   isSubmitting ||
