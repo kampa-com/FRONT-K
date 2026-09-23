@@ -17,14 +17,14 @@ export const getWebSocketPrintUrl = () => {
   let base = import.meta.env.VITE_WS_BASE_URL;
 
   if (!base) {
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8000');
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '/api/v1');
     try {
       const urlObj = new URL(apiBaseUrl);
       const protocol = urlObj.protocol === 'https:' ? 'wss:' : 'ws:';
       base = `${protocol}//${urlObj.host}`;
     } catch {
       const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
-      const host = typeof window !== 'undefined' ? window.location.host : 'localhost:8000';
+      const host = typeof window !== 'undefined' ? window.location.host : 'pos.bsc.kg';
       base = `${isHttps ? 'wss:' : 'ws:'}//${host}`;
     }
   }
