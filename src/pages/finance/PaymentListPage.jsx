@@ -284,7 +284,7 @@ const PaymentListPage = () => {
       <Card>
         <CardContent>
           <div className={styles.filters}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+            <div className={styles.filterGrid}>
               <Input
                 placeholder="Поиск по номеру или примечанию"
                 value={paymentFilters.search}
@@ -476,7 +476,7 @@ const PaymentListPage = () => {
       <Card>
         <CardContent>
           <div className={styles.filters}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+            <div className={styles.filterGrid}>
               <Input
                 placeholder="Поиск по примечанию или документу"
                 value={transactionFilters.search}

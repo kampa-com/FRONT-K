@@ -183,11 +183,14 @@
   }
 }
 
+// Совпадает с подписью внутри UI-компонента Input (label над полем),
+// иначе поля со своим <label> визуально ниже и мельче соседних.
 .fieldLabel {
-  font-size: $font-xs;
-  font-weight: 600;
+  font-size: $font-sm;
+  font-weight: $font-medium;
+  line-height: 1.2;
   color: $text-secondary;
-  margin-bottom: 6px;
+  margin-bottom: $spacing-xs;
   display: block;
 }
 
@@ -255,6 +258,7 @@
 
   button {
     flex: 1;
+    height: 48px;
   }
 }
 
@@ -345,29 +349,6 @@
   background-color: $bg-muted;
   border-radius: $border-radius-lg;
   border: 1px dashed $border-color;
-}
-
-.qrContainer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: white;
-  padding: $spacing-sm;
-  border-radius: $border-radius;
-  box-shadow: $shadow-sm;
-  width: 180px;
-  height: 180px;
-
-  span {
-    font-size: $font-sm;
-    color: $text-secondary;
-  }
-}
-
-.qrImage {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .qrInstructions {

@@ -100,6 +100,33 @@ export const companyApi = apiSlice.injectEndpoints({
       query: (companyId) => `/companies/${companyId}/members/`,
       providesTags: ['CompanyMember'],
     }),
+
+    // Загрузить фото платёжного QR компании.
+    // Только multipart: JSON-телом файл не отправить, а fetchBaseQuery сам
+    // снимает Content-Type с FormData, чтобы браузер проставил boundary.
+    uploadCompanyMbankQr: builder.mutation({
+      query: ({ id, file }) => {
+        const body = new FormData();
+        body.append('mbank_qr_image', file);
+
+        return {
+          url: `/companies/${id}/`,
+          method: 'PATCH',
+          body,
+        };
+      },
+      invalidatesTags: (result, error, { id }) => [{ type: 'Company', id }, 'Company'],
+    }),
+
+    // Удалить фото QR — касса вернётся к генерации по номеру MBank
+    deleteCompanyMbankQr: builder.mutation({
+      query: (id) => ({
+        url: `/companies/${id}/`,
+        method: 'PATCH',
+        body: { mbank_qr_image: null },
+      }),
+      invalidatesTags: (result, error, id) => [{ type: 'Company', id }, 'Company'],
+    }),
   }),
 });
 
@@ -114,4 +141,6 @@ export const {
   useRemoveCompanyMemberMutation,
   useUpdateMemberRoleMutation,
   useGetCompanyMembersQuery,
+  useUploadCompanyMbankQrMutation,
+  useDeleteCompanyMbankQrMutation,
 } = companyApi;

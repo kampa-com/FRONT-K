@@ -30,7 +30,7 @@
 .filters {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   margin-bottom: $spacing-lg;
   gap: $spacing-md;
   flex-wrap: wrap;
@@ -38,6 +38,7 @@
 
 .filterGroup {
   display: flex;
+  align-items: flex-end;
   gap: $spacing-md;
   flex: 1;
   flex-wrap: wrap;
@@ -45,6 +46,7 @@
 
 .filterActions {
   display: flex;
+  align-items: flex-end;
   gap: $spacing-md;
   flex-wrap: wrap;
 }

@@ -31,7 +31,7 @@
 .filters {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   margin-bottom: $spacing-lg;
   gap: $spacing-md;
   flex-wrap: wrap;
@@ -70,6 +70,14 @@
     border-color: $primary;
     box-shadow: $shadow-sm;
   }
+}
+
+.historyFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
 }
 
 .typeFilters {

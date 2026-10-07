@@ -92,7 +92,7 @@ const CashboxListPage = () => {
         </div>
       ) : (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+          <div className={styles.filterGrid}>
             <Input
               placeholder="Поиск по названию или валюте"
               value={filters.search}

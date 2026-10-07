@@ -207,6 +207,14 @@ input:not([class*='ant-'])::placeholder {
   align-items: center;
 }
 
+// antd 5.13+ держит высоту одиночного Select на самой обёртке .ant-select-single,
+// поэтому min-height у .ant-select-selector обрезался до controlHeight (40px),
+// и Select был ниже соседнего Input. Высоту снимаем с обёртки — кроме размеров sm/lg.
+:where(.ant-select-single:not(.ant-select-sm):not(.ant-select-lg)) {
+  height: auto;
+  min-height: 46px;
+}
+
 :where(.ant-select-single .ant-select-selection-item),
 :where(.ant-select-single .ant-select-selection-placeholder) {
   line-height: 24px;

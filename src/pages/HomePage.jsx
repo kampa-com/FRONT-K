@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Alert, Spin, message } from 'antd';
@@ -7,7 +6,6 @@ import { useGetDashboardQuery } from '@/api/reportApi';
 import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/saleApi';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
-import { ROLES, ROUTES } from '@/constants';
 import {
   ArrowRight,
   Boxes,
@@ -104,15 +102,12 @@ const HomePage = () => {
   const role = currentUser?.role;
   const roleView = getRoleView(role);
 
-  useEffect(() => {
-    if (role === ROLES.SUPER_ADMIN) {
-      navigate(ROUTES.TENANTS, { replace: true });
-    }
-  }, [role, navigate]);
-
-  // Сводка по компании кассиру и суперадмину закрыта на бэке — не дёргаем её.
+  // Сводка по компании закрыта на бэке только кассиру — не дёргаем её.
+  // Владелец сервиса раньше отсюда редиректился на «Клиенты сервиса» и своей
+  // главной не имел; список компаний остался в меню, а сводку он видит как
+  // администратор — по своей компании, а без привязки к ней по всем сразу.
   const { data, isLoading, error } = useGetDashboardQuery(undefined, {
-    skip: roleView === 'cashier' || role === ROLES.SUPER_ADMIN,
+    skip: roleView === 'cashier',
   });
   const {
     data: saleQueueData,

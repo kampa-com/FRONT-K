@@ -11,7 +11,6 @@ import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
 import ShiftControlPanel from '@/components/features/ShiftControlPanel';
 import CashOperationModal from '@/components/features/CashOperationModal';
 import ShiftReportModal from '@/components/features/ShiftReportModal';
-import MbankQr from '@/components/features/MbankQr';
 import { getRows } from '@/utils/apiList';
 import { showApiErrors } from '@/pages/sales/saleWorkflow';
 import styles from './CashierDeskPage.module.scss';
@@ -533,15 +532,13 @@ const CashierDeskPage = () => {
               />
             </div>
 
+            {/* QR на экране не показываем: на кассе лежит распечатанный QR,
+                кассиру нужна только сумма к переводу. */}
             {paymentType === 'qr_mbank' && (
               <div className={styles.mbankSection}>
-                <label className={styles.fieldLabel}>Сканируйте для оплаты через MBank</label>
-                <div className={styles.qrContainer}>
-                  {/* Сумма — с копейками: toFixed(0) округлял чек до целого сома. */}
-                  <MbankQr companyId={activeShift?.company} amount={formatMoney(total)} />
-                </div>
                 <div className={styles.qrInstructions}>
-                  Покупатель переводит <strong>{formatMoney(total)} KGS</strong>.<br/>
+                  {/* Сумма — с копейками: toFixed(0) округлял чек до целого сома. */}
+                  Покупатель сканирует QR на кассе и переводит <strong>{formatMoney(total)} KGS</strong>.<br/>
                   После подтверждения перевода нажмите кнопку ниже.
                 </div>
               </div>

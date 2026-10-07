@@ -147,7 +147,7 @@
 
 .filterBar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   // Переносим фильтры на вторую строку вместо того, чтобы сжимать их
   // до нечитаемых обрезков на узком экране.
   flex-wrap: wrap;

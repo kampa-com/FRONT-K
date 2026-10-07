@@ -46,6 +46,11 @@
   }
 }
 
+// Поля с подписью (Input) и без (Select) должны стоять на одной линии.
+.filters {
+  align-items: flex-end;
+}
+
 .tableWrapper,
 .itemsTable {
   overflow-x: auto;

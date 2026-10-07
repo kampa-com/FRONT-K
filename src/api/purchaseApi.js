@@ -24,7 +24,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Purchase', 'Stock', 'Supplier'],
+      invalidatesTags: ['Purchase', 'Stock', 'Product', 'Supplier'],
     }),
 
     // Обновить закупку
@@ -38,6 +38,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
         { type: 'Purchase', id },
         'Purchase',
         'Stock',
+        'Product',
         'Supplier',
       ],
     }),
@@ -48,7 +49,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
         url: `/purchases/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Purchase', 'Stock', 'Supplier'],
+      invalidatesTags: ['Purchase', 'Stock', 'Product', 'Supplier'],
     }),
 
     setPurchaseStatus: builder.mutation({
@@ -61,6 +62,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
         { type: 'Purchase', id },
         'Purchase',
         'Stock',
+        'Product',
         'Supplier',
         'SupplierReturn',
       ],
@@ -75,6 +77,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
       invalidatesTags: (result, error, id) => [
         { type: 'Purchase', id },
         'Stock',
+        'Product',
         'Supplier',
       ],
     }),
@@ -124,6 +127,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
         { type: 'Purchase', id },
         'Purchase',
         'Stock',
+        'Product',
         'SupplierReturn',
         { type: 'SupplierReturn', id: 'LIST' },
       ],
@@ -159,6 +163,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
       invalidatesTags: (result, error, id) => [
         { type: 'Purchase', id },
         'Stock',
+        'Product',
         'Supplier',
       ],
     }),
@@ -172,6 +177,7 @@ export const purchaseApi = apiSlice.injectEndpoints({
       invalidatesTags: (result, error, id) => [
         { type: 'Purchase', id },
         'Stock',
+        'Product',
         'Supplier',
       ],
     }),

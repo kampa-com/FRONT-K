@@ -1,13 +1,23 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Card, Form, Switch, Select, Button, Input, Spin, message } from 'antd';
-import { useGetCompaniesQuery, usePartialUpdateCompanyMutation } from '@/api/companyApi';
+import { Card, Form, Switch, Select, Button, Input, Spin, Upload, message } from 'antd';
+import { Trash2, Upload as UploadIcon } from 'lucide-react';
+import {
+  useDeleteCompanyMbankQrMutation,
+  useGetCompaniesQuery,
+  usePartialUpdateCompanyMutation,
+  useUploadCompanyMbankQrMutation,
+} from '@/api/companyApi';
 import { setLanguage, setNotificationsEnabled, setTheme } from '@store/slices/uiSlice';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
 import styles from './SettingsPage.module.scss';
 
 const { Option } = Select;
+
+// Больше 5 МБ — это не QR, а фото с камеры: бэкенд отдаст 413/400,
+// а кассе такую картинку всё равно грузить незачем.
+const MAX_QR_SIZE = 5 * 1024 * 1024;
 
 const SettingsPage = () => {
   const [companyForm] = Form.useForm();
@@ -21,6 +31,8 @@ const SettingsPage = () => {
   
   const { data: companiesData, isLoading: isLoadingCompanies } = useGetCompaniesQuery();
   const [partialUpdateCompany, { isLoading: isUpdatingCompany }] = usePartialUpdateCompanyMutation();
+  const [uploadMbankQr, { isLoading: isUploadingQr }] = useUploadCompanyMbankQrMutation();
+  const [deleteMbankQr, { isLoading: isDeletingQr }] = useDeleteCompanyMbankQrMutation();
 
   const companies = getRows(companiesData);
   const company = companies[0];
@@ -53,6 +65,44 @@ const SettingsPage = () => {
     } catch (err) {
       console.error('Update company error:', err);
       message.error('Не удалось сохранить настройки компании');
+    }
+  };
+
+  // Загрузку делаем сразу при выборе файла (Upload.LIST_IGNORE — свой превью
+  // вместо списка antd), чтобы кассе не приходилось ждать «Сохранить».
+  const handleQrUpload = async (file) => {
+    if (!company) return Upload.LIST_IGNORE;
+
+    if (!file.type?.startsWith('image/')) {
+      message.error('Загрузите изображение QR-кода (PNG или JPG)');
+      return Upload.LIST_IGNORE;
+    }
+
+    if (file.size > MAX_QR_SIZE) {
+      message.error('Файл больше 5 МБ — сожмите или сделайте скриншот QR');
+      return Upload.LIST_IGNORE;
+    }
+
+    try {
+      await uploadMbankQr({ id: company.id, file }).unwrap();
+      message.success('QR-код загружен — касса покажет это фото');
+    } catch (err) {
+      console.error('Upload mbank qr error:', err);
+      message.error('Не удалось загрузить QR-код');
+    }
+
+    return Upload.LIST_IGNORE;
+  };
+
+  const handleQrDelete = async () => {
+    if (!company) return;
+
+    try {
+      await deleteMbankQr(company.id).unwrap();
+      message.success('Фото QR-кода удалено');
+    } catch (err) {
+      console.error('Delete mbank qr error:', err);
+      message.error('Не удалось удалить фото QR-кода');
     }
   };
 
@@ -122,7 +172,11 @@ const SettingsPage = () => {
                   <Input placeholder="Телефон организации" />
                 </Form.Item>
                 
-                <Form.Item name="mbank_phone" label="Номер телефона для MBank QR" tooltip="Используется для генерации платежного QR-кода на кассе">
+                <Form.Item
+                  name="mbank_phone"
+                  label="Номер телефона для MBank QR"
+                  tooltip="Запасной вариант: QR сгенерируется по номеру, если фото не загружено"
+                >
                   <Input placeholder="+996XXXXXXXXX" />
                 </Form.Item>
 
@@ -132,6 +186,38 @@ const SettingsPage = () => {
                   </Button>
                 </Form.Item>
               </Form>
+
+              <div className={styles.qrBlock}>
+                <h3 className={styles.qrTitle}>Фото QR-кода для оплаты</h3>
+                <p className={styles.qrHint}>
+                  Загрузите готовый QR из приложения банка — именно он показывается кассиру.
+                  Пока фото нет, QR генерируется по номеру MBank выше.
+                </p>
+
+                <div className={styles.qrRow}>
+                  {company.mbank_qr_image && (
+                    <img
+                      className={styles.qrPreview}
+                      src={company.mbank_qr_image}
+                      alt="Загруженный QR-код для оплаты"
+                    />
+                  )}
+
+                  <div className={styles.qrActions}>
+                    <Upload accept="image/*" maxCount={1} showUploadList={false} beforeUpload={handleQrUpload}>
+                      <Button icon={<UploadIcon size={16} />} loading={isUploadingQr}>
+                        {company.mbank_qr_image ? 'Заменить фото' : 'Загрузить фото'}
+                      </Button>
+                    </Upload>
+
+                    {company.mbank_qr_image && (
+                      <Button danger icon={<Trash2 size={16} />} loading={isDeletingQr} onClick={handleQrDelete}>
+                        Удалить
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
             </Card>
           )
         )}

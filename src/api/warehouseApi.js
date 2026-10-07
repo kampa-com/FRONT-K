@@ -112,7 +112,7 @@ export const warehouseApi = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: ['Stock'],
+      invalidatesTags: ['Stock', 'Product'],
     }),
 
     // Корректировка остатков
@@ -122,7 +122,7 @@ export const warehouseApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Stock'],
+      invalidatesTags: ['Stock', 'Product'],
     }),
 
     // Списание/приход остатка по отсканированному штрих-коду
@@ -132,7 +132,7 @@ export const warehouseApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Stock'],
+      invalidatesTags: ['Stock', 'Product'],
     }),
 
     // Перемещение между складами
@@ -142,7 +142,7 @@ export const warehouseApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Stock'],
+      invalidatesTags: ['Stock', 'Product'],
     }),
 
     getStockMovements: builder.query({

@@ -24,7 +24,7 @@ export const saleApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Sale', 'Stock', 'Customer'],
+      invalidatesTags: ['Sale', 'Stock', 'Product', 'Customer'],
     }),
 
     // Обновить продажу
@@ -37,6 +37,7 @@ export const saleApi = apiSlice.injectEndpoints({
       invalidatesTags: (result, error, { id }) => [
         { type: 'Sale', id },
         'Stock',
+        'Product',
         'Customer',
       ],
     }),
@@ -47,7 +48,7 @@ export const saleApi = apiSlice.injectEndpoints({
         url: `/sales/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Sale', 'Stock', 'Customer'],
+      invalidatesTags: ['Sale', 'Stock', 'Product', 'Customer'],
     }),
 
     setSaleStatus: builder.mutation({
@@ -60,6 +61,7 @@ export const saleApi = apiSlice.injectEndpoints({
         { type: 'Sale', id },
         'Sale',
         'Stock',
+        'Product',
         'Customer',
         'Payment',
         'FinanceTransaction',
@@ -76,6 +78,7 @@ export const saleApi = apiSlice.injectEndpoints({
         { type: 'Sale', id },
         'Sale',
         'Stock',
+        'Product',
         'Customer',
       ],
     }),
@@ -90,6 +93,7 @@ export const saleApi = apiSlice.injectEndpoints({
         { type: 'Sale', id },
         'Sale',
         'Stock',
+        'Product',
         'Customer',
         'Payment',
         'Cashbox',
@@ -108,6 +112,7 @@ export const saleApi = apiSlice.injectEndpoints({
       invalidatesTags: (result, error, id) => [
         { type: 'Sale', id },
         'Stock',
+        'Product',
         'Customer',
       ],
     }),
@@ -146,7 +151,7 @@ export const saleApi = apiSlice.injectEndpoints({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: 'Sale', id }, 'Sale', 'Stock'],
+      invalidatesTags: (result, error, { id }) => [{ type: 'Sale', id }, 'Sale', 'Stock', 'Product'],
     }),
 
     markSalePaid: builder.mutation({
@@ -223,6 +228,7 @@ export const saleApi = apiSlice.injectEndpoints({
         'Cashbox',
         'FinanceTransaction',
         'Stock',
+        'Product',
         'Customer',
         'Report',
       ],

@@ -604,14 +604,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
         footer={null}
         width={980}
       >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-            gap: '12px',
-            marginBottom: '16px',
-          }}
-        >
+        <div className={styles.historyFilters}>
           <Input
             placeholder="Поиск"
             value={historyFilters.search}
