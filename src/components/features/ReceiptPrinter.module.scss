@@ -1,0 +1,37 @@
+// На экране блок чека не нужен: он существует только ради печати.
+.root {
+  display: none;
+}
+
+// Размеры ленты: 58 мм — по умолчанию, 80 мм — по data-paper (см. PAPER_SIZES).
+.root[data-paper='80'] {
+  --receipt-width: 72mm;
+  --receipt-font: 8.1pt;
+}
+
+.paper {
+  margin: 0;
+  width: var(--receipt-width, 48mm);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: var(--receipt-font, 7pt);
+  line-height: 1.2;
+  white-space: pre;
+  color: #000;
+  background: #fff;
+}
+
+@media print {
+  // Без полей: поля задаёт сам принтер, лента короткая, лишний отступ съедает ширину.
+  @page {
+    margin: 0;
+  }
+
+  // Всё приложение, модалки и тосты antd — вне печати.
+  :global(body) > *:not(.root) {
+    display: none !important;
+  }
+
+  .root {
+    display: block;
+  }
+}

@@ -7,6 +7,9 @@ import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
 import { useGetCurrentShiftQuery } from '@/api/financeApi';
 import { useReceiptPrintSocket } from '@/hooks/useReceiptPrintSocket';
 import ReceiptPrintModal from '@/components/features/ReceiptPrintModal';
+import ReceiptPrintControls from '@/components/features/ReceiptPrintControls';
+import { useReceiptPrinter } from '@/components/features/ReceiptPrinter';
+import { PAPER_SIZES, loadPrintSettings } from '@/utils/receiptPrintSettings';
 import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
 import ShiftControlPanel from '@/components/features/ShiftControlPanel';
 import CashOperationModal from '@/components/features/CashOperationModal';
@@ -58,6 +61,9 @@ const CashierDeskPage = () => {
   const [receivedAmount, setReceivedAmount] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [printModalData, setPrintModalData] = useState(null);
+  // Печать чека в браузере: текст приходит с сервера в ответе оплаты.
+  const { printReceipt, printer } = useReceiptPrinter();
+  const [lastReceiptText, setLastReceiptText] = useState('');
   const [printModalOpen, setPrintModalOpen] = useState(false);
 
   // Продажа, которая уже создана на сервере, но ещё не оплачена. Чек — это два
@@ -318,12 +324,19 @@ const CashierDeskPage = () => {
         }];
       }
 
-      await paySale({
+      const printSettings = loadPrintSettings();
+      const paid = await paySale({
         id: sale.id,
         payments,
         complete_sale: true,
         shift: activeShift.id,
+        receipt_width: (PAPER_SIZES[printSettings.paper] || PAPER_SIZES[58]).chars,
       }).unwrap();
+
+      if (paid?.receipt_text) {
+        setLastReceiptText(paid.receipt_text);
+        if (printSettings.auto) printReceipt(paid.receipt_text);
+      }
 
       const changeNotice = (paymentType === 'cash' && changeAmount > 0) ? ` (Сдача: ${changeAmount.toFixed(2)} KGS)` : '';
       message.success(`Чек ${sale.number} успешно пробит на сумму ${total.toFixed(2)} KGS${changeNotice}`);
@@ -339,7 +352,7 @@ const CashierDeskPage = () => {
     } finally {
       submitInFlightRef.current = false;
     }
-  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice]);
+  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice, printReceipt]);
 
   // Горячие клавиши для кассира (F2 — Скан, F9 — Пробить, Esc — Сброс)
   useEffect(() => {
@@ -407,7 +420,16 @@ const CashierDeskPage = () => {
 
       <div className={styles.posGrid}>
         {/* Левая колонка: сканирование и чек в одной карточке */}
-        <Card className={styles.receiptCard} title={`Текущий чек (${items.length} поз.)`}>
+        <Card
+          className={styles.receiptCard}
+          title={`Текущий чек (${items.length} поз.)`}
+          extra={
+            <ReceiptPrintControls
+              lastReceiptText={lastReceiptText}
+              onReprint={() => printReceipt(lastReceiptText)}
+            />
+          }
+        >
           <div className={styles.scanInputs}>
             <div className={styles.barcodeField}>
               <Input
@@ -684,6 +706,8 @@ const CashierDeskPage = () => {
           </Card>
         </div>
       </div>
+
+      {printer}
 
       <ReceiptPrintModal
         open={printModalOpen}
