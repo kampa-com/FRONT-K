@@ -1,16 +1,19 @@
 // На экране блок чека не нужен: он существует только ради печати.
 .root {
   display: none;
+  --receipt-page: 58mm;
 }
 
 // Размеры ленты: 58 мм — по умолчанию, 80 мм — по data-paper (см. PAPER_SIZES).
 .root[data-paper='80'] {
   --receipt-width: 72mm;
   --receipt-font: 8.1pt;
+  --receipt-page: 80mm;
 }
 
 .paper {
-  margin: 0;
+  // Чек по центру ленты: слева и справа остаётся поле, которое принтер не печатает.
+  margin: 0 auto;
   width: var(--receipt-width, 48mm);
   font-family: 'Courier New', Courier, monospace;
   font-size: var(--receipt-font, 7pt);
@@ -33,5 +36,8 @@
 
   .root {
     display: block;
+    width: var(--receipt-page, 58mm);
+    margin: 0;
+    padding: 0;
   }
 }

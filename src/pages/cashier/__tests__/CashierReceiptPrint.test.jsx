@@ -50,7 +50,7 @@ describe('Касса — печать чека после оплаты', () => {
     fireEvent.keyDown(window, { key: 'F9' });
 
     await waitFor(() => expect(printSpy).toHaveBeenCalledTimes(1));
-    expect((await screen.findByTestId('receipt-print-root')).textContent).toBe(RECEIPT);
+    expect((await screen.findByTestId('receipt-print-root')).querySelector('pre').textContent).toBe(RECEIPT);
     const pay = calls.find((call) => call.pathname.includes('/pay/'));
     expect(pay.body.receipt_width).toBe(32);
   });

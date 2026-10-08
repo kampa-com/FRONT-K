@@ -33,9 +33,44 @@ describe('useReceiptPrinter', () => {
     fireEvent.click(screen.getByText('печать'));
 
     const root = await screen.findByTestId('receipt-print-root');
-    expect(root.textContent).toBe(RECEIPT);
+    expect(root.querySelector('pre').textContent).toBe(RECEIPT);
     expect(root.dataset.paper).toBe('58');
     await waitFor(() => expect(printSpy).toHaveBeenCalledTimes(1));
+  });
+
+  it('размер страницы задан явно: ширина ленты × высота чека, без полей', async () => {
+    render(<Harness />);
+
+    fireEvent.click(screen.getByText('печать'));
+
+    const style = await screen.findByTestId('receipt-page-style');
+    const match = /@page\s*{\s*size:\s*(\d+)mm\s+(\d+)mm;\s*margin:\s*0;\s*}/.exec(style.textContent);
+    expect(match).not.toBeNull();
+    expect(Number(match[1])).toBe(58);
+    expect(Number(match[2])).toBeGreaterThanOrEqual(40);
+    expect(Number(match[2])).toBeLessThan(200);
+  });
+
+  it('лента 80 мм: страница шириной 80 мм', async () => {
+    localStorage.setItem('kampa-receipt-printer', JSON.stringify({ auto: true, paper: '80' }));
+    render(<Harness />);
+
+    fireEvent.click(screen.getByText('печать'));
+
+    expect((await screen.findByTestId('receipt-page-style')).textContent).toContain('size: 80mm');
+  });
+
+  it('длинный чек получает более высокую страницу', async () => {
+    const long = Array.from({ length: 80 }, (_, i) => `позиция ${i}`).join('\n');
+    const heightOf = (text) => {
+      const { unmount } = render(<Harness text={text} />);
+      fireEvent.click(screen.getByText('печать'));
+      const content = screen.getByTestId('receipt-page-style').textContent;
+      unmount();
+      return Number(/size:\s*58mm\s+(\d+)mm/.exec(content)[1]);
+    };
+
+    expect(heightOf(long)).toBeGreaterThan(heightOf(RECEIPT));
   });
 
   it('блок чека вынесен в body — вне приложения, которое скрывается при печати', async () => {

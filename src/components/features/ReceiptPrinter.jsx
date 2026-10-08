@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PAPER_SIZES, loadPrintSettings } from '@/utils/receiptPrintSettings';
+import { PAPER_SIZES, loadPrintSettings, receiptPageHeightMm } from '@/utils/receiptPrintSettings';
 import styles from './ReceiptPrinter.module.scss';
 
 /**
@@ -33,13 +33,14 @@ export const useReceiptPrinter = () => {
     };
   }, [job]);
 
+  const paper = job && PAPER_SIZES[job.paper] ? job.paper : '58';
   const printer = job
     ? createPortal(
-        <div
-          className={styles.root}
-          data-testid="receipt-print-root"
-          data-paper={PAPER_SIZES[job.paper] ? job.paper : '58'}
-        >
+        <div className={styles.root} data-testid="receipt-print-root" data-paper={paper}>
+          {/* Размер страницы = ширина ленты × высота чека (см. receiptPageHeightMm). */}
+          <style data-testid="receipt-page-style">
+            {`@page { size: ${PAPER_SIZES[paper].pageMm}mm ${receiptPageHeightMm(job.text, paper)}mm; margin: 0; }`}
+          </style>
           <pre className={styles.paper}>{job.text}</pre>
         </div>,
         document.body

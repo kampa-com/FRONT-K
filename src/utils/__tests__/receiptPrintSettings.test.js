@@ -3,6 +3,7 @@ import {
   DEFAULT_PRINT_SETTINGS,
   PAPER_SIZES,
   loadPrintSettings,
+  receiptPageHeightMm,
   savePrintSettings,
 } from '../receiptPrintSettings';
 
@@ -59,5 +60,40 @@ describe('настройки печати чека', () => {
     }
     // Сервер принимает 24–64 символа: меньше или больше он заменит на 32.
     expect(PAPER_SIZES[58].chars).toBe(32);
+  });
+});
+
+describe('высота страницы чека', () => {
+  const lines = (count) => Array.from({ length: count }, (_, i) => `строка ${i}`).join('\n');
+
+  it('растёт вместе с числом строк', () => {
+    expect(receiptPageHeightMm(lines(60), '58')).toBeGreaterThan(receiptPageHeightMm(lines(30), '58'));
+  });
+
+  it('для обычного чека — десятки миллиметров, а не метры, как у «рулона» драйвера', () => {
+    const height = receiptPageHeightMm(lines(25), '58');
+
+    expect(height).toBeGreaterThan(40);
+    expect(height).toBeLessThan(150);
+  });
+
+  it('есть нижняя и верхняя граница', () => {
+    expect(receiptPageHeightMm('', '58')).toBe(40);
+    expect(receiptPageHeightMm(null, '80')).toBe(40);
+    expect(receiptPageHeightMm(lines(100000), '58')).toBe(1500);
+  });
+
+  it('лента 80 мм при том же числе строк выше: шрифт крупнее', () => {
+    expect(receiptPageHeightMm(lines(40), '80')).toBeGreaterThan(receiptPageHeightMm(lines(40), '58'));
+  });
+
+  it('неизвестная лента считается как 58 мм; переводы строк Windows тоже считаются', () => {
+    expect(receiptPageHeightMm(lines(30), '999')).toBe(receiptPageHeightMm(lines(30), '58'));
+    expect(receiptPageHeightMm('a\r\nb\r\nc', '58')).toBe(receiptPageHeightMm('a\nb\nc', '58'));
+  });
+
+  it('у каждой ленты есть ширина страницы в мм', () => {
+    expect(PAPER_SIZES[58].pageMm).toBe(58);
+    expect(PAPER_SIZES[80].pageMm).toBe(80);
   });
 });
