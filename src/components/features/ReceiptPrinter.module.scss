@@ -1,22 +1,13 @@
-// На экране блок чека не нужен: он существует только ради печати.
+// Запасная печать через браузер. На экране блок чека не нужен: он существует только ради печати.
 .root {
   display: none;
-  --receipt-page: 58mm;
-}
-
-// Размеры ленты: 58 мм — по умолчанию, 80 мм — по data-paper (см. PAPER_SIZES).
-.root[data-paper='80'] {
-  --receipt-width: 72mm;
-  --receipt-font: 8.1pt;
-  --receipt-page: 80mm;
 }
 
 .paper {
-  // Чек по центру ленты: слева и справа остаётся поле, которое принтер не печатает.
   margin: 0 auto;
-  width: var(--receipt-width, 48mm);
+  width: 72mm;
   font-family: 'Courier New', Courier, monospace;
-  font-size: var(--receipt-font, 7pt);
+  font-size: 8.1pt;
   line-height: 1.2;
   white-space: pre;
   color: #000;
@@ -25,6 +16,7 @@
 
 @media print {
   // Без полей: поля задаёт сам принтер, лента короткая, лишний отступ съедает ширину.
+  // Размер страницы не задаём: нестандартный размер часть драйверов отклоняет молча.
   @page {
     margin: 0;
   }
@@ -36,7 +28,7 @@
 
   .root {
     display: block;
-    width: var(--receipt-page, 58mm);
+    width: 80mm;
     margin: 0;
     padding: 0;
   }

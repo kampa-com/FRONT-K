@@ -5,11 +5,9 @@ import { Button, Card, Input } from '@/components/ui';
 import { useLazyGetProductByBarcodeQuery, useGetProductsQuery } from '@/api/productApi';
 import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
 import { useGetCurrentShiftQuery } from '@/api/financeApi';
-import { useReceiptPrintSocket } from '@/hooks/useReceiptPrintSocket';
-import ReceiptPrintModal from '@/components/features/ReceiptPrintModal';
 import ReceiptPrintControls from '@/components/features/ReceiptPrintControls';
 import { useReceiptPrinter } from '@/components/features/ReceiptPrinter';
-import { PAPER_SIZES, loadPrintSettings } from '@/utils/receiptPrintSettings';
+import { RECEIPT_CHARS, buildTestReceipt } from '@/utils/receiptPrintSettings';
 import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
 import ShiftControlPanel from '@/components/features/ShiftControlPanel';
 import CashOperationModal from '@/components/features/CashOperationModal';
@@ -60,11 +58,22 @@ const CashierDeskPage = () => {
   const [paymentType, setPaymentType] = useState('cash');
   const [receivedAmount, setReceivedAmount] = useState('');
   const [productSearch, setProductSearch] = useState('');
-  const [printModalData, setPrintModalData] = useState(null);
   // Печать чека в браузере: текст приходит с сервера в ответе оплаты.
   const { printReceipt, printer } = useReceiptPrinter();
   const [lastReceiptText, setLastReceiptText] = useState('');
-  const [printModalOpen, setPrintModalOpen] = useState(false);
+
+  // Сообщает кассиру, как ушёл чек: напрямую на принтер или через окно браузера.
+  const printAndNotify = useCallback(
+    async (text) => {
+      const via = await printReceipt(text);
+      if (via === 'agent') {
+        message.success('Чек напечатан');
+      } else if (via === 'browser') {
+        message.warning('Агент печати не запущен — чек отправлен через браузер');
+      }
+    },
+    [printReceipt]
+  );
 
   // Продажа, которая уже создана на сервере, но ещё не оплачена. Чек — это два
   // запроса (createSale -> /pay/), и падение второго оставляло на бэкенде
@@ -92,14 +101,6 @@ const CashierDeskPage = () => {
   });
 
   const activeShift = currentShiftData && currentShiftData.id ? currentShiftData : null;
-
-  const handleReceiptReceived = useCallback((data) => {
-    message.info('Получен чек для печати!');
-    setPrintModalData(data);
-    setPrintModalOpen(true);
-  }, []);
-
-  useReceiptPrintSocket(handleReceiptReceived);
 
   const { data: productsData, isLoading: isSearchingProducts } = useGetProductsQuery(
     { page_size: 20, search: productSearch.trim() },
@@ -324,18 +325,18 @@ const CashierDeskPage = () => {
         }];
       }
 
-      const printSettings = loadPrintSettings();
       const paid = await paySale({
         id: sale.id,
         payments,
         complete_sale: true,
         shift: activeShift.id,
-        receipt_width: (PAPER_SIZES[printSettings.paper] || PAPER_SIZES[58]).chars,
+        receipt_width: RECEIPT_CHARS,
       }).unwrap();
 
       if (paid?.receipt_text) {
         setLastReceiptText(paid.receipt_text);
-        if (printSettings.auto) printReceipt(paid.receipt_text);
+        // Печать не задерживает кассу: ждём только ответа агента, не самой бумаги.
+        printAndNotify(paid.receipt_text);
       }
 
       const changeNotice = (paymentType === 'cash' && changeAmount > 0) ? ` (Сдача: ${changeAmount.toFixed(2)} KGS)` : '';
@@ -352,7 +353,7 @@ const CashierDeskPage = () => {
     } finally {
       submitInFlightRef.current = false;
     }
-  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice, printReceipt]);
+  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice, printAndNotify]);
 
   // Горячие клавиши для кассира (F2 — Скан, F9 — Пробить, Esc — Сброс)
   useEffect(() => {
@@ -426,7 +427,8 @@ const CashierDeskPage = () => {
           extra={
             <ReceiptPrintControls
               lastReceiptText={lastReceiptText}
-              onReprint={() => printReceipt(lastReceiptText)}
+              onReprint={() => printAndNotify(lastReceiptText)}
+              onTest={() => printAndNotify(buildTestReceipt())}
             />
           }
         >
@@ -708,12 +710,6 @@ const CashierDeskPage = () => {
       </div>
 
       {printer}
-
-      <ReceiptPrintModal
-        open={printModalOpen}
-        receiptData={printModalData}
-        onClose={() => setPrintModalOpen(false)}
-      />
 
       {/* Оверлей открытия смены */}
       {!isLoadingShift && !activeShift && (

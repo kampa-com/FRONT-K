@@ -1,22 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PAPER_SIZES, loadPrintSettings, receiptPageHeightMm } from '@/utils/receiptPrintSettings';
+import { sendToPrintAgent } from '@/utils/receiptPrintAgent';
 import styles from './ReceiptPrinter.module.scss';
 
 /**
- * Печать кассового чека средствами браузера.
+ * Печать кассового чека.
  *
- * Текст чека приходит с сервера готовым. Он выводится в скрытый блок, который виден только
- * при печати (в @media print всё остальное на странице скрыто), и вызывается window.print().
- * Если Chrome кассы запущен с флагом --kiosk-printing, чек уходит на принтер по умолчанию
- * без диалога; без флага браузер покажет обычное окно печати.
+ * 1. Основной путь — агент печати на кассовом компьютере: чек уходит на принтер напрямую
+ *    и печатается ровно по длине (см. receiptPrintAgent.js).
+ * 2. Запасной путь — печать средствами браузера: если агент не запущен, чек всё равно
+ *    выводится (в скрытый блок, видимый только при печати) и вызывается window.print().
+ *
+ * printReceipt возвращает 'agent' | 'browser' | 'none' — по нему касса сообщает кассиру, как
+ * ушёл чек.
  */
 export const useReceiptPrinter = () => {
   const [job, setJob] = useState(null);
 
-  const printReceipt = useCallback((text) => {
-    if (!text || !String(text).trim()) return;
-    setJob({ text: String(text), paper: loadPrintSettings().paper, id: Date.now() });
+  const printReceipt = useCallback(async (text) => {
+    if (!text || !String(text).trim()) return 'none';
+    const value = String(text);
+
+    const result = await sendToPrintAgent(value);
+    if (result.ok) return 'agent';
+
+    setJob({ text: value, id: Date.now() });
+    return 'browser';
   }, []);
 
   useEffect(() => {
@@ -33,14 +42,9 @@ export const useReceiptPrinter = () => {
     };
   }, [job]);
 
-  const paper = job && PAPER_SIZES[job.paper] ? job.paper : '58';
   const printer = job
     ? createPortal(
-        <div className={styles.root} data-testid="receipt-print-root" data-paper={paper}>
-          {/* Размер страницы = ширина ленты × высота чека (см. receiptPageHeightMm). */}
-          <style data-testid="receipt-page-style">
-            {`@page { size: ${PAPER_SIZES[paper].pageMm}mm ${receiptPageHeightMm(job.text, paper)}mm; margin: 0; }`}
-          </style>
+        <div className={styles.root} data-testid="receipt-print-root">
           <pre className={styles.paper}>{job.text}</pre>
         </div>,
         document.body

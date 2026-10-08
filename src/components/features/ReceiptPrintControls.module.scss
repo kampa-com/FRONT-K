@@ -6,16 +6,3 @@
   flex-wrap: wrap;
   gap: $spacing-sm;
 }
-
-.auto {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-xs;
-  font-size: $font-sm;
-  color: $text-secondary;
-  cursor: pointer;
-}
-
-.paper {
-  min-width: 84px;
-}
