@@ -35,6 +35,12 @@ const ReportBlock = ({ report }) => (
       description={
         <ul className={styles.stats}>
           <li>Новых товаров: <strong>{report.created}</strong></li>
+          {report.products_with_stock > 0 && (
+            <li>
+              С остатком: <strong>{report.products_with_stock}</strong> товаров, всего{' '}
+              <strong>{Number(report.stock_total).toLocaleString('ru-RU')}</strong> шт.
+            </li>
+          )}
           {report.updated > 0 && <li>Обновлено цен: <strong>{report.updated}</strong></li>}
           {report.skipped_existing > 0 && (
             <li>Уже были в каталоге (по штрихкоду): <strong>{report.skipped_existing}</strong></li>
@@ -155,8 +161,8 @@ const ProductImportModal = ({ open, onClose, warehouses = [] }) => {
       width={640}
     >
       <p className={styles.hint}>
-        Подходит выгрузка из UMAG и файл из «Экспорта». Колонки: Название товара, Штрихкод, Артикул,
-        Закуп. цена, Прод. цена, Ед. изм, Категория.
+        Подходит выгрузка товаров и остатков склада из UMAG и файл из «Экспорта». Колонки: Название
+        товара, Штрихкод, Артикул, Закупочная и Продажная цена, Кол-во, Ед. изм, Категория.
       </p>
 
       <Button variant="outline" onClick={handleTemplate} disabled={isTemplateLoading}>
