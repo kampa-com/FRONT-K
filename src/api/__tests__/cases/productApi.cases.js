@@ -1,3 +1,5 @@
+import { makeFile } from '@/test/apiHarness';
+
 export const CASES = [
   { name: 'getCategories', arg: { page_size: 100 }, path: '/categories/', query: { page_size: '100' } },
   { name: 'getCategoryById', arg: 2, path: '/categories/2/' },
@@ -51,6 +53,27 @@ export const CASES = [
     path: '/products/',
     body: { name: 'Вода 0.5', selling_price: '35.00' },
   },
+  {
+    name: 'importProducts',
+    arg: {
+      file: makeFile('x', 'products.xlsx'),
+      warehouse: 3,
+      dry_run: true,
+      update_existing: true,
+    },
+    method: 'POST',
+    path: '/products/import/',
+    body: { file: '[file:products.xlsx]', warehouse: '3', dry_run: 'true', update_existing: 'true' },
+  },
+  {
+    name: 'importProducts',
+    arg: { file: makeFile('x', 'p.xlsx') },
+    method: 'POST',
+    path: '/products/import/',
+    body: { file: '[file:p.xlsx]' },
+  },
+  { name: 'exportProducts', arg: undefined, path: '/products/export/' },
+  { name: 'downloadProductsTemplate', arg: undefined, path: '/products/import-template/' },
   {
     name: 'updateProduct',
     arg: { id: 11, selling_price: '40.00' },

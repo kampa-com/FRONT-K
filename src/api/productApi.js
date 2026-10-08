@@ -103,6 +103,43 @@ export const productApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Product'],
     }),
 
+    // Импорт каталога из Excel (.xlsx). dry_run: true — только отчёт, без записи.
+    // { file, warehouse?, dry_run?, update_existing?, include_placeholders? }
+    // Файл уходит multipart-ом: fetchBaseQuery сам снимает Content-Type с FormData.
+    importProducts: builder.mutation({
+      query: ({ file, warehouse, dry_run, update_existing, include_placeholders }) => {
+        const body = new FormData();
+        body.append('file', file);
+        if (warehouse) body.append('warehouse', String(warehouse));
+        if (dry_run) body.append('dry_run', 'true');
+        if (update_existing) body.append('update_existing', 'true');
+        if (include_placeholders) body.append('include_placeholders', 'true');
+
+        return { url: '/products/import/', method: 'POST', body };
+      },
+      invalidatesTags: (result) => (result?.dry_run ? [] : ['Product', 'Stock', 'Category']),
+    }),
+
+    // Выгрузка каталога и шаблона в Excel. Мутации, а не запросы: файл (Blob)
+    // не должен оседать в кэше стора, а скачивание — отдельное действие пользователя.
+    exportProducts: builder.mutation({
+      query: () => ({
+        url: '/products/export/',
+        method: 'GET',
+        responseHandler: (response) => response.blob(),
+        cache: 'no-cache',
+      }),
+    }),
+
+    downloadProductsTemplate: builder.mutation({
+      query: () => ({
+        url: '/products/import-template/',
+        method: 'GET',
+        responseHandler: (response) => response.blob(),
+        cache: 'no-cache',
+      }),
+    }),
+
     // Обновить товар
     updateProduct: builder.mutation({
       query: ({ id, ...data }) => ({
@@ -168,6 +205,9 @@ export const {
   useLazyGetProductByBarcodeQuery,
   useReceiveByBarcodeMutation,
   useCreateProductMutation,
+  useImportProductsMutation,
+  useExportProductsMutation,
+  useDownloadProductsTemplateMutation,
   useUpdateProductMutation,
   usePartialUpdateProductMutation,
   useDeleteProductMutation,

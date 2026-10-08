@@ -1,3 +1,4 @@
+import { File as NativeFile } from 'node:buffer';
 import { configureStore } from '@reduxjs/toolkit';
 import { expect, it, vi } from 'vitest';
 import { apiSlice } from '@api/apiSlice';
@@ -23,6 +24,18 @@ import '@api/warehouseApi';
 
 export const API_BASE = 'http://api.test';
 
+// jsdom подменяет FormData и File своими, а Request/fetch остаются нодовскими (undici):
+// multipart-тело из jsdom-FormData превращается там в строку «[object FormData]».
+// Нативный FormData достаём из ответа — другого способа добраться до класса нет.
+const NativeFormData = (
+  await new Response('a=1', {
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+  }).formData()
+).constructor;
+
+// Файл для тестов загрузки: нативный, чтобы нативный FormData принял его как файл.
+export const makeFile = (content, name) => new NativeFile([content], name);
+
 // Тот же rootReducer, что и в приложении: сброс кэша при смене пользователя
 // должен проверяться на реальном поведении стора, а не на его копии.
 export const createTestStore = (preloadedState) =>
@@ -43,7 +56,22 @@ export const mockFetch = (responder = () => jsonResponse({ results: [] })) => {
   const calls = [];
   const fetchMock = vi.fn(async (input, init) => {
     const request = input instanceof Request ? input : new Request(input, init);
-    const body = await request.clone().text();
+    const contentType = request.headers.get('content-type') || '';
+    let body = null;
+
+    if (contentType.includes('multipart/form-data')) {
+      // Файлы в тесте сводим к имени: сравнивать бинарное тело смысла нет.
+      const form = await request.clone().formData();
+      body = Object.fromEntries(
+        [...form.entries()].map(([key, value]) => [
+          key,
+          typeof value === 'string' ? value : `[file:${value.name}]`,
+        ])
+      );
+    } else {
+      const text = await request.clone().text();
+      body = text ? JSON.parse(text) : null;
+    }
 
     calls.push({
       method: request.method,
@@ -51,7 +79,7 @@ export const mockFetch = (responder = () => jsonResponse({ results: [] })) => {
       pathname: new URL(request.url).pathname,
       query: Object.fromEntries(new URL(request.url).searchParams.entries()),
       headers: Object.fromEntries(request.headers.entries()),
-      body: body ? JSON.parse(body) : null,
+      body,
       raw: request,
     });
 
@@ -59,6 +87,7 @@ export const mockFetch = (responder = () => jsonResponse({ results: [] })) => {
   });
 
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('FormData', NativeFormData);
   return { calls, fetchMock };
 };
 

@@ -1,3 +1,5 @@
+import { makeFile } from '@/test/apiHarness';
+
 export const CASES = [
   { name: 'getCompanies', arg: { page: 1, search: 'кампа' }, path: '/companies/', query: { page: '1', search: 'кампа' } },
   { name: 'getCompanyById', arg: 3, path: '/companies/3/' },
@@ -45,4 +47,19 @@ export const CASES = [
     body: { member_id: 9, role: 'accountant' },
   },
   { name: 'getCompanyMembers', arg: 3, path: '/companies/3/members/' },
+  // QR-код банка: файл уходит multipart-ом, удаление — PATCH с null.
+  {
+    name: 'uploadCompanyMbankQr',
+    arg: { id: 3, file: makeFile('png', 'qr.png') },
+    method: 'PATCH',
+    path: '/companies/3/',
+    body: { mbank_qr_image: '[file:qr.png]' },
+  },
+  {
+    name: 'deleteCompanyMbankQr',
+    arg: 3,
+    method: 'PATCH',
+    path: '/companies/3/',
+    body: { mbank_qr_image: null },
+  },
 ];

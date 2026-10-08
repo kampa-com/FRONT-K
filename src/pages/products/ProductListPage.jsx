@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Pagination, Select, Spin, Tag, message } from 'antd';
-import { Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Package, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
 import {
   useDeleteProductMutation,
+  useExportProductsMutation,
   useGetCategoriesQuery,
   useGetProductsQuery,
 } from '@/api/productApi';
@@ -15,6 +16,8 @@ import { getRows, getTotal } from '@/utils/apiList';
 import { getActiveProductPackages } from '@/utils/productPackages';
 import { getEffectivePriceType, getEffectiveProductPrice, PRICE_TYPE_LABELS } from '@/utils/pricing';
 import { getProductStock, isLowStock } from '@/utils/productStock';
+import { downloadBlob } from '@/utils/downloadBlob';
+import ProductImportModal from './ProductImportModal';
 import styles from './ProductListPage.module.scss';
 
 const formatBoxQuantity = (value) => {
@@ -96,6 +99,8 @@ const ProductListPage = () => {
   );
 
   const [deleteProduct] = useDeleteProductMutation();
+  const [exportProducts, { isLoading: isExporting }] = useExportProductsMutation();
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const warehouses = getRows(warehousesData);
   const categories = getRows(categoriesData);
   const products = getRows(data);
@@ -112,6 +117,16 @@ const ProductListPage = () => {
     } catch (deleteError) {
       console.error('Delete error:', deleteError);
       message.error('Ошибка при удалении товара');
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportProducts().unwrap();
+      downloadBlob(blob, 'products.xlsx');
+    } catch (exportError) {
+      console.error('Export error:', exportError);
+      message.error('Не удалось выгрузить товары');
     }
   };
 
@@ -146,6 +161,14 @@ const ProductListPage = () => {
           <div className={styles.headerActions}>
             <Button variant="outline" onClick={() => navigate('/products/categories')}>
               Категории
+            </Button>
+            <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+              <Upload size={20} />
+              Импорт
+            </Button>
+            <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+              <Download size={20} />
+              Экспорт
             </Button>
             <Button onClick={() => navigate('/products/create')}>
               <Plus size={20} />
@@ -321,6 +344,11 @@ const ProductListPage = () => {
           )}
         </CardContent>
       </Card>
+      <ProductImportModal
+        open={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        warehouses={warehouses}
+      />
     </div>
   );
 };

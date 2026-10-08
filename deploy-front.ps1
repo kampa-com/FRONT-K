@@ -23,6 +23,12 @@ Write-Host '==> Заливка dist' -ForegroundColor Cyan
 scp -r dist/* "${Server}:${RemoteDir}/"
 if ($LASTEXITCODE -ne 0) { throw 'scp завершился с ошибкой' }
 
+# scp создаёт папку assets с правами 700: nginx (другой пользователь) не может в неё зайти
+# и вместо JS-файла отдаёт index.html — на экране белая страница.
+Write-Host '==> Права на файлы (чтобы nginx мог читать)' -ForegroundColor Cyan
+ssh $Server "chmod -R a+rX $RemoteDir"
+if ($LASTEXITCODE -ne 0) { throw 'не удалось выставить права' }
+
 Write-Host '==> Проверка' -ForegroundColor Cyan
 $html = (Invoke-WebRequest -Uri 'https://pos.bsc.kg/' -UseBasicParsing).Content
 [regex]::Match($html, 'index-[A-Za-z0-9_-]+\.js').Value

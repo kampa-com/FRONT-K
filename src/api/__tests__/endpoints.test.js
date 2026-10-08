@@ -61,7 +61,7 @@ describe('покрытие эндпоинтов', () => {
   });
 
   it('покрыты все эндпоинты приложения', () => {
-    expect(registered).toHaveLength(200);
+    expect(registered).toHaveLength(205);
     expect(covered).toHaveLength(registered.length);
   });
 });
