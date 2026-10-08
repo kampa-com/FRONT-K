@@ -37,8 +37,14 @@ const ReportBlock = ({ report }) => (
           <li>Новых товаров: <strong>{report.created}</strong></li>
           {report.products_with_stock > 0 && (
             <li>
-              С остатком: <strong>{report.products_with_stock}</strong> товаров, всего{' '}
+              С остатком: <strong>{report.products_with_stock}</strong> товаров, итого{' '}
               <strong>{Number(report.stock_total).toLocaleString('ru-RU')}</strong> шт.
+            </li>
+          )}
+          {report.negative_stock > 0 && (
+            <li>
+              Из них в минусе: <strong>{report.negative_stock}</strong> — продано больше, чем
+              оприходовано; пополните склад закупкой.
             </li>
           )}
           {report.updated > 0 && <li>Обновлено цен: <strong>{report.updated}</strong></li>}

@@ -8,6 +8,7 @@ const REPORT = {
   dry_run: true,
   created: 171,
   products_with_stock: 120,
+  negative_stock: 25,
   stock_total: '2450.00',
   updated: 0,
   skipped_existing: 0,
@@ -60,6 +61,8 @@ describe('ProductImportModal', () => {
     expect(screen.getByText('171')).toBeInTheDocument();
     expect(screen.getByText(/Футболки, Обувь/)).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
+    expect(screen.getByText('25')).toBeInTheDocument();
+    expect(screen.getByText(/продано больше, чем/)).toBeInTheDocument();
     expect(screen.getByText(/2\s450/)).toBeInTheDocument();
     expect(screen.getByText(/«Кепка 750» → «Кепка 750 \(0424\)»/)).toBeInTheDocument();
     expect(screen.getByText(/Универсальный продукт/)).toBeInTheDocument();
