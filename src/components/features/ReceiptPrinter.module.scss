@@ -5,9 +5,11 @@
 
 .paper {
   margin: 0 auto;
-  width: 72mm;
+  // 42 знака моноширинным шрифтом 7 pt занимают около 62 мм: влезает в печатаемую ширину
+  // любого принтера 80 мм (у POS-80C при 72 мм текст обрезался справа).
+  width: 64mm;
   font-family: 'Courier New', Courier, monospace;
-  font-size: 8.1pt;
+  font-size: 7pt;
   line-height: 1.2;
   white-space: pre;
   color: #000;
