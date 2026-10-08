@@ -26,7 +26,8 @@ const WarehouseListPage = () => {
       message.success('Склад успешно удален');
     } catch (deleteError) {
       console.error('Delete warehouse error:', deleteError);
-      message.error('Ошибка при удалении склада');
+      // Бэкенд объясняет причину (например, к складу привязаны товары) — показываем её.
+      message.error(deleteError?.data?.detail || 'Ошибка при удалении склада');
     }
   };
 
@@ -87,6 +88,7 @@ const WarehouseListPage = () => {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`Изменить склад ${warehouse.name}`}
                             onClick={() => navigate(`/warehouses/edit/${warehouse.id}`)}
                           >
                             <Pencil size={18} />
@@ -94,6 +96,7 @@ const WarehouseListPage = () => {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`Удалить склад ${warehouse.name}`}
                             onClick={() => handleDelete(warehouse.id)}
                           >
                             <Trash2 size={18} />
