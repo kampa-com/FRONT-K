@@ -150,6 +150,24 @@
   color: $text-primary;
 }
 
+// Скидка на чек: строка «сумма · скидка» под итогом и поле ввода.
+.discountSummary {
+  margin-top: 4px;
+  font-size: $font-sm;
+  color: $text-secondary;
+}
+
+.discountSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.discountError {
+  font-size: $font-xs;
+  color: $danger;
+}
+
 .payCard {
   display: flex;
   flex-direction: column;

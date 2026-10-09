@@ -96,7 +96,9 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
           <div className={styles.summaryGrid}>
             <div className={styles.summaryCard}>
               <span className={styles.summaryLabel}>Всего чеков</span>
-              <strong className={styles.summaryVal}>{report?.sales_count || 0}</strong>
+              <strong className={styles.summaryVal}>
+                {report?.sales_count ?? report?.total_receipts ?? 0}
+              </strong>
             </div>
             <div className={styles.summaryCard}>
               <span className={styles.summaryLabel}>Выручка</span>
@@ -107,9 +109,19 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
             <div className={styles.summaryCard}>
               <span className={styles.summaryLabel}>Средний чек</span>
               <strong className={styles.summaryVal}>
-                {Number(report?.average_sale || 0).toFixed(2)} KGS
+                {Number(report?.average_sale ?? report?.average_receipt ?? 0).toFixed(2)} KGS
               </strong>
             </div>
+            {Number(report?.discount_total || 0) > 0 && (
+              <div className={styles.summaryCard}>
+                <span className={styles.summaryLabel}>
+                  Скидки ({report?.discount_receipts || 0} чек.)
+                </span>
+                <strong className={styles.summaryVal}>
+                  {Number(report.discount_total).toFixed(2)} KGS
+                </strong>
+              </div>
+            )}
           </div>
 
           {/* Разрез по платежам */}
@@ -122,6 +134,7 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
               columns={columns}
               pagination={false}
               size="small"
+              scroll={{ x: "max-content" }}
               bordered
             />
           </div>

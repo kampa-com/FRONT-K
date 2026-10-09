@@ -60,7 +60,13 @@ const ProfitReportPage = ({ embedded = false }) => {
   const itemsCount = getBlockCount(data, 'items', rows.length);
   const revenue = getSummaryValue(data, ['revenue', 'total_sales'], 0);
   const cost = getSummaryValue(data, ['cost'], 0);
-  const profit = getSummaryValue(data, ['profit'], toNumber(revenue) - toNumber(cost));
+  // Скидки на чеки уменьшают прибыль; по товарам они не раскладываются.
+  const discount = getSummaryValue(data, ['discount'], 0);
+  const profit = getSummaryValue(
+    data,
+    ['profit'],
+    toNumber(revenue) - toNumber(discount) - toNumber(cost)
+  );
 
   useEffect(() => {
     if (error) {
@@ -183,6 +189,10 @@ const ProfitReportPage = ({ embedded = false }) => {
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Доход</span>
             <span className={styles.summaryValue}>{formatMoney(revenue)}</span>
+          </div>
+          <div className={styles.summaryItem}>
+            <span className={styles.summaryLabel}>Скидки</span>
+            <span className={styles.summaryValue}>{formatMoney(discount)}</span>
           </div>
           <div className={styles.summaryItem}>
             <span className={styles.summaryLabel}>Расход</span>

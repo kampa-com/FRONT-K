@@ -61,6 +61,8 @@ const CashierDeskPage = () => {
   // Печать чека в браузере: текст приходит с сервера в ответе оплаты.
   const { printReceipt, printer } = useReceiptPrinter();
   const [lastReceiptText, setLastReceiptText] = useState('');
+  // Скидка на весь чек в сомах — кассир вводит сам.
+  const [discountInput, setDiscountInput] = useState('');
 
   // Сообщает кассиру, как ушёл чек: напрямую на принтер или через окно браузера.
   const printAndNotify = useCallback(
@@ -125,7 +127,7 @@ const CashierDeskPage = () => {
     [items]
   );
 
-  const total = useMemo(
+  const subtotal = useMemo(
     () =>
       items.reduce(
         (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0),
@@ -133,6 +135,16 @@ const CashierDeskPage = () => {
       ),
     [items]
   );
+
+  const discountValue = Number(String(discountInput).replace(',', '.')) || 0;
+  const discountError =
+    discountValue < 0
+      ? 'Скидка не может быть отрицательной'
+      : discountValue > subtotal + MONEY_EPSILON && items.length
+        ? 'Скидка больше суммы чека'
+        : '';
+  const discount = discountError ? 0 : Math.round(discountValue * 100) / 100;
+  const total = useMemo(() => Math.max(0, Math.round((subtotal - discount) * 100) / 100), [subtotal, discount]);
 
   const totalMixedPaid = useMemo(() => {
     return Object.values(mixedAmounts).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -241,6 +253,7 @@ const CashierDeskPage = () => {
     setCustomerName('');
     setBarcode('');
     setReceivedAmount('');
+    setDiscountInput('');
     setMixedAmounts({
       cash: '',
       qr_kaspi: '',
@@ -278,6 +291,11 @@ const CashierDeskPage = () => {
       return;
     }
 
+    if (discountError) {
+      message.warning(discountError);
+      return;
+    }
+
     if (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) {
       message.warning(`Сумма составной оплаты (${totalMixedPaid.toFixed(2)} KGS) должна быть равна сумме чека (${total.toFixed(2)} KGS)`);
       return;
@@ -300,6 +318,10 @@ const CashierDeskPage = () => {
 
       if (customerName.trim()) {
         payload.retail_customer_name = customerName.trim();
+      }
+
+      if (discount > 0) {
+        payload.discount_amount = discount.toFixed(2);
       }
 
       // Если предыдущая попытка упала уже после создания продажи — доплачиваем
@@ -353,7 +375,7 @@ const CashierDeskPage = () => {
     } finally {
       submitInFlightRef.current = false;
     }
-  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice, printAndNotify]);
+  }, [items, paymentType, customerName, createSale, paySale, activeShift, total, discount, discountError, totalMixedPaid, mixedAmounts, changeAmount, resetReceipt, hasInvalidPrice, printAndNotify]);
 
   // Горячие клавиши для кассира (F2 — Скан, F9 — Пробить, Esc — Сброс)
   useEffect(() => {
@@ -539,6 +561,25 @@ const CashierDeskPage = () => {
             <div className={styles.totalDisplay}>
               <span className={styles.totalLabel}>Итого к оплате</span>
               <strong className={styles.totalAmount}>{formatMoney(total)} KGS</strong>
+              {discount > 0 && (
+                <span className={styles.discountSummary}>
+                  Сумма {formatMoney(subtotal)} · скидка −{formatMoney(discount)}
+                </span>
+              )}
+            </div>
+
+            <div className={styles.discountSection}>
+              <Input
+                label="Скидка, сом"
+                value={discountInput}
+                inputMode="decimal"
+                placeholder="0"
+                autoComplete="off"
+                status={discountError ? 'error' : undefined}
+                onChange={(event) => setDiscountInput(event.target.value.replace(/[^\d.,]/g, ''))}
+                allowClear
+              />
+              {discountError && <span className={styles.discountError} role="alert">{discountError}</span>}
             </div>
 
             <div className={styles.paySection}>
@@ -694,6 +735,7 @@ const CashierDeskPage = () => {
                   !items.length ||
                   hasInvalidPrice ||
                   !Number.isFinite(total) ||
+                  Boolean(discountError) ||
                   (paymentType === 'cash' && isShortPayment) ||
                   (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) ||
                   isSubmitting ||

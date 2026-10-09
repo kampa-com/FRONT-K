@@ -244,6 +244,14 @@ const SalesReportPage = ({ embedded = false }) => {
               {formatMoney(getSummaryValue(data, ['balance'], 0))}
             </span>
           </div>
+          <div className={styles.summaryItem}>
+            <span className={styles.summaryLabel}>
+              Скидки ({getSummaryValue(data, ['discounted_count'], 0)} чек.)
+            </span>
+            <span className={styles.summaryValue}>
+              {formatMoney(getSummaryValue(data, ['discount_amount'], 0))}
+            </span>
+          </div>
         </div>
 
         {isLoading ? (
@@ -262,6 +270,7 @@ const SalesReportPage = ({ embedded = false }) => {
                     <th>Номер</th>
                     <th>Клиент</th>
                     <th>Статус</th>
+                    <th>Скидка</th>
                     <th>Сумма</th>
                     <th>Оплачено</th>
                     <th>Долг</th>
@@ -274,6 +283,11 @@ const SalesReportPage = ({ embedded = false }) => {
                       <td className={styles.sku}>{getItemValue(item, ['number'])}</td>
                       <td>{getItemValue(item, ['customer_name', 'customer.name', 'client'])}</td>
                       <td>{getItemValue(item, ['status_display', 'status'])}</td>
+                      <td className={styles.totalValue}>
+                        {toNumber(getItemValue(item, ['discount_amount'], 0)) > 0
+                          ? formatMoney(getItemValue(item, ['discount_amount'], 0))
+                          : '—'}
+                      </td>
                       <td className={styles.totalValue}>
                         {formatMoney(getItemValue(item, ['total_amount', 'total'], 0))}
                       </td>
