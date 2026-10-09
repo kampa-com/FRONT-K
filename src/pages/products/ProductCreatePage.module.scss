@@ -4,6 +4,23 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.backButton {
+  min-height: 44px;
+}
+
+// На телефоне карточка и вложенные панели не должны съедать ширину отступами:
+// поле штрихкода и подписи переключателя иначе оказываются зажаты.
+.card {
+  @media (max-width: 640px) {
+    :global(.ant-card-body) {
+      padding: $spacing-sm;
+    }
+  }
 }
 
 .header {
@@ -106,11 +123,18 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: $spacing-md;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 $spacing-md;
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
+  }
+}
+
+// Цены: на широком экране три колонки, на планшете две, на телефоне одна.
+.gridThree {
+  @media (min-width: 1100px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -171,14 +195,161 @@
   padding-top: $spacing-md;
   border-top: 1px solid $border;
 
+  // На телефоне кнопки закреплены внизу экрана: длинную форму не нужно проматывать до конца,
+  // а палец всегда достаёт до «Создать». Отступ учитывает «чёлку» и жестовую панель iPhone.
   @media (max-width: 640px) {
-    flex-direction: column;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    // Одна строка: «Отмена» слева, главная кнопка справа и шире.
+    flex-direction: row-reverse;
+    gap: $spacing-sm;
+    margin-inline: calc(-1 * #{$spacing-sm});
+    margin-bottom: calc(-1 * #{$spacing-sm});
+    padding: $spacing-sm;
+    padding-bottom: calc(#{$spacing-sm} + env(safe-area-inset-bottom, 0px));
+    background: $bg-card;
+    box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.35);
   }
 
   > * {
+    min-height: 48px;
+
     @media (max-width: 640px) {
-      width: 100%;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: auto;
+      white-space: normal;
+      line-height: 1.2;
     }
+  }
+
+  > *:last-child {
+    @media (max-width: 640px) {
+      flex: 0 0 34%;
+    }
+  }
+}
+
+// --- Штрихкод: выбор «есть / нет», созданный код и печать этикеток ------------------------------
+
+.barcodePanel {
+  padding: $spacing-md;
+  border: 1px solid $primary;
+  border-radius: $border-radius-lg;
+  background: $primary-light;
+
+  @media (max-width: 640px) {
+    padding: $spacing-sm;
+  }
+
+  @media (min-width: 768px) {
+    padding: $spacing-lg;
+  }
+
+  // Нижний отступ последнего поля внутри панели — лишняя пустота под подсказкой.
+  :global(.ant-form-item) {
+    margin-bottom: 0;
+  }
+}
+
+.sectionIcon {
+  margin-right: $spacing-sm;
+  vertical-align: -3px;
+  color: $primary-hover;
+}
+
+.modeItem {
+  margin-bottom: 0;
+}
+
+.modeLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  min-height: 32px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.generatedBlock {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.generatedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  border: 1px dashed $primary;
+  border-radius: $border-radius;
+  background: $bg-card;
+}
+
+.generatedLabel {
+  display: block;
+  margin-bottom: $spacing-xs;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+// Селектор усилен: antd задаёт всем <output> внутри формы размер 14px (.ant-form output).
+.generatedRow .generatedCode {
+  display: block;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: $font-2xl;
+  font-weight: $font-bold;
+  letter-spacing: 0.08em;
+  color: $text-primary;
+  // Длинный код не должен раздвигать страницу на узком экране.
+  overflow-wrap: anywhere;
+
+  @media (max-width: 480px) {
+    font-size: $font-xl;
+    letter-spacing: 0.04em;
+  }
+}
+
+.labelsRow {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+  margin-top: $spacing-xs;
+
+  :global(.ant-form-item) {
+    margin-bottom: 0;
+  }
+}
+
+.labelsCheck {
+  flex: 1 1 260px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.labelsCount {
+  flex: 0 0 160px;
+
+  @media (max-width: 480px) {
+    flex: 1 1 100%;
+  }
+
+  :global(.ant-input-number) {
+    width: 100%;
   }
 }
 

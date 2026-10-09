@@ -1,26 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form, Input, Select, Spin, Switch, message } from 'antd';
-import { ArrowLeft, Package, Plus, ScanLine, Trash2 } from 'lucide-react';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Form,
+  Input,
+  InputNumber,
+  Segmented,
+  Select,
+  Spin,
+  Switch,
+  message,
+} from 'antd';
+import {
+  ArrowLeft,
+  Barcode,
+  Package,
+  Plus,
+  Printer,
+  RefreshCw,
+  ScanLine,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import {
   useCreateProductMutation,
+  useGenerateProductBarcodeMutation,
   useGetCategoriesQuery,
   useLazyGetProductByBarcodeQuery,
 } from '@/api/productApi';
 import { useGetWarehousesQuery } from '@/api/warehouseApi';
 import { getRows } from '@/utils/apiList';
 import { getApiErrorMessages } from '@/utils/apiError';
+import {
+  MAX_LABELS,
+  describeLabelResult,
+  labelsCountFor,
+  printProductLabels,
+} from '@/utils/labelPrint';
 import styles from './ProductCreatePage.module.scss';
 
 const { TextArea } = Input;
 const PRODUCT_CREATE_DRAFT_KEY = 'product-create-draft';
 const INITIAL_FORM_VALUES = {
-  unit: 'kg',
+  // Магазин одежды продаёт штуками; килограммы — для весового товара, их выбирают вручную.
+  unit: 'pcs',
+  barcode_mode: 'scan',
+  print_labels: false,
+  labels_count: 1,
   purchase_price: '0',
   min_stock: '0',
   initial_quantity: '0',
   packages: [],
 };
+
+const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 const normalizeOptionalNumber = (value) =>
   value === undefined || value === null || value === '' ? '0' : value;
@@ -44,6 +79,27 @@ const normalizePackages = (packages = []) =>
       is_active: item.is_active !== false,
     }));
 
+const BARCODE_MODES = [
+  {
+    value: 'scan',
+    label: (
+      <span className={styles.modeLabel}>
+        <ScanLine size={18} aria-hidden="true" />
+        <span>Есть штрихкод</span>
+      </span>
+    ),
+  },
+  {
+    value: 'generate',
+    label: (
+      <span className={styles.modeLabel}>
+        <Wand2 size={18} aria-hidden="true" />
+        <span>Создать штрихкод</span>
+      </span>
+    ),
+  },
+];
+
 const ProductCreatePage = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
@@ -51,7 +107,10 @@ const ProductCreatePage = () => {
   // Из какой внешней базы пришло название — показываем это под полем штрих-кода
   const [barcodeSource, setBarcodeSource] = useState('');
   const lastLookedUpBarcode = useRef('');
+  // Пока кассир сам не менял число этикеток, оно следует за количеством прихода.
+  const labelsCountTouched = useRef(false);
   const [lookupBarcode, { isFetching: isLookingUp }] = useLazyGetProductByBarcodeQuery();
+  const [generateBarcode, { isLoading: isGenerating }] = useGenerateProductBarcodeMutation();
   const [createProduct, { isLoading }] = useCreateProductMutation();
   const { data: categoriesData } = useGetCategoriesQuery({ page_size: 200 });
   const { data: warehousesData, isLoading: isLoadingWarehouses } = useGetWarehousesQuery({
@@ -62,6 +121,11 @@ const ProductCreatePage = () => {
   const warehouses = getRows(warehousesData);
   // Ссылка на фото: подставляется при скане штрих-кода или вводится вручную.
   const imageUrl = Form.useWatch('image_url', form);
+  const barcodeMode = Form.useWatch('barcode_mode', form) || 'scan';
+  const generatedBarcode = Form.useWatch('barcode', form);
+  const printLabels = Form.useWatch('print_labels', form);
+  const initialQuantity = Form.useWatch('initial_quantity', form);
+  const isGenerateMode = barcodeMode === 'generate';
 
   useEffect(() => {
     if (hasRestoredDraft.current) {
@@ -87,6 +151,13 @@ const ProductCreatePage = () => {
     }
   }, [form]);
 
+  // Число этикеток по умолчанию = сколько пришло: на каждую вещь своя наклейка.
+  useEffect(() => {
+    if (!isGenerateMode || labelsCountTouched.current) return;
+
+    form.setFieldsValue({ labels_count: labelsCountFor(initialQuantity) });
+  }, [initialQuantity, isGenerateMode, form]);
+
   const persistDraft = () => {
     try {
       const draftValues = form.getFieldsValue(true);
@@ -94,6 +165,45 @@ const ProductCreatePage = () => {
     } catch (error) {
       console.error('Persist product draft error:', error);
     }
+  };
+
+  /**
+   * Просит у сервера свободный внутренний штрихкод и подставляет его в карточку.
+   * Пока товар с этим кодом не сохранён, повторный запрос вернёт тот же код.
+   */
+  const requestGeneratedBarcode = async () => {
+    try {
+      const { barcode } = await generateBarcode().unwrap();
+
+      form.setFieldsValue({ barcode });
+      lastLookedUpBarcode.current = barcode;
+      setBarcodeSource('');
+      persistDraft();
+      return true;
+    } catch (error) {
+      console.error('Generate barcode error:', error);
+      getApiErrorMessages(error, 'Не удалось создать штрихкод').forEach((text) =>
+        message.error(text)
+      );
+      return false;
+    }
+  };
+
+  const handleModeChange = async (mode) => {
+    if (mode === 'generate') {
+      form.setFieldsValue({ barcode_mode: 'generate', print_labels: true });
+      const created = await requestGeneratedBarcode();
+
+      if (!created) {
+        form.setFieldsValue({ barcode_mode: 'scan', print_labels: false });
+      }
+    } else {
+      // Сгенерированный код убираем: возвращаемся к сканированию настоящего.
+      form.setFieldsValue({ barcode_mode: 'scan', barcode: '', print_labels: false });
+      lastLookedUpBarcode.current = '';
+    }
+
+    persistDraft();
   };
 
   /**
@@ -170,9 +280,22 @@ const ProductCreatePage = () => {
         packages: normalizePackages(values.packages),
       };
 
-      await createProduct(productData).unwrap();
+      const created = await createProduct(productData).unwrap();
       localStorage.removeItem(PRODUCT_CREATE_DRAFT_KEY);
       message.success('Товар успешно создан');
+
+      // Этикетки печатаем после сохранения: товар уже создан, и сбой принтера его не отменяет.
+      if (isGenerateMode && values.print_labels && productData.barcode) {
+        const result = await printProductLabels({
+          name: created?.name || productData.name,
+          price: created?.selling_price || productData.selling_price,
+          barcode: created?.barcode || productData.barcode,
+          copies: values.labels_count,
+        });
+        const info = describeLabelResult(result);
+        message[info.type](info.text);
+      }
+
       navigate('/products');
     } catch (error) {
       console.error('Create product error:', error);
@@ -185,13 +308,14 @@ const ProductCreatePage = () => {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/products')}>
+        <Button onClick={() => navigate('/products')} className={styles.backButton}>
           <ArrowLeft size={20} />
           Назад
         </Button>
       </div>
 
       <Card
+        className={styles.card}
         title={
           <div className={styles.titleSection}>
             <Package className={styles.icon} />
@@ -207,34 +331,99 @@ const ProductCreatePage = () => {
           layout="vertical"
           className={styles.form}
         >
-          <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Основная информация</h3>
-            <div className={styles.grid}>
-              <Form.Item
-                name="name"
-                className={styles.fullWidth}
-                rules={[{ required: true, message: 'Пожалуйста, введите название товара' }]}
-              >
-                <Input placeholder="Название товара" />
-              </Form.Item>
-              <Form.Item
-                name="sku"
-                rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}
-              >
-                <Input placeholder="Артикул" />
-              </Form.Item>
-              {/* Скан или ввод штрих-кода + Enter: название подтянется из внешних баз
-                  (EAN-Search / ean13.info / barcode-list.ru), заполнять вручную не нужно. */}
+          <div className={`${styles.section} ${styles.barcodePanel}`}>
+            <h3 className={styles.sectionTitle}>
+              <Barcode size={20} aria-hidden="true" className={styles.sectionIcon} />
+              Штрихкод
+            </h3>
+
+            <Form.Item name="barcode_mode" className={styles.modeItem}>
+              <Segmented
+                block
+                size="large"
+                options={BARCODE_MODES}
+                onChange={handleModeChange}
+                aria-label="Как получить штрихкод"
+              />
+            </Form.Item>
+
+            {isGenerateMode ? (
+              <div className={styles.generatedBlock}>
+                {/* Скрытое поле держит значение для формы и черновика. */}
+                <Form.Item
+                  name="barcode"
+                  hidden
+                  rules={[{ required: true, message: 'Не удалось получить штрихкод' }]}
+                >
+                  <Input />
+                </Form.Item>
+
+                <div className={styles.generatedRow}>
+                  <div>
+                    <span className={styles.generatedLabel}>Штрихкод товара</span>
+                    <output className={styles.generatedCode} aria-live="polite">
+                      {isGenerating ? <Spin size="small" /> : generatedBarcode || '—'}
+                    </output>
+                  </div>
+                  <Button
+                    onClick={requestGeneratedBarcode}
+                    disabled={isGenerating}
+                    title="Запросить свободный код ещё раз"
+                  >
+                    <RefreshCw size={16} />
+                    Обновить
+                  </Button>
+                </div>
+                <p className={styles.sectionHint}>
+                  Код создан автоматически и закреплён за этим товаром. Наклейте этикетку на вещь:
+                  по ней товар находится на кассе и при инвентаризации.
+                </p>
+
+                <div className={styles.labelsRow}>
+                  <Form.Item name="print_labels" valuePropName="checked" className={styles.labelsCheck}>
+                    <Checkbox>
+                      <span className={styles.checkLabel}>
+                        <Printer size={16} aria-hidden="true" />
+                        Напечатать этикетки после создания
+                      </span>
+                    </Checkbox>
+                  </Form.Item>
+                  {printLabels ? (
+                    <Form.Item
+                      name="labels_count"
+                      label="Сколько этикеток"
+                      className={styles.labelsCount}
+                    >
+                      <InputNumber
+                        size="large"
+                        min={1}
+                        max={MAX_LABELS}
+                        inputMode="numeric"
+                        onChange={() => {
+                          labelsCountTouched.current = true;
+                        }}
+                      />
+                    </Form.Item>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              /* Скан или ввод штрих-кода + Enter: название подтянется из внешних баз
+                  (EAN-Search / ean13.info / barcode-list.ru), заполнять вручную не нужно. */
               <Form.Item
                 name="barcode"
+                label="Штрихкод"
                 extra={
                   barcodeSource
                     ? `Название подставлено из базы ${barcodeSource}`
-                    : 'Отсканируйте штрих-код — название подставится автоматически'
+                    : 'Отсканируйте штрихкод — название подставится автоматически. Нет штрихкода? Выберите «Создать штрихкод».'
                 }
               >
                 <Input
-                  placeholder="Штрих-код"
+                  size="large"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="Сканируйте штрихкод"
                   onPressEnter={handleBarcodeLookup}
                   onBlur={handleBarcodeLookup}
                   suffix={
@@ -246,8 +435,29 @@ const ProductCreatePage = () => {
                   }
                 />
               </Form.Item>
-              <Form.Item name="category">
-                <Select placeholder="Категория">
+            )}
+          </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Основная информация</h3>
+            <div className={styles.grid}>
+              <Form.Item
+                name="name"
+                label="Название"
+                className={styles.fullWidth}
+                rules={[{ required: true, message: 'Пожалуйста, введите название товара' }]}
+              >
+                <Input size="large" placeholder="Например: Футболка Basic белая, M" />
+              </Form.Item>
+              <Form.Item
+                name="sku"
+                label="Артикул"
+                rules={[{ required: true, message: 'Пожалуйста, введите артикул' }]}
+              >
+                <Input size="large" placeholder="Артикул" />
+              </Form.Item>
+              <Form.Item name="category" label="Категория">
+                <Select size="large" placeholder="Категория" allowClear>
                   {categories.map((category) => (
                     <Select.Option key={category.id} value={category.id}>
                       {category.name}
@@ -257,9 +467,11 @@ const ProductCreatePage = () => {
               </Form.Item>
               <Form.Item
                 name="warehouse"
+                label="Склад"
                 rules={[{ required: true, message: 'Пожалуйста, выберите склад' }]}
               >
                 <Select
+                  size="large"
                   placeholder="Склад"
                   loading={isLoadingWarehouses}
                   options={warehouses.map((warehouse) => ({
@@ -269,10 +481,11 @@ const ProductCreatePage = () => {
                 />
               </Form.Item>
               <Form.Item
-                name="unit"
+                name="unit"
+                label="Единица измерения"
                 rules={[{ required: true, message: 'Выберите единицу измерения' }]}
               >
-                <Select placeholder="Единица измерения">
+                <Select size="large" placeholder="Единица измерения">
                   <Select.Option value="pcs">шт</Select.Option>
                   <Select.Option value="kg">кг</Select.Option>
                   <Select.Option value="l">л</Select.Option>
@@ -286,44 +499,48 @@ const ProductCreatePage = () => {
 
           <div className={styles.section}>
             <h3 className={styles.sectionTitle}>Цены и остатки</h3>
-            <div className={styles.grid}>
+            <div className={`${styles.grid} ${styles.gridThree}`}>
               <Form.Item
-                name="initial_quantity"
-                extra="Сколько единиц уже есть на складе. Можно оставить 0 и принять позже."
-                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректное количество' }]}
+                name="initial_quantity"
+                label="Сколько пришло"
+                extra="Количество на складе сейчас. Можно оставить 0 и принять позже."
+                rules={[{ pattern: MONEY_PATTERN, message: 'Введите корректное количество' }]}
               >
-                <Input type="number" placeholder="Начальный остаток" step="0.01" min="0" />
-              </Form.Item>
-
-              <Form.Item
-                name="purchase_price"
-                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
-              >
-                <Input type="number" placeholder="Цена закупки" step="0.01" />
+                <Input size="large" type="number" inputMode="decimal" step="1" min="0" />
               </Form.Item>
               <Form.Item
                 name="selling_price"
+                label="Цена продажи"
                 rules={[
                   { required: true, message: 'Пожалуйста, введите цену продажи' },
-                  { pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' },
+                  { pattern: MONEY_PATTERN, message: 'Введите корректную цену' },
                 ]}
               >
-                <Input type="number" placeholder="Стандартная цена" step="0.01" />
+                <Input size="large" type="number" inputMode="decimal" step="0.01" min="0" />
+              </Form.Item>
+              <Form.Item
+                name="purchase_price"
+                label="Цена закупки"
+                rules={[{ pattern: MONEY_PATTERN, message: 'Введите корректную цену' }]}
+              >
+                <Input size="large" type="number" inputMode="decimal" step="0.01" min="0" />
               </Form.Item>
               <Form.Item
                 name="regional_price"
-                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
+                label="Региональная цена"
+                rules={[{ pattern: MONEY_PATTERN, message: 'Введите корректную цену' }]}
               >
-                <Input type="number" placeholder="Региональная цена" step="0.01" />
+                <Input size="large" type="number" inputMode="decimal" step="0.01" min="0" />
               </Form.Item>
               <Form.Item
                 name="vip_price"
-                rules={[{ pattern: /^\d+(\.\d{1,2})?$/, message: 'Введите корректную цену' }]}
+                label="VIP цена"
+                rules={[{ pattern: MONEY_PATTERN, message: 'Введите корректную цену' }]}
               >
-                <Input type="number" placeholder="VIP цена" step="0.01" />
+                <Input size="large" type="number" inputMode="decimal" step="0.01" min="0" />
               </Form.Item>
-              <Form.Item name="min_stock">
-                <Input type="number" placeholder="Минимальный остаток" />
+              <Form.Item name="min_stock" label="Минимальный остаток">
+                <Input size="large" type="number" inputMode="decimal" min="0" />
               </Form.Item>
             </div>
           </div>
@@ -350,7 +567,7 @@ const ProductCreatePage = () => {
                 className={styles.imageField}
                 extra="Подставляется автоматически при скане штрих-кода. Можно вставить ссылку вручную."
               >
-                <Input placeholder="Ссылка на фото (https://...)" allowClear />
+                <Input size="large" placeholder="Ссылка на фото (https://...)" allowClear />
               </Form.Item>
             </div>
           </div>
@@ -384,7 +601,12 @@ const ProductCreatePage = () => {
                       <div key={field.key} className={styles.packageCard}>
                         <div className={styles.packageCardHeader}>
                           <h4>Упаковка #{field.name + 1}</h4>
-                          <Button type="text" danger onClick={() => remove(field.name)}>
+                          <Button
+                            type="text"
+                            danger
+                            onClick={() => remove(field.name)}
+                            aria-label={`Удалить упаковку ${field.name + 1}`}
+                          >
                             <Trash2 size={16} />
                           </Button>
                         </div>
@@ -447,12 +669,11 @@ const ProductCreatePage = () => {
           </div>
 
           <div className={styles.actions}>
-            <Button type="primary" htmlType="submit" loading={isLoading}>
-              Создать товар
+            <Button type="primary" htmlType="submit" size="large" loading={isLoading}>
+              {isGenerateMode && printLabels ? 'Создать и напечатать' : 'Создать товар'}
             </Button>
             <Button
-              type="button"
-              variant="outline"
+              size="large"
               onClick={() => navigate('/products')}
               disabled={isLoading}
             >

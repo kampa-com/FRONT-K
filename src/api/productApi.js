@@ -93,6 +93,12 @@ export const productApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Product', 'Stock'],
     }),
 
+    // Свободный внутренний штрихкод (EAN-13) для товара без своего кода. Пока товар с этим кодом
+    // не сохранён, повторный вызов вернёт тот же код. Мутация, а не запрос: результат не кэшируется.
+    generateProductBarcode: builder.mutation({
+      query: () => ({ url: '/products/generate-barcode/', method: 'POST' }),
+    }),
+
     // Создать товар
     createProduct: builder.mutation({
       query: (data) => ({
@@ -205,6 +211,7 @@ export const {
   useLazyGetProductByBarcodeQuery,
   useReceiveByBarcodeMutation,
   useCreateProductMutation,
+  useGenerateProductBarcodeMutation,
   useImportProductsMutation,
   useExportProductsMutation,
   useDownloadProductsTemplateMutation,

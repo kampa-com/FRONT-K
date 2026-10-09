@@ -36,6 +36,7 @@ describe('sendToPrintAgent', () => {
       ok: false,
       reason: 'agent-error',
       detail: 'Не удалось открыть принтер "Xprinter"',
+      status: 500,
     });
   });
 

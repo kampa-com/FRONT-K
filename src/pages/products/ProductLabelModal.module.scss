@@ -1,0 +1,66 @@
+@use '../../assets/styles/variables' as *;
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: $spacing-md;
+  border: 1px dashed $border;
+  border-radius: $border-radius;
+  background: $bg-muted;
+  text-align: center;
+}
+
+.name {
+  font-weight: $font-semibold;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: $font-lg;
+  letter-spacing: 0.06em;
+  color: $text-secondary;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  font-size: $font-xl;
+  font-weight: $font-bold;
+}
+
+.hint {
+  margin: $spacing-md 0 0;
+  color: $text-secondary;
+  font-size: $font-sm;
+  line-height: 1.5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin-top: $spacing-md;
+
+  :global(.ant-input-number) {
+    width: 100%;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin-top: $spacing-lg;
+
+  @media (max-width: 480px) {
+    flex-direction: column-reverse;
+
+    > * {
+      width: 100%;
+      min-height: 44px;
+    }
+  }
+}

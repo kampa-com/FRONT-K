@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Pagination, Select, Spin, Tag, message } from 'antd';
-import { Download, Package, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { Barcode, Download, Package, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
 import {
   useDeleteProductMutation,
@@ -18,6 +18,7 @@ import { getEffectivePriceType, getEffectiveProductPrice, PRICE_TYPE_LABELS } fr
 import { getProductStock, isLowStock } from '@/utils/productStock';
 import { downloadBlob } from '@/utils/downloadBlob';
 import ProductImportModal from './ProductImportModal';
+import ProductLabelModal from './ProductLabelModal';
 import styles from './ProductListPage.module.scss';
 
 const formatBoxQuantity = (value) => {
@@ -101,6 +102,8 @@ const ProductListPage = () => {
   const [deleteProduct] = useDeleteProductMutation();
   const [exportProducts, { isLoading: isExporting }] = useExportProductsMutation();
   const [isImportOpen, setIsImportOpen] = useState(false);
+  // Товар, для которого открыто окно печати этикеток.
+  const [labelProduct, setLabelProduct] = useState(null);
   const warehouses = getRows(warehousesData);
   const categories = getRows(categoriesData);
   const products = getRows(data);
@@ -170,7 +173,7 @@ const ProductListPage = () => {
               <Download size={20} />
               Экспорт
             </Button>
-            <Button onClick={() => navigate('/products/create')}>
+            <Button className={styles.addButton} onClick={() => navigate('/products/create')}>
               <Plus size={20} />
               Добавить товар
             </Button>
@@ -307,6 +310,16 @@ const ProductListPage = () => {
                                   <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label={`Этикетка: ${product.name}`}
+                                    title="Напечатать этикетку со штрихкодом"
+                                    onClick={() => setLabelProduct(product)}
+                                  >
+                                    <Barcode size={18} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Изменить: ${product.name}`}
                                     onClick={() => navigate(`/products/edit/${product.id}`)}
                                   >
                                     <Pencil size={18} />
@@ -314,6 +327,7 @@ const ProductListPage = () => {
                                   <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label={`Удалить: ${product.name}`}
                                     onClick={() => handleDelete(product.id)}
                                   >
                                     <Trash2 size={18} />
@@ -344,6 +358,12 @@ const ProductListPage = () => {
           )}
         </CardContent>
       </Card>
+      <ProductLabelModal
+        product={labelProduct}
+        open={Boolean(labelProduct)}
+        onClose={() => setLabelProduct(null)}
+      />
+
       <ProductImportModal
         open={isImportOpen}
         onClose={() => setIsImportOpen(false)}

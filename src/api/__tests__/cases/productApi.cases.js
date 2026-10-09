@@ -74,6 +74,7 @@ export const CASES = [
   },
   { name: 'exportProducts', arg: undefined, path: '/products/export/' },
   { name: 'downloadProductsTemplate', arg: undefined, path: '/products/import-template/' },
+  { name: 'generateProductBarcode', arg: undefined, method: 'POST', path: '/products/generate-barcode/' },
   {
     name: 'updateProduct',
     arg: { id: 11, selling_price: '40.00' },
