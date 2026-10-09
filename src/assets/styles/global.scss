@@ -69,6 +69,22 @@ body {
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// Длинные слова/номера/штрихкоды не должны раздвигать вёрстку.
+body {
+  overflow-wrap: anywhere;
+}
+
+// Убирает 300 мс задержку и двойной тап-зум на кнопках и ссылках.
+button,
+a,
+[role='button'],
+label,
+select,
+input {
+  touch-action: manipulation;
 }
 
 // Scrollbar
@@ -309,7 +325,85 @@ input:not([class*='ant-'])::placeholder {
   min-width: 100%;
 }
 
+// Планшеты: чуть компактнее заголовки и модалки не на весь экран.
+@media (min-width: 768px) and (max-width: 1100px) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.625rem;
+  }
+
+  :where(.ant-modal) {
+    max-width: calc(100vw - 48px);
+  }
+}
+
+// Тач-устройства: убираем hover-«залипание» и даём крупные зоны нажатия.
+@media (hover: none) and (pointer: coarse) {
+  :where(.ant-btn, .ant-select-selector, .ant-pagination-item, .ant-pagination-prev, .ant-pagination-next) {
+    min-height: 44px;
+  }
+
+  :where(.ant-checkbox-inner, .ant-radio-inner) {
+    width: 20px;
+    height: 20px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+}
+
 @media (max-width: 767px) {
+  // 16px в полях — иначе iOS Safari зумит страницу при фокусе.
+  textarea,
+  input,
+  select,
+  :where(.ant-input, .ant-input-number-input, .ant-select-selection-search-input, .ant-picker-input > input) {
+    font-size: 16px !important;
+  }
+
+  :where(.ant-table-wrapper .ant-table-thead > tr > th, .ant-table-wrapper .ant-table-tbody > tr > td) {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  :where(.ant-table-wrapper .ant-table-content) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :where(.ant-modal .ant-modal-footer) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .ant-btn {
+      flex: 1 1 140px;
+      margin: 0;
+    }
+  }
+
+  :where(.ant-picker-dropdown) {
+    max-width: calc(100vw - 16px);
+  }
+
+  :where(.ant-picker-panel-container) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  :where(.ant-tabs-nav) {
+    margin-bottom: 12px;
+  }
+
+  :where(.ant-message) {
+    padding-inline: 12px;
+  }
+
   h1 {
     font-size: 1.75rem;
   }
@@ -325,10 +419,12 @@ input:not([class*='ant-'])::placeholder {
   :where(.ant-modal) {
     width: calc(100vw - 24px) !important;
     margin: 12px auto;
+    top: 12px;
   }
 
   :where(.ant-modal .ant-modal-body) {
     max-height: calc(100vh - 160px);
+    max-height: calc(100dvh - 160px);
     overflow-y: auto;
   }
 
@@ -356,4 +452,114 @@ input:not([class*='ant-'])::placeholder {
   :where(.ant-select-dropdown) {
     max-width: calc(100vw - 16px);
   }
+}
+
+// Телефоны: таблица -> список карточек. Подписи ячеек (data-label) ставит
+// useStackedTables; таблицы без <thead> остаются обычными и прокручиваются.
+@media (max-width: 767px) {
+  table[data-stack] {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    border: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    tr {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 10px;
+      padding: 4px 12px;
+      background: var(--bg-card, #fff);
+    }
+
+    td,
+    th {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: auto !important;
+      min-width: 0;
+      padding: 8px 0 !important;
+      border: 0 !important;
+      border-bottom: 1px solid var(--border, #e5e7eb) !important;
+      text-align: right !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+
+      &:last-child {
+        border-bottom: 0 !important;
+      }
+
+      &[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        max-width: 38%;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--text-muted, #6b7280);
+      }
+
+      &:not([data-label]) {
+        justify-content: flex-end;
+      }
+    }
+
+    // Пустая строка antd «Нет данных» и итоговые строки без подписей.
+    .ant-table-placeholder td {
+      justify-content: center;
+    }
+  }
+
+  :where(.ant-table-wrapper:has(table[data-stack])) {
+    overflow-x: visible;
+  }
+
+  // Не липнуть и не прятать шапку antd: её уже скрыли.
+  .ant-table-container:has(table[data-stack]) .ant-table-content {
+    overflow: visible !important;
+  }
+}
+
+// Шапка карточки antd: заголовок и кнопки справа переносятся, а не уходят за экран.
+@media (max-width: 767px) {
+  .ant-card .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ant-card .ant-card-head-title,
+  .ant-card .ant-card-extra {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-inline-start: 0;
+    white-space: normal;
+  }
+
+  .ant-card .ant-card-body {
+    min-width: 0;
+  }
+}
+
+// Нативные date/time-поля имеют собственную минимальную ширину и в узких
+// колонках вылезают за край — даём им сжиматься вместе с контейнером.
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'] {
+  min-width: 0;
+  max-width: 100%;
 }

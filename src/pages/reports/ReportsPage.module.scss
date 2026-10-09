@@ -55,10 +55,14 @@
     gap: $spacing-md;
   }
 
+  // Прокрутку вкладок делает сам antd (.ant-tabs-nav-wrap) — вторая полоса прокрутки не нужна.
   .tabs {
     :global(.ant-tabs-nav) {
-      padding: 0 $spacing-sm;
-      overflow-x: auto;
+      padding: 0;
+    }
+
+    :global(.ant-tabs-tab) {
+      padding: 10px 12px;
     }
   }
 }
@@ -66,7 +70,7 @@
 
 .reportsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: $spacing-lg;
 }
 

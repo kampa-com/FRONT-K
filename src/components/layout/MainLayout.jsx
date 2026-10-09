@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSidebarCollapsed, setSidebarCollapsed } from '@store/slices/uiSlice';
+import { useStackedTables } from '@hooks/useStackedTables';
 import AppHeader from './AppHeader';
 import AppSidebar from './AppSidebar';
 import styles from './MainLayout.module.scss';
@@ -9,7 +10,10 @@ import styles from './MainLayout.module.scss';
 const MainLayout = () => {
   const dispatch = useDispatch();
   const collapsed = useSelector(selectSidebarCollapsed);
+  const mainRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 767);
+
+  useStackedTables(mainRef);
 
   useEffect(() => {
     const handleResize = () => {
@@ -40,7 +44,7 @@ const MainLayout = () => {
       ) : null}
       <div className={styles.content}>
         <AppHeader />
-        <main className={styles.main}>
+        <main className={styles.main} ref={mainRef}>
           <div className={styles.mainContent}>
             <Outlet />
           </div>
