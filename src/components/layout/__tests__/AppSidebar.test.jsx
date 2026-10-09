@@ -44,3 +44,25 @@ describe('AppSidebar — подсветка активного пункта', ()
     expect(activeLabels()).toEqual(['Товары']);
   });
 });
+
+describe('AppSidebar — «Приложение для ПК»', () => {
+  const appLink = () => document.querySelector('a[href="/app"]');
+
+  it.each(['cashier', 'company_admin', 'warehouse_worker'])('виден роли %s', (role) => {
+    renderWithProviders(<AppSidebar collapsed={false} />, { route: '/', role });
+
+    expect(appLink()).not.toBeNull();
+    expect(appLink()).toHaveTextContent('Приложение для ПК');
+  });
+
+  it('внутри самого приложения пункт скрыт', () => {
+    window.kampaDesktop = { isDesktop: true };
+    try {
+      renderWithProviders(<AppSidebar collapsed={false} />, { route: '/', role: 'cashier' });
+
+      expect(appLink()).toBeNull();
+    } finally {
+      delete window.kampaDesktop;
+    }
+  });
+});

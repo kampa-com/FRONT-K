@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   DollarSign,
+  Download,
   FileText,
   Home,
   Package,
@@ -24,6 +25,7 @@ import {
 import { ROLES, ROUTES } from '@constants';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { setSidebarCollapsed } from '@store/slices/uiSlice';
+import { isDesktopApp } from '@/utils/desktopApp';
 import styles from './AppSidebar.module.scss';
 
 /**
@@ -126,15 +128,17 @@ const menuItems = [
   { type: 'separator', label: 'Отчёты' },
   { icon: FileText, label: 'Отчёты', to: ROUTES.REPORTS, roles: ['super_admin', 'company_admin', 'manager', 'accountant'] },
   { icon: Settings, label: 'Настройки', to: ROUTES.SETTINGS, roles: ['super_admin', 'company_admin', 'manager'] },
+  // Внутри самого приложения пункт не нужен.
+  { icon: Download, label: 'Приложение для ПК', to: ROUTES.DESKTOP_APP, hideInDesktop: true },
 ];
 
 const limitedRoutesByRole = {
-  super_admin: [ROUTES.HOME, ROUTES.TENANTS, ROUTES.SYSTEM_ERRORS, ROUTES.SETTINGS],
+  super_admin: [ROUTES.HOME, ROUTES.TENANTS, ROUTES.SYSTEM_ERRORS, ROUTES.SETTINGS, ROUTES.DESKTOP_APP],
   agent: [ROUTES.HOME, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_RETURNS],
-  warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
-  warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING],
+  warehouse_worker: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING, ROUTES.DESKTOP_APP],
+  warehouse_keeper: [ROUTES.HOME, ROUTES.PRODUCTS, ROUTES.WAREHOUSE_SCAN, ROUTES.SALE_WAREHOUSE_QUEUE, ROUTES.PURCHASE_RECEIVING, ROUTES.DESKTOP_APP],
   driver: [ROUTES.HOME, ROUTES.PURCHASE_DELIVERIES],
-  cashier: [ROUTES.HOME, ROUTES.CASHIER_DESK, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_RETURNS],
+  cashier: [ROUTES.HOME, ROUTES.CASHIER_DESK, ROUTES.CUSTOMERS, ROUTES.PRODUCTS, ROUTES.SALES, ROUTES.SALE_RETURNS, ROUTES.DESKTOP_APP],
 };
 
 const limitedSeparatorsByRole = {
@@ -211,6 +215,7 @@ const AppSidebar = ({ collapsed, isMobile = false }) => {
     group.items?.some((child) => isLinkActive(child.to));
 
   const canShowItem = (item) => {
+    if (item.hideInDesktop && isDesktopApp()) return false;
     // Роль-ограничение на сам пункт
     if (item.roles && !item.roles.includes(role)) return false;
     // Список разрешённых маршрутов для роли

@@ -7,6 +7,8 @@ import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
 import { useGetCurrentShiftQuery } from '@/api/financeApi';
 import ReceiptPrintControls from '@/components/features/ReceiptPrintControls';
 import { useReceiptPrinter } from '@/components/features/ReceiptPrinter';
+import { isDesktopApp } from '@/utils/desktopApp';
+import { ROUTES } from '@/constants';
 import { RECEIPT_CHARS, buildTestReceipt } from '@/utils/receiptPrintSettings';
 import OpenShiftOverlay from '@/components/features/OpenShiftOverlay';
 import ShiftControlPanel from '@/components/features/ShiftControlPanel';
@@ -71,7 +73,18 @@ const CashierDeskPage = () => {
       if (via === 'agent') {
         message.success('Чек напечатан');
       } else if (via === 'browser') {
-        message.warning('Агент печати не запущен — чек отправлен через браузер');
+        // Сообщение antd рисуется вне роутера, поэтому обычная ссылка, а не <Link>.
+        message.warning({
+          content: isDesktopApp() ? (
+            'Агент печати не запущен — чек отправлен через браузер'
+          ) : (
+            <span>
+              Агент печати не запущен — чек отправлен через браузер.{' '}
+              <a href={ROUTES.DESKTOP_APP}>Установите приложение КАМПА</a> — печать заработает сразу.
+            </span>
+          ),
+          duration: 6,
+        });
       }
     },
     [printReceipt]

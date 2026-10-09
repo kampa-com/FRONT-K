@@ -76,6 +76,8 @@ describe('Касса — печать чека после оплаты', () => {
       (await screen.findByTestId('receipt-print-root')).querySelector('pre').textContent
     ).toBe(RECEIPT);
     expect(await screen.findByText(/Агент печати не запущен/)).toBeInTheDocument();
+    // Кассиру сразу подсказывают, как починить печать насовсем.
+    expect(screen.getByRole('link', { name: 'Установите приложение КАМПА' })).toHaveAttribute('href', '/app');
   });
 
   it('агент ответил ошибкой: чек не теряется, печатается через браузер', async () => {

@@ -85,6 +85,8 @@ export const ROUTES = {
 
   CASHIER_DESK: '/cashier',
   SETTINGS: '/settings',
+  // Страница скачивания приложения КАМПА для Windows
+  DESKTOP_APP: '/app',
 
   // Панель владельца сервиса: компании-клиенты и ошибки
   TENANTS: '/tenants',

@@ -1,0 +1,199 @@
+@use '../../assets/styles/variables' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-lg;
+  padding: $spacing-lg;
+  border: 1px solid $accent-border;
+  border-radius: $border-radius-lg;
+  background: $accent-soft;
+}
+
+.appIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: $bg-card;
+  color: $accent;
+  font-size: 52px;
+  font-weight: $font-bold;
+  line-height: 1;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-3xl;
+  font-weight: $font-bold;
+  color: $text-primary;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 560px;
+  color: $text-secondary;
+  font-size: $font-md;
+  line-height: 1.5;
+}
+
+.downloadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-md;
+  margin-top: $spacing-sm;
+}
+
+.downloadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-height: 48px;
+  padding: 0 $spacing-lg;
+  border-radius: $border-radius;
+  background: $accent;
+  color: $bg-card;
+  font-size: $font-md;
+  font-weight: $font-semibold;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: $accent-hover;
+    color: $bg-card;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: $text-secondary;
+  font-size: $font-sm;
+}
+
+.installed {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin: $spacing-sm 0 0;
+  color: $success;
+  font-weight: $font-semibold;
+}
+
+.requirements {
+  margin: 0;
+  color: $text-muted;
+  font-size: $font-xs;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: $spacing-md;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  display: flex;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  border: 1px solid $border;
+  border-radius: $border-radius;
+  background: $bg-card;
+}
+
+.featureIcon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: $accent;
+}
+
+.featureTitle {
+  margin: 0 0 4px;
+  font-size: $font-md;
+  font-weight: $font-semibold;
+  color: $text-primary;
+}
+
+.featureText {
+  margin: 0;
+  color: $text-secondary;
+  font-size: $font-sm;
+  line-height: 1.5;
+}
+
+.stepsTitle {
+  margin: 0 0 $spacing-sm;
+  font-size: $font-lg;
+  font-weight: $font-semibold;
+  color: $text-primary;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.25em;
+  color: $text-primary;
+  line-height: 1.7;
+}
+
+.note {
+  margin: $spacing-md 0 0;
+  color: $text-muted;
+  font-size: $font-sm;
+}
+
+@media (max-width: 575px) {
+  .hero {
+    flex-direction: column;
+    align-items: center;
+    padding: $spacing-md;
+    text-align: center;
+  }
+
+  .appIcon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    font-size: 42px;
+  }
+
+  .title {
+    font-size: $font-2xl;
+  }
+
+  .downloadRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .downloadButton {
+    justify-content: center;
+  }
+}

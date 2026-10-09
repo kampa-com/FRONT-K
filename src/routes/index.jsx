@@ -13,6 +13,7 @@ const withoutCashier = (
 
 import HomePage from '@pages/HomePage';
 import CashierDeskPage from '@pages/cashier/CashierDeskPage';
+import DesktopAppPage from '@pages/desktop/DesktopAppPage';
 import TenantListPage from '@pages/owner/TenantListPage';
 import SystemErrorListPage from '@pages/owner/SystemErrorListPage';
 import LoginPage from '@pages/auth/LoginPage';
@@ -85,6 +86,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'profile', element: <ProfilePage /> },
+      // Скачать приложение для Windows — нужно всем, кто работает за кассой или складом.
+      { path: 'app', element: <DesktopAppPage /> },
       {
         path: 'users',
         element: withoutCashier,
