@@ -169,16 +169,26 @@ const ProductCreatePage = () => {
 
   /**
    * Просит у сервера свободный внутренний штрихкод и подставляет его в карточку.
-   * Пока товар с этим кодом не сохранён, повторный запрос вернёт тот же код.
+   * Пока товар с этим кодом не сохранён, повторный запрос вернёт тот же код, поэтому при
+   * явной проверке (notify) говорим, что произошло: код всё ещё свободен или выдан новый.
    */
-  const requestGeneratedBarcode = async () => {
+  const requestGeneratedBarcode = async ({ notify = false } = {}) => {
     try {
+      const previous = form.getFieldValue('barcode');
       const { barcode } = await generateBarcode().unwrap();
 
       form.setFieldsValue({ barcode });
       lastLookedUpBarcode.current = barcode;
       setBarcodeSource('');
       persistDraft();
+
+      if (notify) {
+        if (barcode === previous) {
+          message.success('Код свободен — его можно использовать');
+        } else {
+          message.info(`Прежний код уже занят, выдан новый: ${barcode}`);
+        }
+      }
       return true;
     } catch (error) {
       console.error('Generate barcode error:', error);
@@ -366,12 +376,12 @@ const ProductCreatePage = () => {
                     </output>
                   </div>
                   <Button
-                    onClick={requestGeneratedBarcode}
+                    onClick={() => requestGeneratedBarcode({ notify: true })}
                     disabled={isGenerating}
-                    title="Запросить свободный код ещё раз"
+                    title="Проверить, что код ещё свободен (если занят — выдаст новый)"
                   >
                     <RefreshCw size={16} />
-                    Обновить
+                    Проверить код
                   </Button>
                 </div>
                 <p className={styles.sectionHint}>

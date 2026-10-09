@@ -21,8 +21,10 @@ const seedDraft = (extra = {}) =>
   );
 
 // agent: 'ok' | 'down' | '503' — как отвечает агент печати на кассе
-const respond = ({ agent = 'ok', generate = 'ok', create = 'ok', createBody } = {}) =>
-  mockFetch(async (request) => {
+const respond = ({ agent = 'ok', generate = 'ok', create = 'ok', createBody, codes = [CODE] } = {}) => {
+  let generated = 0;
+
+  return mockFetch(async (request) => {
     const url = new URL(request.url);
 
     if (url.port === '9101') {
@@ -33,7 +35,9 @@ const respond = ({ agent = 'ok', generate = 'ok', create = 'ok', createBody } = 
 
     const { pathname } = url;
     if (pathname === '/products/generate-barcode/') {
-      return generate === 'ok' ? jsonOk({ barcode: CODE }) : jsonOk({ detail: 'Закончились коды' }, 400);
+      const code = codes[Math.min(generated, codes.length - 1)];
+      generated += 1;
+      return generate === 'ok' ? jsonOk({ barcode: code }) : jsonOk({ detail: 'Закончились коды' }, 400);
     }
     if (pathname === '/products/' && request.method === 'POST') {
       return create === 'ok'
@@ -43,6 +47,7 @@ const respond = ({ agent = 'ok', generate = 'ok', create = 'ok', createBody } = 
     if (pathname === '/warehouses/') return jsonOk({ results: [{ id: 3, name: 'Основной' }] });
     return jsonOk({ results: [] });
   });
+};
 
 const renderPage = () =>
   renderWithProviders(<ProductCreatePage />, {
@@ -212,17 +217,50 @@ describe('Создание товара — штрихкод', () => {
     expect(labelCalls(calls)).toHaveLength(0);
   });
 
-  it('«Обновить» запрашивает код ещё раз', async () => {
+  it('«Проверить код»: код всё ещё свободен — кассир видит подтверждение, код не меняется', async () => {
     const { calls } = respond();
     renderPage();
     const user = userEvent.setup();
     await switchToGenerate(user);
 
-    await user.click(screen.getByRole('button', { name: /Обновить/ }));
+    await user.click(screen.getByRole('button', { name: /Проверить код/ }));
 
-    await waitFor(() =>
-      expect(callsTo(calls, (call) => call.pathname === '/products/generate-barcode/')).toHaveLength(2)
-    );
+    expect(await screen.findByText('Код свободен — его можно использовать')).toBeInTheDocument();
+    expect(screen.getByText(CODE)).toBeInTheDocument();
+    expect(callsTo(calls, (call) => call.pathname === '/products/generate-barcode/')).toHaveLength(2);
+  });
+
+  it('«Проверить код»: прежний код заняли — выдаётся новый и показывается на экране', async () => {
+    respond({ codes: [CODE, '2110000000028'] });
+    renderPage();
+    const user = userEvent.setup();
+    await switchToGenerate(user);
+
+    await user.click(screen.getByRole('button', { name: /Проверить код/ }));
+
+    expect(await screen.findByText(/Прежний код уже занят, выдан новый: 2110000000028/)).toBeInTheDocument();
+    expect(screen.getByText('2110000000028')).toBeInTheDocument();
+    expect(screen.queryByText(CODE)).not.toBeInTheDocument();
+  });
+
+  it('«Проверить код»: сервер недоступен — понятная ошибка, прежний код остаётся', async () => {
+    let requests = 0;
+    mockFetch(async (request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === '/products/generate-barcode/') {
+        requests += 1;
+        return requests === 1 ? jsonOk({ barcode: CODE }) : jsonOk({ detail: 'Сервер занят' }, 500);
+      }
+      return jsonOk({ results: [] });
+    });
+    renderPage();
+    const user = userEvent.setup();
+    await switchToGenerate(user);
+
+    await user.click(screen.getByRole('button', { name: /Проверить код/ }));
+
+    expect(await screen.findByText('Сервер занят')).toBeInTheDocument();
+    expect(screen.getByText(CODE)).toBeInTheDocument();
   });
 
   it('обычный товар со сканированием: агент печати вообще не участвует', async () => {
