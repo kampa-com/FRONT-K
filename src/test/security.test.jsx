@@ -232,14 +232,14 @@ describe('Касса', () => {
     expect(screen.getByRole('button', { name: /ПРОБИТЬ ЧЕК/ })).toBeDisabled();
   });
 
-  it('MBank QR доступен из переключателя способов оплаты', async () => {
-    mockFetch(async (request) => {
+  // QR на экран не выводится: на кассе лежит распечатанный QR, кассиру нужна только сумма.
+  it('MBank QR доступен из переключателя способов оплаты: сумма к переводу и оплата методом qr_mbank', async () => {
+    const { calls } = mockFetch(async (request) => {
       const { pathname } = new URL(request.url);
       if (pathname.endsWith('/cash-shifts/current/')) return jsonOk(SHIFT);
       if (pathname.endsWith('/products/by-barcode/')) return jsonOk(PRODUCT);
-      if (pathname.endsWith('/mbank-qr/')) {
-        return new Response(new Blob(['png']), { status: 200 });
-      }
+      if (pathname === '/sales/' && request.method === 'POST') return jsonOk({ id: 901, number: 'R-901' }, 201);
+      if (pathname.includes('/pay/')) return jsonOk({ detail: 'ok' });
       return jsonOk({ results: [] });
     });
 
@@ -248,7 +248,12 @@ describe('Касса', () => {
 
     fireEvent.click(screen.getByText('MBank QR'));
 
-    expect(await screen.findByText(/Сканируйте для оплаты через MBank/)).toBeInTheDocument();
+    expect(await screen.findByText(/Покупатель сканирует QR на кассе и переводит/)).toHaveTextContent('10.10 KGS');
+
+    fireEvent.keyDown(window, { key: 'F9' });
+    await waitFor(() => expect(calls.some((call) => call.pathname.includes('/pay/'))).toBe(true));
+    const pay = calls.find((call) => call.pathname.includes('/pay/'));
+    expect(pay.body.payments).toEqual([{ method: 'qr_mbank', amount: '10.10', cashbox: 3 }]);
   });
 });
 
