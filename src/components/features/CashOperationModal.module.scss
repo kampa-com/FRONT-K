@@ -40,6 +40,6 @@
   margin-top: $spacing-sm;
 
   button {
-    min-width: 100px;
+    min-width: min(100%, 100px);
   }
 }

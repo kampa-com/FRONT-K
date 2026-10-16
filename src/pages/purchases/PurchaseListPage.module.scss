@@ -137,7 +137,7 @@
 }
 
 .actionMenuButton {
-  min-width: 116px;
+  min-width: min(100%, 116px);
   justify-content: space-between;
 }
 
@@ -156,20 +156,20 @@
 
   :global(.ant-input) {
     width: 100%;
-    min-width: 170px;
+    min-width: min(100%, 170px);
     max-width: 220px;
   }
 
   :global(.ant-select) {
     width: 100%;
-    min-width: 170px;
+    min-width: min(100%, 170px);
     max-width: 220px;
   }
 }
 
 .workflowGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: $spacing-md;
 }
 
@@ -235,7 +235,7 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
-  min-width: 180px;
+  min-width: min(100%, 180px);
   color: $text-secondary;
   font-size: $font-sm;
 
@@ -270,7 +270,7 @@
 }
 
 .cargoSummary {
-  min-width: 132px;
+  min-width: min(100%, 132px);
   padding: $spacing-md;
   border: 1px solid rgba(62, 124, 177, 0.3);
   border-radius: $border-radius;
@@ -296,7 +296,7 @@
 
 .cargoGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: $spacing-md;
 }
 

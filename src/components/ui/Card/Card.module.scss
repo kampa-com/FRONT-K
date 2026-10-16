@@ -33,6 +33,11 @@
 .content {
   padding: $spacing-lg;
   padding-top: 0;
+
+  // Карточка без шапки: верхний отступ нужен, иначе контент прилипает к рамке.
+  &:first-child {
+    padding-top: $spacing-lg;
+  }
 }
 
 .footer {
@@ -56,5 +61,9 @@
   .footer {
     padding: $spacing-md;
     padding-top: 0;
+  }
+
+  .content:first-child {
+    padding-top: $spacing-md;
   }
 }

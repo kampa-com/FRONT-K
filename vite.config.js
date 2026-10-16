@@ -31,6 +31,13 @@ export default defineConfig({
     port: 3000,
     open: true,
     allowedHosts: ['e7df50659b42.ngrok-free.app'],
+    proxy: {
+      '/api/v1': {
+        target: 'http://127.0.0.1:8001',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
     // Dev-сборка не должна оседать в кеше браузера — иначе правки не видны до Ctrl+Shift+R.
     headers: {
       'Cache-Control': 'no-store',

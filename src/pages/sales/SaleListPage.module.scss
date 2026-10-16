@@ -130,7 +130,7 @@
 }
 
 .actionMenuButton {
-  min-width: 116px;
+  min-width: min(100%, 116px);
   justify-content: space-between;
 }
 
@@ -164,7 +164,7 @@
   :global(.ant-select),
   :global(.ant-picker) {
     width: 100%;
-    min-width: 170px;
+    min-width: min(100%, 170px);
     max-width: 220px;
   }
 
@@ -173,7 +173,9 @@
     margin-bottom: $spacing-sm;
 
     :global(.ant-input),
-    :global(.ant-select) {
+    :global(.ant-select),
+    :global(.ant-picker),
+    input[type='date'] {
       max-width: none;
       width: 100%;
     }
@@ -182,7 +184,7 @@
 
 .searchInput {
   flex: 1;
-  min-width: 220px;
+  min-width: min(100%, 220px);
 
   @media (max-width: 767px) {
     min-width: 0;
