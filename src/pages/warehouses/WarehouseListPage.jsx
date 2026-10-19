@@ -22,11 +22,16 @@ const WarehouseListPage = () => {
 
   const handleDelete = async (id) => {
     try {
-      await deleteWarehouse(id).unwrap();
-      message.success('Склад успешно удален');
+      // Склад с товарами или документами сервер не удаляет, а переводит в архив.
+      const result = await deleteWarehouse(id).unwrap();
+      if (result?.archived) {
+        message.warning(result.detail);
+      } else {
+        message.success('Склад успешно удален');
+      }
     } catch (deleteError) {
       console.error('Delete warehouse error:', deleteError);
-      message.error('Ошибка при удалении склада');
+      message.error(deleteError?.data?.detail || 'Ошибка при удалении склада');
     }
   };
 
