@@ -30,10 +30,12 @@
 
 .right {
   display: flex;
-  flex: 1;
+  // Кнопки справа не сжимаются: место уступает поиск. Иначе на планшете
+  // «Создать», тема и имя наезжали друг на друга.
+  flex: none;
+  margin-left: auto;
   align-items: center;
   justify-content: flex-end;
-  min-width: 0;
   gap: $spacing-md;
 }
 
@@ -61,13 +63,27 @@
 }
 
 .userName {
-  max-width: 260px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
   font-weight: 600;
   color: $text-primary;
+}
+
+@media (max-width: 1024px) {
+  .header {
+    padding-inline: $spacing-lg;
+  }
+
+  .right {
+    gap: $spacing-sm;
+  }
+
+  .userName {
+    max-width: 140px;
+  }
 }
 
 @media (max-width: 767px) {

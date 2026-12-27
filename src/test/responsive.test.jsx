@@ -99,6 +99,33 @@ describe('Адаптивность — поведение', () => {
     expect(screen.getByText('КАМПА')).toBeInTheDocument();
   });
 
+  it('на планшете меню свёрнуто до иконок, но не выезжает поверх', () => {
+    setViewportWidth(820);
+    const { store } = renderLayout();
+
+    expect(store.getState().ui.sidebarCollapsed).toBe(true);
+    expect(screen.getByText('КМ')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Закрыть меню')).not.toBeInTheDocument();
+  });
+
+  it('раскрытое вручную меню на планшете не сворачивается само', () => {
+    setViewportWidth(820);
+    const { store } = renderLayout();
+
+    store.dispatch({ type: 'ui/setSidebarCollapsed', payload: false });
+    setViewportWidth(900);
+
+    expect(store.getState().ui.sidebarCollapsed).toBe(false);
+  });
+
+  it('с планшета на компьютер меню снова разворачивается', () => {
+    setViewportWidth(820);
+    const { store } = renderLayout();
+    setViewportWidth(1440);
+
+    expect(store.getState().ui.sidebarCollapsed).toBe(false);
+  });
+
   it('на мобильном открытое меню закрывается по тапу вне его', async () => {
     setViewportWidth(375);
     const { store } = renderLayout();

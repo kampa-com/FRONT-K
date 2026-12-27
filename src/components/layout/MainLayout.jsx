@@ -16,13 +16,26 @@ const MainLayout = () => {
 
   useStackedTables(mainRef);
 
+  // Ширина экрана: телефон — меню выезжает поверх, планшет — только иконки
+  // (иначе меню съедает треть экрана), компьютер — полное меню.
+  // Сворачиваем лишь при переходе в другую ширину, чтобы не спорить
+  // с пользователем, который сам раскрыл меню кнопкой.
+  const layoutRef = useRef(null);
+
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth <= 767;
+      const width = window.innerWidth;
+      const mobile = width <= 767;
+      const layout = mobile ? 'mobile' : width <= 1024 ? 'tablet' : 'desktop';
       setIsMobile(mobile);
 
-      if (mobile) {
-        dispatch(setSidebarCollapsed(true));
+      if (layout !== layoutRef.current) {
+        if (layout !== 'desktop') {
+          dispatch(setSidebarCollapsed(true));
+        } else if (layoutRef.current) {
+          dispatch(setSidebarCollapsed(false));
+        }
+        layoutRef.current = layout;
       }
     };
 
