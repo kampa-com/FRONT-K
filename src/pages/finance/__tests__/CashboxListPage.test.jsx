@@ -21,7 +21,7 @@ describe('Кассы — CRUD', () => {
     expect(await screen.findByText('Основная касса')).toBeInTheDocument();
     expect(screen.getByText(/Наличные · Активна/)).toBeInTheDocument();
     expect(screen.getByText(/Банковский счет · Неактивна/)).toBeInTheDocument();
-    expect(screen.getByText(/55[\s\u00a0]000 KGS/)).toBeInTheDocument();
+    expect(screen.getByText(/55[\s\u00a0]000 сом/)).toBeInTheDocument();
   });
 
   it('создаёт кассу: отправляет корректный POST и обновляет список', async () => {
@@ -96,6 +96,6 @@ describe('Кассы — CRUD', () => {
     renderWithProviders(<CashboxListPage />, { route: '/finance/cashboxes' });
 
     expect(await screen.findByText('Общий баланс')).toBeInTheDocument();
-    expect(screen.getByText(/^0 KGS$/)).toBeInTheDocument();
+    expect(screen.getByText(/^0 сом$/)).toBeInTheDocument();
   });
 });

@@ -2,6 +2,8 @@
 // обороты по способам оплаты и источникам движений.
 // Все расчёты — чистые функции, чтобы страница осталась презентационной.
 
+import { currencyLabel } from '@/utils/formatters';
+
 export const CASHBOX_TYPE_LABELS = {
   cash: 'Наличные',
   bank: 'Безналичные',
@@ -35,7 +37,7 @@ export const toNumber = (value) => {
 export const roundMoney = (value) => Math.round(toNumber(value) * 100) / 100;
 
 export const formatAmount = (value, currency = DEFAULT_CURRENCY) =>
-  `${toNumber(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency}`;
+  `${toNumber(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currencyLabel(currency)}`;
 
 export const formatSignedAmount = (value, currency = DEFAULT_CURRENCY) => {
   const amount = toNumber(value);
@@ -389,7 +391,7 @@ export const buildBalanceCsv = ({ groups, totals, dateFrom, dateTo }) => {
       lines.push([
         row.name,
         CASHBOX_TYPE_LABELS[row.type] || 'Прочее',
-        row.currency,
+        currencyLabel(row.currency),
         csvNumber(row.opening),
         csvNumber(row.income),
         csvNumber(row.expense),

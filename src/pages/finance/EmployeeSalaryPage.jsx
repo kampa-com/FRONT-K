@@ -12,7 +12,7 @@ import { useGetUsersQuery } from '@/api/userApi';
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './PaymentListPage.module.scss';
 import { today } from '@utils/date';
-const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 
 const statusOptions = [
   { value: 'pending', label: 'Начислена' },

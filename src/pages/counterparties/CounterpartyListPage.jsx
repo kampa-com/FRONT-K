@@ -53,7 +53,7 @@ const PAYMENT_METHOD_OPTIONS = [
   { value: 'other', label: 'Другое' },
 ];
 
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 const getHistoryRows = (data) => (Array.isArray(data) ? data : data?.results || data?.items || []);
 const today = () => dayjs().format('YYYY-MM-DD');

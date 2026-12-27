@@ -4,7 +4,7 @@ import { useMarkSalePaidMutation } from '@/api/saleApi';
 import { getApiErrorMessage } from './saleWorkflow';
 
 const toNumber = (value) => Number(value || 0);
-const formatAmount = (value) => `${toNumber(value).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${toNumber(value).toLocaleString('ru-RU')} сом`;
 
 const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
   const [amount, setAmount] = useState(null);
@@ -68,7 +68,7 @@ const MarkSalePaidModal = ({ sale, onClose, onSuccess }) => {
             step={100}
             stringMode
             style={{ width: '100%' }}
-            suffix="KGS"
+            suffix="сом"
             placeholder="Введите сумму"
           />
         </label>

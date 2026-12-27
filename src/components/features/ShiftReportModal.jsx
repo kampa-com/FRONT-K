@@ -72,7 +72,7 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
 
   const columns = [
     { title: 'Способ оплаты', dataIndex: 'method', key: 'method' },
-    { title: 'Сумма (KGS)', dataIndex: 'amount', key: 'amount', align: 'right' },
+    { title: 'Сумма (сом)', dataIndex: 'amount', key: 'amount', align: 'right' },
   ];
 
   return (
@@ -103,13 +103,13 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
             <div className={styles.summaryCard}>
               <span className={styles.summaryLabel}>Выручка</span>
               <strong className={styles.summaryVal}>
-                {Number(report?.total_revenue || 0).toFixed(2)} KGS
+                {Number(report?.total_revenue || 0).toFixed(2)} сом
               </strong>
             </div>
             <div className={styles.summaryCard}>
               <span className={styles.summaryLabel}>Средний чек</span>
               <strong className={styles.summaryVal}>
-                {Number(report?.average_sale ?? report?.average_receipt ?? 0).toFixed(2)} KGS
+                {Number(report?.average_sale ?? report?.average_receipt ?? 0).toFixed(2)} сом
               </strong>
             </div>
             {Number(report?.discount_total || 0) > 0 && (
@@ -118,7 +118,7 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
                   Скидки ({report?.discount_receipts || 0} чек.)
                 </span>
                 <strong className={styles.summaryVal}>
-                  {Number(report.discount_total).toFixed(2)} KGS
+                  {Number(report.discount_total).toFixed(2)} сом
                 </strong>
               </div>
             )}
@@ -145,23 +145,23 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
             <div className={styles.cashFlow}>
               <div className={styles.flowRow}>
                 <span>Разменный фонд (начало смены):</span>
-                <span>{Number(report?.opening_amount || 0).toFixed(2)} KGS</span>
+                <span>{Number(report?.opening_amount || 0).toFixed(2)} сом</span>
               </div>
               <div className={styles.flowRow}>
                 <span className={styles.depositLabel}>
                   <ArrowDown size={14} /> Внесения:
                 </span>
-                <span>+{Number(report?.total_deposits || 0).toFixed(2)} KGS</span>
+                <span>+{Number(report?.total_deposits || 0).toFixed(2)} сом</span>
               </div>
               <div className={styles.flowRow}>
                 <span className={styles.withdrawalLabel}>
                   <ArrowUp size={14} /> Выемки / Инкассации:
                 </span>
-                <span>-{Number(report?.total_withdrawals || 0).toFixed(2)} KGS</span>
+                <span>-{Number(report?.total_withdrawals || 0).toFixed(2)} сом</span>
               </div>
               <div className={`${styles.flowRow} ${styles.totalCashRow}`}>
                 <span>Ожидаемо наличных в кассе:</span>
-                <strong>{Number(expectedAmount).toFixed(2)} KGS</strong>
+                <strong>{Number(expectedAmount).toFixed(2)} сом</strong>
               </div>
             </div>
           </div>
@@ -170,7 +170,7 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
           {type === 'z' && (
             <form onSubmit={handleSubmit} className={styles.closeForm}>
               <Input
-                label="Фактическая сумма наличных в ящике (KGS)"
+                label="Фактическая сумма наличных в ящике (сом)"
                 type="number"
                 value={actualAmount}
                 onChange={(e) => setActualAmount(e.target.value)}
@@ -186,14 +186,14 @@ const ShiftReportModal = ({ open, onClose, shift, type = 'x', onCloseSuccess }) 
                     <Alert message="Сумма совпадает, расхождений нет." type="success" showIcon />
                   ) : discrepancy > 0 ? (
                     <Alert
-                      message={`Излишек: +${discrepancy.toFixed(2)} KGS. Потребуется объяснить причину.`}
+                      message={`Излишек: +${discrepancy.toFixed(2)} сом. Потребуется объяснить причину.`}
                       type="warning"
                       showIcon
                       icon={<AlertTriangle size={16} />}
                     />
                   ) : (
                     <Alert
-                      message={`Недостача: ${discrepancy.toFixed(2)} KGS. Потребуется объяснить причину.`}
+                      message={`Недостача: ${discrepancy.toFixed(2)} сом. Потребуется объяснить причину.`}
                       type="error"
                       showIcon
                       icon={<AlertTriangle size={16} />}

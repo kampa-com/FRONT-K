@@ -310,7 +310,7 @@ const CashierDeskPage = () => {
     }
 
     if (paymentType === 'mixed' && Math.abs(totalMixedPaid - total) > 0.01) {
-      message.warning(`Сумма составной оплаты (${totalMixedPaid.toFixed(2)} KGS) должна быть равна сумме чека (${total.toFixed(2)} KGS)`);
+      message.warning(`Сумма составной оплаты (${totalMixedPaid.toFixed(2)} сом) должна быть равна сумме чека (${total.toFixed(2)} сом)`);
       return;
     }
 
@@ -374,8 +374,8 @@ const CashierDeskPage = () => {
         printAndNotify(paid.receipt_text);
       }
 
-      const changeNotice = (paymentType === 'cash' && changeAmount > 0) ? ` (Сдача: ${changeAmount.toFixed(2)} KGS)` : '';
-      message.success(`Чек ${sale.number} успешно пробит на сумму ${total.toFixed(2)} KGS${changeNotice}`);
+      const changeNotice = (paymentType === 'cash' && changeAmount > 0) ? ` (Сдача: ${changeAmount.toFixed(2)} сом)` : '';
+      message.success(`Чек ${sale.number} успешно пробит на сумму ${total.toFixed(2)} сом${changeNotice}`);
       resetReceipt();
     } catch (error) {
       console.error('Create retail sale / pay error:', error);
@@ -500,7 +500,7 @@ const CashierDeskPage = () => {
                 suffixIcon={<Search size={16} />}
                 options={searchProducts.map((p) => ({
                   value: p.id,
-                  label: `${p.name} — ${Number(p.selling_price || 0).toFixed(2)} KGS`,
+                  label: `${p.name} — ${Number(p.selling_price || 0).toFixed(2)} сом`,
                   product: p,
                 }))}
               />
@@ -518,7 +518,7 @@ const CashierDeskPage = () => {
                       <span className={styles.itemName}>{item.name}</span>
                       <span className={styles.itemPrice}>
                         {Number.isFinite(item.price)
-                          ? `${formatMoney(item.price)} KGS`
+                          ? `${formatMoney(item.price)} сом`
                           : 'цена не указана'}
                       </span>
                     </div>
@@ -573,7 +573,7 @@ const CashierDeskPage = () => {
           <Card className={styles.payCard}>
             <div className={styles.totalDisplay}>
               <span className={styles.totalLabel}>Итого к оплате</span>
-              <strong className={styles.totalAmount}>{formatMoney(total)} KGS</strong>
+              <strong className={styles.totalAmount}>{formatMoney(total)} сом</strong>
               {discount > 0 && (
                 <span className={styles.discountSummary}>
                   Сумма {formatMoney(subtotal)} · скидка −{formatMoney(discount)}
@@ -616,7 +616,7 @@ const CashierDeskPage = () => {
               <div className={styles.mbankSection}>
                 <div className={styles.qrInstructions}>
                   {/* Сумма — с копейками: toFixed(0) округлял чек до целого сома. */}
-                  Покупатель сканирует QR на кассе и переводит <strong>{formatMoney(total)} KGS</strong>.<br/>
+                  Покупатель сканирует QR на кассе и переводит <strong>{formatMoney(total)} сом</strong>.<br/>
                   После подтверждения перевода нажмите кнопку ниже.
                 </div>
               </div>
@@ -654,9 +654,9 @@ const CashierDeskPage = () => {
                 {Boolean(receivedAmount) && (
                   <div className={`${styles.changeBox} ${isShortPayment ? styles.short : styles.exact}`}>
                     {isShortPayment ? (
-                      <span>Не хватает: <strong>{formatMoney(total - Number(receivedAmount))} KGS</strong></span>
+                      <span>Не хватает: <strong>{formatMoney(total - Number(receivedAmount))} сом</strong></span>
                     ) : (
-                      <span>Сдача: <strong>{changeAmount.toFixed(2)} KGS</strong></span>
+                      <span>Сдача: <strong>{changeAmount.toFixed(2)} сом</strong></span>
                     )}
                   </div>
                 )}
@@ -715,12 +715,12 @@ const CashierDeskPage = () => {
                 <div className={styles.mixedSummary}>
                   <div className={styles.mixedRow}>
                     <span>Оплачено:</span>
-                    <strong>{totalMixedPaid.toFixed(2)} KGS</strong>
+                    <strong>{totalMixedPaid.toFixed(2)} сом</strong>
                   </div>
                   <div className={styles.mixedRow}>
                     <span>Осталось распределить:</span>
                     <strong className={remainingMixed > 0 ? styles.remainingDanger : styles.remainingSuccess}>
-                      {remainingMixed.toFixed(2)} KGS
+                      {remainingMixed.toFixed(2)} сом
                     </strong>
                   </div>
                 </div>

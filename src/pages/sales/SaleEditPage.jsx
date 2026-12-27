@@ -89,7 +89,7 @@ const isPersistedEntityId = (value) =>
   ((typeof value === 'number' && Number.isInteger(value)) || /^\d+$/.test(String(value)));
 const getItemProductId = (item) => getEntityId(item.product);
 const today = () => new Date().toISOString().split('T')[0];
-const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const getProductById = (products, productId) =>
   products.find((current) => String(current.id) === String(productId));
 const getProductName = (product) =>
@@ -1361,7 +1361,7 @@ const SaleEditPage = () => {
                           />
                         </td>
                         <td className={styles.itemTotal}>
-                          {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                          {calculateItemTotal(item).toLocaleString('ru-RU')} сом
                         </td>
                         <td>
                           {items.length > 1 && (
@@ -1397,7 +1397,7 @@ const SaleEditPage = () => {
 
             <div className={styles.totalSection}>
               <span className={styles.totalLabel}>Итого:</span>
-              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} сом</span>
             </div>
           </div>
 

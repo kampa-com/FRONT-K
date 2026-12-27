@@ -164,9 +164,9 @@ describe('динамика движения денег', () => {
 
 describe('форматирование и CSV', () => {
   it('форматирует суммы, знак и доли', () => {
-    expect(formatAmount('1234.5', 'KGS')).toBe(`1\u00a0234,5 KGS`);
-    expect(formatSignedAmount(500)).toBe('+500 KGS');
-    expect(formatSignedAmount(-500)).toBe('-500 KGS');
+    expect(formatAmount('1234.5', 'KGS')).toBe(`1\u00a0234,5 сом`);
+    expect(formatSignedAmount(500)).toBe('+500 сом');
+    expect(formatSignedAmount(-500)).toBe('-500 сом');
     expect(formatPercent(25, 100)).toBe('25.0 %');
     expect(formatPercent(25, 0)).toBe('—');
     expect(toNumber('не число')).toBe(0);

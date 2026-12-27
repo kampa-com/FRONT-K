@@ -84,7 +84,7 @@ const OpenShiftOverlay = ({ onOpenSuccess }) => {
                 onChange={setCashboxId}
                 options={cashboxes.map((c) => ({
                   value: c.id,
-                  label: `${c.name} (${Number(c.balance).toFixed(2)} KGS)`,
+                  label: `${c.name} (${Number(c.balance).toFixed(2)} сом)`,
                 }))}
               />
             </div>

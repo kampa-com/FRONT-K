@@ -76,7 +76,7 @@ describe('Скидки в отчётах', () => {
     );
 
     expect(await screen.findByText('Скидки (1 чек.)')).toBeInTheDocument();
-    expect(screen.getByText('200.00 KGS')).toBeInTheDocument();
-    expect(screen.getByText('1100.00 KGS')).toBeInTheDocument();
+    expect(screen.getByText('200.00 сом')).toBeInTheDocument();
+    expect(screen.getByText('1100.00 сом')).toBeInTheDocument();
   });
 });

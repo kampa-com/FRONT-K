@@ -16,7 +16,7 @@ import {
 import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleListPage.module.scss';
 
-const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 const formatDateTime = (value) => (value ? new Date(value).toLocaleString('ru-RU') : '-');
 

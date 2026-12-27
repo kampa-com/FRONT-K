@@ -8,7 +8,7 @@ const getItemSku = (item) => item.sku || item.product_sku || item.product?.sku |
 const getItemBarcode = (item) => item.barcode || item.product_barcode || item.product?.barcode || '';
 const getUnitLabel = (item) => item.unit_display || item.unit || 'ед.';
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 
 const getPackageText = (item) => {
   if (!item?.package_name || !item?.package_quantity) {

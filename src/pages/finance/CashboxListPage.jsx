@@ -7,6 +7,7 @@ import {
   useGetCashboxesQuery,
 } from '@/api/financeApi';
 import { getRows, getTotal } from '@/utils/apiList';
+import { CURRENCY_LABEL, currencyLabel } from '@/utils/formatters';
 import styles from './CashboxListPage.module.scss';
 
 const CashboxListPage = () => {
@@ -81,7 +82,7 @@ const CashboxListPage = () => {
         <CardContent>
           <div className={styles.totalBalance}>
             <span className={styles.totalLabel}>Общий баланс</span>
-            <span className={styles.totalValue}>{totalBalance.toLocaleString('ru-RU')} KGS</span>
+            <span className={styles.totalValue}>{totalBalance.toLocaleString('ru-RU')} {CURRENCY_LABEL}</span>
           </div>
         </CardContent>
       </Card>
@@ -149,7 +150,7 @@ const CashboxListPage = () => {
                 <div className={styles.cashboxHeader}>
                   <h3 className={styles.cashboxName}>{cashbox.name}</h3>
                   <span className={styles.cashboxBalance}>
-                    {Number(cashbox.balance || 0).toLocaleString('ru-RU')} {cashbox.currency || 'KGS'}
+                    {Number(cashbox.balance || 0).toLocaleString('ru-RU')} {currencyLabel(cashbox.currency)}
                   </span>
                 </div>
                 <p className={styles.cashboxDescription}>

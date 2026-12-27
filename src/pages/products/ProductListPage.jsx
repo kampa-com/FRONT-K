@@ -41,7 +41,7 @@ const getStockInBoxesText = (product, stock) => {
   return `${formatBoxQuantity(stock / unitsPerPackage)} ${primaryPackage.name}`;
 };
 
-const formatMoney = (value) => `${parseFloat(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatMoney = (value) => `${parseFloat(value || 0).toLocaleString('ru-RU')} сом`;
 
 // Миниатюра товара. Фото приходит по штрих-коду (image_url) или загружается
 // вручную (image). Внешняя ссылка может отдать 404/битую картинку — тогда

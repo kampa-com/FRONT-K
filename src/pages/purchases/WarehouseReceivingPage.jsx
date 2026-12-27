@@ -251,7 +251,7 @@ const WarehouseReceivingPage = () => {
                       ) : null}
                     </td>
                     <td className={styles.total}>
-                      {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} KGS
+                      {Number(purchase.total_amount || 0).toLocaleString('ru-RU')} сом
                     </td>
                     <td>
                       <div className={styles.actions}>

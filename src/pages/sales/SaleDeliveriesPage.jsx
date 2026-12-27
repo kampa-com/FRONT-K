@@ -23,7 +23,7 @@ import SaleItemsPreview from './SaleItemsPreview';
 import MarkSalePaidModal from './MarkSalePaidModal';
 import styles from './SaleDeliveriesPage.module.scss';
 
-const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 
 const SaleDeliveriesPage = () => {

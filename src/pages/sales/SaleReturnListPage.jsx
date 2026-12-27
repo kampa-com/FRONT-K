@@ -64,7 +64,7 @@ const getStatusClass = (status) =>
   }[status] || styles.statusDraft);
 
 const formatDate = (date) => (date ? new Date(date).toLocaleDateString('ru-RU') : '-');
-const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatAmount = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const normalizeStatus = (status) => String(status || '').trim().toLowerCase();
 const isDraftReturn = (saleReturn) => normalizeStatus(saleReturn?.status) === 'draft';
 const buildSaleItemOption = (saleItem) => {

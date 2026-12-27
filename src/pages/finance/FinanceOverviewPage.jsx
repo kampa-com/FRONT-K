@@ -23,6 +23,7 @@ import {
 } from '@/api/financeApi';
 import { useGetDebtsReportQuery } from '@/api/reportApi';
 import { getRows, getTotal } from '@/utils/apiList';
+import { currencyLabel } from '@/utils/formatters';
 import { downloadBlob, getSummaryValue } from '@pages/reports/reportUtils';
 import FinanceStatCard from './components/FinanceStatCard';
 import FinanceTable from './components/FinanceTable';
@@ -270,7 +271,7 @@ const FinanceOverviewPage = () => {
     {
       key: 'currency',
       title: 'Валюта',
-      render: (row) => (row.isSummary ? '' : row.currency),
+      render: (row) => (row.isSummary ? '' : currencyLabel(row.currency)),
     },
     {
       key: 'opening',

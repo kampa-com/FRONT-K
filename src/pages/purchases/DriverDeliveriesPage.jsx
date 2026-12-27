@@ -213,7 +213,7 @@ const DriverDeliveriesPage = () => {
                       </div>
                       <div>
                         <ClipboardList size={16} />
-                        <span>{Number(delivery.total_amount || 0).toLocaleString('ru-RU')} KGS</span>
+                        <span>{Number(delivery.total_amount || 0).toLocaleString('ru-RU')} сом</span>
                       </div>
                       <div>
                         <MapPin size={16} />

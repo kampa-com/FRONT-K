@@ -74,14 +74,14 @@ describe('Финансовая сводка', () => {
 
     expect(await screen.findByText('Остаток на конец периода')).toBeInTheDocument();
     // 15000 + 40000
-    expect(screen.getAllByText(money('55 000 KGS')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money('55 000 сом')).length).toBeGreaterThan(0);
     // Наличные: 15000, безнал: 40000
-    expect(screen.getAllByText(money('15 000 KGS')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(money('40 000 KGS')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money('15 000 сом')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money('40 000 сом')).length).toBeGreaterThan(0);
     // Приход 35000 / расход 5000 → чистый поток +30000
-    expect(screen.getAllByText(money(String.raw`\+30 000 KGS`)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money(String.raw`\+30 000 сом`)).length).toBeGreaterThan(0);
     // Долги из отчёта взаиморасчётов
-    expect(screen.getAllByText(money('12 000 KGS')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money('12 000 сом')).length).toBeGreaterThan(0);
   });
 
   it('строит отчёт об остатках с подытогами по группам', async () => {
@@ -95,7 +95,7 @@ describe('Финансовая сводка', () => {
     // начало 5000 → приход 10000 → конец 15000
     const cells = [...cashRow.querySelectorAll('td')].map((cell) => cell.textContent.replace(/\u00a0/g, ' '));
     // начало | приход | расход | изменение | конец
-    expect(cells.slice(3, 8)).toEqual(['5 000 KGS', '10 000 KGS', '0 KGS', '+10 000 KGS', '15 000 KGS']);
+    expect(cells.slice(3, 8)).toEqual(['5 000 сом', '10 000 сом', '0 сом', '+10 000 сом', '15 000 сом']);
   });
 
   it('показывает разрезы по способам оплаты и источникам', async () => {

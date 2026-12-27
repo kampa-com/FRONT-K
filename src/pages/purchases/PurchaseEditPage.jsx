@@ -682,7 +682,7 @@ const PurchaseEditPage = () => {
                         />
                       </td>
                       <td className={styles.itemTotal}>
-                        {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                        {calculateItemTotal(item).toLocaleString('ru-RU')} сом
                       </td>
                       <td>
                         {items.length > 1 && (
@@ -713,7 +713,7 @@ const PurchaseEditPage = () => {
 
             <div className={styles.totalSection}>
               <span className={styles.totalLabel}>Итого:</span>
-              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} сом</span>
             </div>
           </div>
 

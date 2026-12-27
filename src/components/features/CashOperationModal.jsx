@@ -68,7 +68,7 @@ const CashOperationModal = ({ open, onClose, shift }) => {
         </div>
 
         <Input
-          label="Сумма (KGS)"
+          label="Сумма (сом)"
           type="number"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}

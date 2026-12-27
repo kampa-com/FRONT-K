@@ -18,7 +18,7 @@ const getItemName = (item, index) =>
   item.product_name || item.product?.name || item.name || `Товар #${index + 1}`;
 const getItemUnit = (item) => item.unit_display || item.unit || 'ед.';
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const toQty = (value) => Number(value || 0).toFixed(2);
 
 const normalizeQty = (value) => {

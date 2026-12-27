@@ -146,7 +146,7 @@ describe('productPackages — упаковки', () => {
 
 describe('formatters и validators', () => {
   it('форматирует деньги, телефон и текст', () => {
-    expect(formatCurrency(1234.5, 'KGS')).toBe('1 234,50 KGS');
+    expect(formatCurrency(1234.5, 'KGS')).toBe('1 234,50 сом');
     expect(formatPhone('+996 700 11 22 33')).toBe('+996 700 11-22-33');
     expect(formatPhone('79001122233')).toBe('+7 900 112-22-33');
     // Непонятный формат оставляем как есть, а не превращаем в мусор
@@ -164,5 +164,14 @@ describe('formatters и validators', () => {
     expect(validatePassword('123456')).toBe(true);
     expect(validateINN('1234567890')).toBe(true);
     expect(validateINN('123')).toBe(false);
+  });
+});
+
+describe('currencyLabel — подпись валюты на экране', () => {
+  it('код KGS и пустое значение показываются как «сом», чужой код — как есть', async () => {
+    const { currencyLabel } = await import('../formatters');
+    expect(currencyLabel('KGS')).toBe('сом');
+    expect(currencyLabel(undefined)).toBe('сом');
+    expect(currencyLabel('USD')).toBe('USD');
   });
 });

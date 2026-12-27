@@ -248,7 +248,7 @@ describe('Касса', () => {
 
     fireEvent.click(screen.getByText('MBank QR'));
 
-    expect(await screen.findByText(/Покупатель сканирует QR на кассе и переводит/)).toHaveTextContent('10.10 KGS');
+    expect(await screen.findByText(/Покупатель сканирует QR на кассе и переводит/)).toHaveTextContent('10.10 сом');
 
     fireEvent.keyDown(window, { key: 'F9' });
     await waitFor(() => expect(calls.some((call) => call.pathname.includes('/pay/'))).toBe(true));
@@ -290,7 +290,7 @@ describe('Форматтеры', () => {
   });
 
   it('валюта проекта — сом, а не рубль', () => {
-    expect(formatCurrency(1500)).toContain('KGS');
+    expect(formatCurrency(1500)).toContain('сом');
     expect(formatCurrency(1500)).not.toContain('₽');
   });
 

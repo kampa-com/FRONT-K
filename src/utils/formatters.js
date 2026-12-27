@@ -16,7 +16,11 @@ export const formatDate = (date, format = 'DD.MM.YYYY') => {
 
 export const formatDateTime = (date) => formatDate(date, 'DD.MM.YYYY HH:mm');
 
-// Валюта проекта — сом: рублёвый символ остался от шаблона.
+// Валюта проекта — сом. В данных (касса, отчёт) хранится код ISO «KGS»,
+// а на экране и в выгрузках пишем понятное кассиру слово.
+export const CURRENCY_LABEL = 'сом';
+export const currencyLabel = (code) => (!code || code === 'KGS' ? CURRENCY_LABEL : code);
+
 export const formatCurrency = (amount, currency = 'KGS') => {
   const value = Number(amount);
   if (!Number.isFinite(value)) return EMPTY_VALUE;
@@ -28,7 +32,7 @@ export const formatCurrency = (amount, currency = 'KGS') => {
       maximumFractionDigits: 2,
     }).format(value) +
     ' ' +
-    currency
+    currencyLabel(currency)
   );
 };
 

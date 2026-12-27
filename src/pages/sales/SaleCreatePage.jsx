@@ -717,7 +717,7 @@ const SaleCreatePage = () => {
               <div className={styles.debtPreview}>
                 Долг клиента:{' '}
                 <strong>
-                  {Math.max(calculateTotal() - Number(formData.paymentAmount || 0), 0).toLocaleString('ru-RU')} KGS
+                  {Math.max(calculateTotal() - Number(formData.paymentAmount || 0), 0).toLocaleString('ru-RU')} сом
                 </strong>
               </div>
 
@@ -947,7 +947,7 @@ const SaleCreatePage = () => {
                           />
                         </td>
                         <td data-label="Сумма" className={styles.itemTotal}>
-                          {calculateItemTotal(item).toLocaleString('ru-RU')} KGS
+                          {calculateItemTotal(item).toLocaleString('ru-RU')} сом
                         </td>
                       </tr>
                     );
@@ -965,7 +965,7 @@ const SaleCreatePage = () => {
             </div>
             <div className={styles.totalSection}>
               <span className={styles.totalLabel}>Итого:</span>
-              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} KGS</span>
+              <span className={styles.totalValue}>{calculateTotal().toLocaleString('ru-RU')} сом</span>
             </div>
           </div>
 

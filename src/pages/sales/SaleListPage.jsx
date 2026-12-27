@@ -468,7 +468,7 @@ const SaleListPage = () => {
                       <td>{getDeliveryStatusLabel(sale.delivery_status, sale.delivery_status_display)}</td>
                       <td>{sale.price_type_display || PRICE_TYPE_LABELS[sale.price_type || 'standard']}</td>
                       <td className={styles.total}>
-                        {Number(sale.total_amount || 0).toLocaleString('ru-RU')} KGS
+                        {Number(sale.total_amount || 0).toLocaleString('ru-RU')} сом
                       </td>
                       <td>
                         <span className={`${styles.statusBadge} ${styles[`status${tone[0].toUpperCase()}${tone.slice(1)}`]}`}>

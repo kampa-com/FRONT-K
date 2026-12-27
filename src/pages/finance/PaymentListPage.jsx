@@ -261,19 +261,19 @@ const PaymentListPage = () => {
               <div className={styles.summaryItem}>
                 <span className={styles.summaryLabel}>Приход</span>
                 <span className={`${styles.summaryValue} ${styles.income}`}>
-                  +{summary.income.toLocaleString('ru-RU')} KGS
+                  +{summary.income.toLocaleString('ru-RU')} сом
                 </span>
               </div>
               <div className={styles.summaryItem}>
                 <span className={styles.summaryLabel}>Расход</span>
                 <span className={`${styles.summaryValue} ${styles.expense}`}>
-                  -{summary.expense.toLocaleString('ru-RU')} KGS
+                  -{summary.expense.toLocaleString('ru-RU')} сом
                 </span>
               </div>
               <div className={styles.summaryItem}>
                 <span className={styles.summaryLabel}>Итого</span>
                 <span className={styles.summaryValue}>
-                  {(summary.income - summary.expense).toLocaleString('ru-RU')} KGS
+                  {(summary.income - summary.expense).toLocaleString('ru-RU')} сом
                 </span>
               </div>
             </div>
@@ -387,7 +387,7 @@ const PaymentListPage = () => {
                         <td>{payment.cashbox_name || '-'}</td>
                         <td className={getDirectionClass(payment.direction)}>
                           {payment.direction === 'in' ? '+' : '-'}
-                          {Number(payment.amount || 0).toLocaleString('ru-RU')} KGS
+                          {Number(payment.amount || 0).toLocaleString('ru-RU')} сом
                         </td>
                         <td>{getMethodLabel(payment.method)}</td>
                         <td className={styles.description}>{payment.note || '-'}</td>
@@ -446,7 +446,7 @@ const PaymentListPage = () => {
                           <td>{new Date(expense.date).toLocaleDateString('ru-RU')}</td>
                           <td>{expense.cashbox_name || '-'}</td>
                           <td className={styles.expense}>
-                            -{Number(expense.amount || 0).toLocaleString('ru-RU')} KGS
+                            -{Number(expense.amount || 0).toLocaleString('ru-RU')} сом
                           </td>
                           <td>{getMethodLabel(expense.method)}</td>
                           <td className={styles.description}>{expense.note}</td>
@@ -575,7 +575,7 @@ const PaymentListPage = () => {
                         <td>{getTransactionSource(transaction)}</td>
                         <td className={getDirectionClass(transaction.direction)}>
                           {transaction.direction === 'in' ? '+' : '-'}
-                          {Number(transaction.amount || 0).toLocaleString('ru-RU')} KGS
+                          {Number(transaction.amount || 0).toLocaleString('ru-RU')} сом
                         </td>
                         <td className={styles.description}>{transaction.note || '-'}</td>
                       </tr>

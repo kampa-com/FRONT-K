@@ -82,7 +82,7 @@ export const formatMoney = (value) =>
   `${toNumber(value).toLocaleString('ru-RU', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })} KGS`;
+  })} сом`;
 
 export const getPeriodParams = (filters) =>
   filters.period

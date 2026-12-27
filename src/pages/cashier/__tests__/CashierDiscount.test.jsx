@@ -46,7 +46,7 @@ describe('Касса — скидка на чек', () => {
 
     setDiscount('200');
 
-    expect(screen.getByText('1000.00 KGS')).toBeInTheDocument();
+    expect(screen.getByText('1000.00 сом')).toBeInTheDocument();
     expect(screen.getByText('Сумма 1200.00 · скидка −200.00')).toBeInTheDocument();
   });
 
@@ -93,7 +93,7 @@ describe('Касса — скидка на чек', () => {
     setDiscount('150,5abc');
 
     expect(screen.getByLabelText('Скидка, сом').value).toBe('150,5');
-    expect(screen.getByText('1049.50 KGS')).toBeInTheDocument();
+    expect(screen.getByText('1049.50 сом')).toBeInTheDocument();
   });
 
   it('после пробития чека скидка сбрасывается', async () => {

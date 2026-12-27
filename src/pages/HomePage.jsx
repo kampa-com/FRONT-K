@@ -32,7 +32,7 @@ const ROLE_GROUPS = {
   cashier: ['cashier'],
 };
 
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} KGS`;
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} сом`;
 const formatCount = (value) => Number(value || 0).toLocaleString('ru-RU');
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 
