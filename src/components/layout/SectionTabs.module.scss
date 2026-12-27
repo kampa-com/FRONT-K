@@ -1,0 +1,50 @@
+@use '../../assets/styles/variables' as *;
+
+.tabs {
+  display: flex;
+  gap: $spacing-lg;
+  margin-bottom: $spacing-lg;
+  border-bottom: 1px solid $border;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  flex-shrink: 0;
+  padding: 0 0 12px;
+  border-bottom: 2px solid transparent;
+  color: $text-secondary;
+  font-size: 15px;
+  font-weight: $font-medium;
+  white-space: nowrap;
+
+  &:hover {
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+  }
+
+  &.active {
+    border-bottom-color: $primary;
+    color: $primary;
+    font-weight: $font-semibold;
+  }
+}
+
+@media (max-width: 767px) {
+  .tabs {
+    gap: $spacing-md;
+    margin-bottom: $spacing-md;
+  }
+
+  .tab {
+    padding: 10px 0 12px;
+  }
+}

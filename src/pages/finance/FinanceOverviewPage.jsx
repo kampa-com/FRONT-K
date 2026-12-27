@@ -404,7 +404,7 @@ const FinanceOverviewPage = () => {
         <div className={styles.titleSection}>
           <Wallet className={styles.icon} aria-hidden="true" />
           <div>
-            <h1 className={styles.title}>Финансы</h1>
+            <h1 className={styles.title}>Деньги</h1>
             <p className={styles.subtitle}>
               Отчёт об остатках, наличных и безналичных средствах за{' '}
               {formatDate(period.dateFrom)} — {formatDate(period.dateTo)}
@@ -423,21 +423,6 @@ const FinanceOverviewPage = () => {
           </Button>
         </div>
       </header>
-
-      <nav className={styles.quickLinks} aria-label="Разделы финансов">
-        <Button variant="ghost" onClick={() => navigate(ROUTES.PAYMENTS)}>
-          Платежи
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.CASHBOXES)}>
-          Кассы и счета
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.SALARIES)}>
-          Зарплаты
-        </Button>
-        <Button variant="ghost" onClick={() => navigate(ROUTES.REPORT_DEBTS)}>
-          Взаиморасчёты
-        </Button>
-      </nav>
 
       <Card>
         <CardContent>
@@ -576,7 +561,7 @@ const FinanceOverviewPage = () => {
             <FinanceStatCard
               label="Нам должны"
               value={formatAmount(receivables, baseCurrency)}
-              hint="Дебиторская задолженность"
+              hint="Долги клиентов"
               icon={Users}
               tone="warning"
             />

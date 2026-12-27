@@ -61,7 +61,7 @@
   border-radius: $border-radius;
   font-size: $font-md;
   color: $text-primary;
-  background-color: $bg-muted;
+  background-color: $bg-card;
   transition: $transition;
 
   &::placeholder {
@@ -161,13 +161,13 @@
   font-weight: 600;
 
   &.success {
-    background-color: rgba(52, 211, 153, 0.15);
-    color: #34d399;
+    background-color: rgba(var(--success-rgb), 0.15);
+    color: var(--success);
   }
 
   &.warning {
-    background-color: rgba(251, 191, 36, 0.15);
-    color: #fbbf24;
+    background-color: rgba(var(--warning-rgb), 0.15);
+    color: var(--warning);
   }
 }
 

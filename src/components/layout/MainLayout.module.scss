@@ -24,11 +24,10 @@
   flex: 1;
   padding: $spacing-lg;
 
+  // Своей подложки у страницы нет: карточки лежат прямо на фоне.
+  // Раньше получалась рамка в рамке, и таблицам не хватало ширины.
   .mainContent {
-    border-radius: $border-radius-lg;
-    background-color: $bg-card;
-    padding: $spacing-lg;
-    box-shadow: $shadow-sm;
+    min-width: 0;
   }
 }
 
@@ -43,24 +42,14 @@
 @media (min-width: 768px) and (max-width: 1100px) {
   .main {
     padding: $spacing-md;
-
-    .mainContent {
-      padding: $spacing-md;
-    }
   }
 }
 
 @media (max-width: 767px) {
   .main {
-    padding: 8px;
-    padding-left: max(8px, env(safe-area-inset-left));
-    padding-right: max(8px, env(safe-area-inset-right));
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-
-    .mainContent {
-      padding: 12px;
-      min-width: 0;
-      border-radius: $border-radius;
-    }
+    padding: 12px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 }

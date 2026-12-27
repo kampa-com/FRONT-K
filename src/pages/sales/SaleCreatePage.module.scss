@@ -241,10 +241,10 @@
   width: 100%;
   margin-top: 2px;
   padding: 6px 8px;
-  border: 1px solid rgba(52, 211, 153, 0.30);
+  border: 1px solid rgba(var(--success-rgb), 0.30);
   border-radius: $border-radius;
-  background-color: rgba(52, 211, 153, 0.10);
-  color: #34d399;
+  background-color: rgba(var(--success-rgb), 0.10);
+  color: var(--success);
   font-size: $font-sm;
   font-weight: 700;
   line-height: 1.35;
@@ -262,8 +262,8 @@
   display: block;
   padding: 6px 8px;
   border-radius: $border-radius;
-  background-color: rgba(91, 147, 219, 0.10);
-  color: #5b93db;
+  background-color: rgba(var(--info-rgb), 0.10);
+  color: var(--info);
   font-size: $font-sm;
   font-weight: 700;
   line-height: 1.35;
@@ -272,7 +272,7 @@
 .lowStockMeta {
   color: $destructive;
   font-weight: 700;
-  background-color: rgba(248, 113, 113, 0.10);
+  background-color: rgba(var(--danger-rgb), 0.10);
 }
 
 .totalSection {
@@ -311,9 +311,9 @@
 
 .paymentHint {
   padding: 8px 10px;
-  border: 1px solid rgba(91, 147, 219, 0.30);
+  border: 1px solid rgba(var(--info-rgb), 0.30);
   border-radius: $border-radius;
-  background-color: rgba(91, 147, 219, 0.10);
+  background-color: rgba(var(--info-rgb), 0.10);
   color: $text-secondary;
   font-size: $font-sm;
   line-height: 1.45;

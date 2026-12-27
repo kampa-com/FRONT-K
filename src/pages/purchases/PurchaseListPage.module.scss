@@ -81,43 +81,43 @@
 }
 
 .statusDraft {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #b7bdc6;
+  background-color: rgba(var(--overlay-rgb), 0.06);
+  color: var(--text-secondary);
 }
 
 .statusPending {
-  background-color: rgba(251, 191, 36, 0.15);
-  color: #fbbf24;
+  background-color: rgba(var(--warning-rgb), 0.15);
+  color: var(--warning);
 }
 
 .statusConfirmed {
-  background-color: rgba(91, 147, 219, 0.15);
-  color: #5b93db;
+  background-color: rgba(var(--info-rgb), 0.15);
+  color: var(--info);
 }
 
 .statusAssigned {
-  background-color: rgba(62, 124, 177, 0.15);
+  background-color: rgba(var(--primary-rgb), 0.15);
   color: $primary;
 }
 
 .statusTransit {
-  background-color: rgba(183, 189, 198, 0.15);
-  color: $titanium-silver;
+  background-color: rgba(var(--neutral-rgb), 0.15);
+  color: $text-secondary;
 }
 
 .statusArrived {
-  background-color: rgba(251, 146, 60, 0.15);
-  color: #fbbf24;
+  background-color: rgba(var(--warning-rgb), 0.15);
+  color: var(--warning);
 }
 
 .statusCompleted {
-  background-color: rgba(52, 211, 153, 0.15);
-  color: #34d399;
+  background-color: rgba(var(--success-rgb), 0.15);
+  color: var(--success);
 }
 
 .statusCancelled {
-  background-color: rgba(248, 113, 113, 0.15);
-  color: #f87171;
+  background-color: rgba(var(--danger-rgb), 0.15);
+  color: var(--danger);
 }
 
 .headerActions {
@@ -257,7 +257,7 @@
   align-items: center;
   gap: $spacing-lg;
   padding: $spacing-lg;
-  background: linear-gradient(135deg, rgba(62, 124, 177, 0.14), rgba(11, 42, 74, 0.28)), $bg-card;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.14), rgba(var(--primary-rgb), 0.05)), $bg-card;
   border: 1px solid $border;
   border-radius: $border-radius;
   box-shadow: $shadow-sm;
@@ -272,9 +272,9 @@
 .cargoSummary {
   min-width: min(100%, 132px);
   padding: $spacing-md;
-  border: 1px solid rgba(62, 124, 177, 0.3);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
   border-radius: $border-radius;
-  background-color: rgba(62, 124, 177, 0.1);
+  background-color: rgba(var(--primary-rgb), 0.1);
   text-align: center;
 
   span {
@@ -320,7 +320,7 @@
   transition: $transition-fast;
 
   &:hover {
-    border-color: rgba(91, 147, 219, 0.30);
+    border-color: rgba(var(--info-rgb), 0.30);
     color: $primary;
   }
 
@@ -337,12 +337,12 @@
 }
 
 .cargoTabActive {
-  border-color: rgba(91, 147, 219, 0.40);
-  background-color: rgba(91, 147, 219, 0.10);
+  border-color: rgba(var(--info-rgb), 0.40);
+  background-color: rgba(var(--info-rgb), 0.10);
   color: $primary;
 
   span {
-    background-color: rgba(91, 147, 219, 0.15);
+    background-color: rgba(var(--info-rgb), 0.15);
     color: $primary;
   }
 }
@@ -388,13 +388,13 @@
 }
 
 .directionOutbound {
-  background-color: rgba(91, 147, 219, 0.15);
-  color: #5b93db;
+  background-color: rgba(var(--info-rgb), 0.15);
+  color: var(--info);
 }
 
 .directionInbound {
-  background-color: rgba(52, 211, 153, 0.15);
-  color: #34d399;
+  background-color: rgba(var(--success-rgb), 0.15);
+  color: var(--success);
 }
 
 .carrierPanel {
@@ -402,9 +402,9 @@
   align-items: center;
   gap: $spacing-sm;
   padding: $spacing-md;
-  border: 1px solid rgba(52, 211, 153, 0.30);
+  border: 1px solid rgba(var(--success-rgb), 0.30);
   border-radius: $border-radius;
-  background-color: rgba(52, 211, 153, 0.10);
+  background-color: rgba(var(--success-rgb), 0.10);
 
   strong {
     color: $text-primary;
@@ -469,7 +469,7 @@
     display: block;
     width: 18px;
     height: 1px;
-    background-color: rgba(91, 147, 219, 0.30);
+    background-color: rgba(var(--info-rgb), 0.30);
   }
 }
 

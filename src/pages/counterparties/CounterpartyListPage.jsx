@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { DatePicker, Input, Modal, Pagination, Select, Spin, Table, message } from 'antd';
 import dayjs from 'dayjs';
-import { FileText, Minus, Pencil, Plus, Search, Trash2, Users, WalletCards } from 'lucide-react';
-import { Button, Card, CardContent } from '@/components/ui';
+import { FileText, Minus, MoreHorizontal, Pencil, Plus, Search, Trash2, Users, WalletCards } from 'lucide-react';
+import { Button, Card, CardContent, DropdownMenu } from '@/components/ui';
 import {
   useAddCustomerManualDebtMutation,
   useDeleteCustomerMutation,
@@ -105,7 +105,7 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
     partyType === 'customer' ? '/customers' : partyType === 'supplier' ? '/suppliers' : '/counterparties';
   const title =
     partyType === 'customer'
-      ? 'Клиенты'
+      ? 'Покупатели'
       : partyType === 'supplier'
         ? 'Поставщики'
         : 'Клиенты и поставщики';
@@ -391,6 +391,30 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
   const getEditPath = (party) =>
     partyType === 'all' ? `/counterparties/edit/${party.partyType}/${party.id}` : `${basePath}/edit/${party.id}`;
 
+  // Редкие действия — в меню «⋯»: шесть кнопок в каждой строке мешали читать список.
+  const getPartyMenu = (party) => ({
+    items: [
+      { key: 'edit', icon: <Pencil size={16} />, label: 'Изменить', onClick: () => navigate(getEditPath(party)) },
+      { key: 'history', icon: <FileText size={16} />, label: 'История долга', onClick: () => handleOpenHistory(party) },
+      ...(canManageManualDebt
+        ? [
+            { key: 'debt', icon: <Plus size={16} />, label: 'Добавить долг', onClick: () => handleAddDebt(party) },
+            {
+              key: 'settle',
+              icon: <Minus size={16} />,
+              label: 'Списать долг',
+              disabled: Number(party.balance || 0) <= 0,
+              onClick: () => handleSettleDebt(party),
+            },
+          ]
+        : []),
+      { type: 'divider' },
+      { key: 'delete', icon: <Trash2 size={16} />, label: 'Удалить', danger: true, onClick: () => handleDelete(party) },
+    ],
+  });
+
+  const balanceTitle = { customer: 'Должен нам', supplier: 'Мы должны' }[partyType] || 'Долг';
+
   const historyColumns = [
     {
       title: 'Дата',
@@ -475,28 +499,27 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                   <thead>
                     <tr>
                       <th>Название</th>
-                      <th>Тип</th>
-                      <th>ИНН</th>
+                      {partyType === 'all' && <th>Тип</th>}
                       <th>Телефон</th>
-                      <th>Email</th>
                       {showCustomers && <th>Агент</th>}
                       {showCustomers && <th>Тип цены</th>}
-                      <th>Баланс</th>
+                      <th>{balanceTitle}</th>
                       <th>Действия</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedParties.map((party) => (
                       <tr key={`${party.partyType}-${party.id}`}>
-                        <td className={styles.name}>{party.name}</td>
-                        <td>
+                        <td className={styles.name}>
+                          {party.name}
+                          {getPartyInn(party) !== '-' && <small className={styles.inn}>ИНН {getPartyInn(party)}</small>}
+                        </td>
+                        {partyType === 'all' && (<td>
                           <span className={`${styles.typeBadge} ${getTypeClass(party.partyType)}`}>
                             {getTypeLabel(party.partyType)}
                           </span>
-                        </td>
-                        <td className={styles.inn}>{getPartyInn(party)}</td>
+                        </td>)}
                         <td>{getPartyPhone(party)}</td>
-                        <td>{party.email || '-'}</td>
                         {showCustomers && (
                           <td>{party.partyType === 'customer' ? party.agent_name || '-' : '-'}</td>
                         )}
@@ -522,57 +545,17 @@ const CounterpartyListPage = ({ partyType = 'all' }) => {
                         </td>
                         <td>
                           <div className={styles.actions}>
-                            {canManageManualDebt && (
-                              <>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleAddDebt(party)}
-                                  title="Добавить ручной долг"
-                                >
-                                  <Plus size={14} />
-                                  Добавить долг
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={Number(party.balance || 0) <= 0}
-                                  onClick={() => handleSettleDebt(party)}
-                                  title="Списать долг вручную"
-                                >
-                                  <Minus size={14} />
-                                  Списать долг
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={Number(party.balance || 0) <= 0}
-                                  onClick={() => handlePaymentDebt(party)}
-                                  title="Погасить долг через платеж"
-                                >
-                                  <WalletCards size={14} />
-                                  Платеж
-                                </Button>
-                              </>
+                            {canManageManualDebt && Number(party.balance || 0) > 0 && (
+                              <Button variant="outline" size="sm" onClick={() => handlePaymentDebt(party)}>
+                                <WalletCards size={14} />
+                                {party.partyType === 'customer' ? 'Принять оплату' : 'Оплатить'}
+                              </Button>
                             )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenHistory(party)}
-                              title="История долга"
-                            >
-                              <FileText size={18} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => navigate(getEditPath(party))}
-                            >
-                              <Pencil size={18} />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(party)}>
-                              <Trash2 size={18} />
-                            </Button>
+                            <DropdownMenu menu={getPartyMenu(party)} trigger={['click']}>
+                              <Button variant="ghost" size="icon" className={styles.more} aria-label={`Действия: ${party.name}`}>
+                                <MoreHorizontal size={18} />
+                              </Button>
+                            </DropdownMenu>
                           </div>
                         </td>
                       </tr>

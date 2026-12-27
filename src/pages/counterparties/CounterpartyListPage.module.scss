@@ -58,7 +58,7 @@
   border-radius: $border-radius;
   font-size: $font-md;
   color: $text-primary;
-  background-color: $bg-muted;
+  background-color: $bg-card;
   transition: $transition;
 
   &::placeholder {
@@ -101,7 +101,7 @@
 
   &.active {
     background-color: $primary;
-    color: white;
+    color: #fff;
     border-color: $primary;
   }
 }
@@ -151,31 +151,34 @@
 }
 
 .typeClient {
-  background-color: rgba(91, 147, 219, 0.15);
-  color: #5b93db;
+  background-color: rgba(var(--info-rgb), 0.15);
+  color: var(--info);
 }
 
 .typeSupplier {
   background-color: $accent-soft;
-  color: $copper-gold;
+  color: $accent;
 }
 
 .typeBoth {
-  background-color: rgba(183, 189, 198, 0.15);
-  color: $titanium-silver;
+  background-color: rgba(var(--neutral-rgb), 0.15);
+  color: $text-secondary;
 }
 
 .inn {
-  font-family: monospace;
-  font-size: $font-sm;
+  display: block;
+  margin-top: 2px;
+  font-size: $font-xs;
+  font-weight: $font-normal;
   color: $text-secondary;
 }
 
 .balance {
   font-weight: 600;
 
+  // Плюс в балансе — это долг, а не доход: зелёный путал.
   &.positive {
-    color: #34d399;
+    color: $warning;
   }
 
   &.negative {
@@ -183,10 +186,16 @@
   }
 }
 
+.more {
+  flex-shrink: 0;
+  width: 40px;
+  padding: 0;
+}
+
 .actions {
   display: flex;
   gap: $spacing-xs;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
 }
 
@@ -212,10 +221,6 @@
     flex-wrap: wrap;
   }
 
-  .actions {
-    flex-wrap: wrap;
-  }
-
   .table {
     th,
     td {
@@ -226,6 +231,15 @@
 }
 /* agent-mobile-compact */
 @media (max-width: 767px) {
+  // Кнопки понятны и без подписи «Действия», а с ней не помещались в строку.
+  .table td:last-child::before {
+    display: none;
+  }
+
+  .table td:last-child {
+    justify-content: flex-end;
+  }
+
   .container {
     gap: $spacing-sm;
   }

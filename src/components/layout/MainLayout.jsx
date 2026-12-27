@@ -5,6 +5,7 @@ import { selectSidebarCollapsed, setSidebarCollapsed } from '@store/slices/uiSli
 import { useStackedTables } from '@hooks/useStackedTables';
 import AppHeader from './AppHeader';
 import AppSidebar from './AppSidebar';
+import SectionTabs from './SectionTabs';
 import styles from './MainLayout.module.scss';
 
 const MainLayout = () => {
@@ -38,7 +39,7 @@ const MainLayout = () => {
         <button
           type="button"
           className={styles.backdrop}
-          aria-label="Close navigation"
+          aria-label="Закрыть меню"
           onClick={() => dispatch(setSidebarCollapsed(true))}
         />
       ) : null}
@@ -46,6 +47,7 @@ const MainLayout = () => {
         <AppHeader />
         <main className={styles.main} ref={mainRef}>
           <div className={styles.mainContent}>
+            <SectionTabs />
             <Outlet />
           </div>
         </main>

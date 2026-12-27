@@ -1,45 +1,8 @@
 @use './variables' as *;
+@use './themes';
 
 // Шрифт Inter подключён в main.jsx: @fontsource отдаёт готовые CSS-файлы,
 // а @use в Sass работает только с scss-модулями.
-
-// Палитра, продублированная в CSS-переменные. Нужна там, где до SCSS не
-// дотянуться: inline style={{...}} в JSX. Без неё цвета в разметке приходилось
-// писать хардкодом, и в приложение натекли остатки светлой темы.
-// Источник правды — variables.scss, здесь только проекция.
-:root {
-  // Фирменные цвета
-  --carbon-black: #{$carbon-black};
-  --concrete-grey: #{$concrete-grey};
-  --architectural-grey: #{$architectural-grey};
-  --deep-ocean-blue: #{$deep-ocean-blue};
-  --copper-gold: #{$copper-gold};
-  --titanium-silver: #{$titanium-silver};
-  --sand-white: #{$sand-white};
-
-  // Поверхности
-  --bg-body: #{$bg-body};
-  --bg-card: #{$bg-card};
-  --bg-muted: #{$bg-muted};
-  --border: #{$border};
-
-  // Текст
-  --text-primary: #{$text-primary};
-  --text-secondary: #{$text-secondary};
-  --text-muted: #{$text-muted};
-
-  // Смысловые состояния
-  --primary: #{$primary};
-  --accent: #{$accent};
-  --success: #{$success};
-  --success-bg: #{$success-light};
-  --success-border: #{$success-border};
-  --danger: #{$danger};
-  --danger-bg: #{$danger-light};
-  --warning: #{$warning};
-  --warning-bg: #{$warning-light};
-  --info: #{$info};
-}
 
 * {
   margin: 0;
@@ -175,7 +138,7 @@ textarea {
 }
 
 // Нативные (не-antd) поля ввода: браузер по умолчанию рисует их белыми —
-// принудительно даём тёмный фон и светлый текст.
+// даём цвета текущей темы.
 //
 // Элементы antd исключены по [class*='ant-']: у составных полей (иконка-суффикс,
 // кнопка поиска) внутренний <input class="ant-input"> должен быть прозрачным и
@@ -184,7 +147,7 @@ textarea {
 textarea:not([class*='ant-']),
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([class*='ant-']),
 select:not([class*='ant-']) {
-  background-color: $bg-muted;
+  background-color: $bg-card;
   color: $text-primary;
   border-color: $border;
 }
@@ -476,10 +439,10 @@ input:not([class*='ant-'])::placeholder {
     tr {
       display: flex;
       flex-direction: column;
-      border: 1px solid var(--border, #e5e7eb);
+      border: 1px solid $border;
       border-radius: 10px;
       padding: 4px 12px;
-      background: var(--bg-card, #fff);
+      background: $bg-card;
     }
 
     td,
@@ -492,7 +455,7 @@ input:not([class*='ant-'])::placeholder {
       min-width: 0;
       padding: 8px 0 !important;
       border: 0 !important;
-      border-bottom: 1px solid var(--border, #e5e7eb) !important;
+      border-bottom: 1px solid $border !important;
       text-align: right !important;
       white-space: normal !important;
       overflow-wrap: anywhere;
@@ -510,7 +473,7 @@ input:not([class*='ant-'])::placeholder {
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.02em;
-        color: var(--text-muted, #6b7280);
+        color: $text-muted;
       }
 
       &:not([data-label]) {

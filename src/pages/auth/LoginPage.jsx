@@ -74,7 +74,12 @@ const LoginPage = () => {
 
   return (
     <main className={styles.container}>
-      <Card className={styles.card} title={<h2 className={styles.title}>Вход в систему</h2>}>
+      <div className={styles.brand}>
+        <span className={styles.brandName}>КАМПА</span>
+        <p className={styles.brandText}>Касса, склад и расчёты с клиентами</p>
+      </div>
+      <Card className={styles.card}>
+        <h1 className={styles.title}>Вход в систему</h1>
         <Form onFinish={onFinish} className={styles.form} layout="vertical">
           <Form.Item
             name="email"

@@ -1,71 +1,53 @@
-// ─── Дизайн-система: тёмная премиум-палитра ─────────────────────────────────
-// Фирменные цвета (палитра «COLOR SYSTEM»):
-$carbon-black: #0d0f12; // Carbon Black — базовый фон
-$concrete-grey: #2a2e33; // Concrete Grey — границы/поверхности
-$architectural-grey: #5a6169; // Architectural Grey — приглушённый
-$deep-ocean-blue: #0b2a4a; // Deep Ocean Blue — инфо/вторичный акцент
-$copper-gold: #c18a4a; // Copper Gold — основной акцент
-$titanium-silver: #b7bdc6; // Titanium Silver — вторичный текст
-$sand-white: #e6e1d6; // Sand White — основной текст
+// Цвета — имена поверх CSS-переменных. Значения светлой и тёмной темы лежат в
+// themes.scss; здесь и в компонентах hex/rgba не пишем, иначе цвет не переключится.
+// Это var(), поэтому Sass-функции (darken, color.adjust) к ним неприменимы.
+$primary: var(--primary);
+$primary-hover: var(--primary-hover);
+$primary-light: var(--primary-light);
 
-// Акцент — Deep Ocean Blue. Для заливок (кнопки) используется глубокий #0B2A4A,
-// а для текста/ссылок/активного пункта — читаемый на тёмном оттенок того же синего.
-$primary: #3e7cb1;
-$primary-hover: #5590c5; // светлее для ховера на тёмном
-$primary-light: #14283c; // тёмная океанская подложка (active/подсветка)
+$accent: var(--accent);
+$accent-hover: var(--accent-hover);
+$accent-soft: var(--accent-soft);
+$accent-border: var(--accent-border);
 
-// Copper Gold — премиальный акцент, а не рабочий цвет: логотип, активный раздел,
-// итоговая сумма. Ставится точечно, иначе перестаёт читаться как «дорогой».
-$accent: $copper-gold;
-$accent-hover: #d29a58;
-$accent-soft: rgba(193, 138, 74, 0.12); // подложка выделенного
-$accent-border: rgba(193, 138, 74, 0.35);
+$secondary: var(--secondary);
+$secondary-hover: var(--secondary-hover);
+$secondary-light: var(--secondary-light);
 
-$secondary: $architectural-grey;
-$secondary-hover: #6c737c;
-$secondary-light: #21262c;
+$success: var(--success);
+$success-light: var(--success-bg);
+$success-border: var(--success-border);
+$danger: var(--danger);
+$danger-light: var(--danger-bg);
+$destructive: var(--danger);
+$warning: var(--warning);
+$warning-light: var(--warning-bg);
+$info: var(--info);
+$info-light: var(--info-bg);
 
-$success: #34d399;
-$success-light: #10251e;
-$success-border: rgba(52, 211, 153, 0.35);
+$gray-50: var(--gray-50);
+$gray-100: var(--gray-100);
+$gray-200: var(--gray-200);
+$gray-300: var(--gray-300);
+$gray-400: var(--gray-400);
+$gray-500: var(--gray-500);
+$gray-600: var(--gray-600);
+$gray-700: var(--gray-700);
+$gray-800: var(--gray-800);
+$gray-900: var(--gray-900);
 
-$danger: #f87171;
-$danger-light: #2a1618;
-$destructive: #f87171;
+$bg-body: var(--bg-body);
+$bg-card: var(--bg-card);
+$bg-muted: var(--bg-muted);
 
-$warning: #fbbf24;
-$warning-light: #2a2110;
+$text-primary: var(--text-primary);
+$text-secondary: var(--text-secondary);
+$text-muted: var(--text-muted);
 
-$info: #5b93db;
-$info-light: $deep-ocean-blue;
+$border: var(--border);
+$border-color: var(--border);
+$border-strong: var(--border-strong);
 
-// Серая шкала — ИНВЕРТИРОВАНА под тёмную тему: то, что использовалось как
-// светлый фон ($gray-50/100), теперь тёмное; то, что как тёмный текст
-// ($gray-600/900), теперь светлое. Так существующие компоненты читаются на тёмном.
-$gray-50: #15181d;
-$gray-100: #1b1f24;
-$gray-200: #2a2e33;
-$gray-300: #3a3f46;
-$gray-400: #5a6169;
-$gray-500: #7e858e;
-$gray-600: #b7bdc6;
-$gray-700: #cdd2d8;
-$gray-800: #e6e1d6;
-$gray-900: #f2eee7;
-
-// Background
-$bg-body: $carbon-black;
-$bg-card: #15181d;
-$bg-muted: #21262c;
-
-// Text
-$text-primary: $sand-white;
-$text-secondary: $titanium-silver;
-$text-muted: #7e858e;
-
-// Border
-$border: $concrete-grey;
-$border-color: $concrete-grey;
 // Скругления 10–12px: мягче типовой админки, но без «пузырей».
 $border-radius: 10px;
 $border-radius-sm: 6px;
@@ -100,11 +82,11 @@ $font-medium: 500;
 $font-semibold: 600;
 $font-bold: 700;
 
-// Shadows — на тёмном фоне тени глубже
-$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-$shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.45);
-$shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.55), 0 2px 4px -2px rgba(0, 0, 0, 0.45);
-$shadow-lg: 0 12px 30px -6px rgba(0, 0, 0, 0.65), 0 4px 8px -4px rgba(0, 0, 0, 0.5);
+// Shadows
+$shadow-sm: var(--shadow-sm);
+$shadow: var(--shadow);
+$shadow-md: var(--shadow-md);
+$shadow-lg: var(--shadow-lg);
 
 // Transitions
 $transition: all 0.2s ease;
@@ -117,7 +99,7 @@ $z-modal: 1050;
 $z-tooltip: 1100;
 
 // Sidebar
-$sidebar-width: 260px;
+$sidebar-width: 236px;
 $sidebar-width-collapsed: 70px;
 
 // Header

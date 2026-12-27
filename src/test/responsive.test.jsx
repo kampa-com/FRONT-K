@@ -104,7 +104,7 @@ describe('Адаптивность — поведение', () => {
     const { store } = renderLayout();
 
     store.dispatch({ type: 'ui/setSidebarCollapsed', payload: false });
-    const backdrop = await screen.findByLabelText('Close navigation');
+    const backdrop = await screen.findByLabelText('Закрыть меню');
     await userEvent.setup().click(backdrop);
 
     expect(store.getState().ui.sidebarCollapsed).toBe(true);

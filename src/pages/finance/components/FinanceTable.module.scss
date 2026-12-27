@@ -62,7 +62,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: $text-secondary;
-  background-color: rgba(42, 46, 51, 0.4);
+  background-color: rgba(var(--border-rgb), 0.4);
 }
 
 // Итоговая строка

@@ -1,5 +1,7 @@
+@use '../../assets/styles/variables' as *;
+
 .container {
-  padding: 20px;
+  padding: 0;
 }
 
 .title {
@@ -9,7 +11,7 @@
 }
 
 .qrBlock {
-  border-top: 1px solid var(--ant-color-border, rgba(255, 255, 255, 0.12));
+  border-top: 1px solid $border;
   margin-top: 8px;
   padding-top: 20px;
 }
@@ -23,7 +25,7 @@
 .qrHint {
   margin: 0 0 16px;
   max-width: 520px;
-  color: var(--ant-color-text-secondary, rgba(255, 255, 255, 0.65));
+  color: $text-secondary;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -38,7 +40,7 @@
 .qrPreview {
   width: 160px;
   height: 160px;
-  border: 1px solid var(--ant-color-border, rgba(255, 255, 255, 0.12));
+  border: 1px solid $border;
   border-radius: 8px;
   background: #fff;
   object-fit: contain;

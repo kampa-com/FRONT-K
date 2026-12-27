@@ -5,8 +5,8 @@
   top: 0;
   height: 100vh;
   height: 100dvh;
-  border-right: 1px solid $border-color;
-  background-color: $bg-card;
+  border-right: 1px solid var(--sidebar-border);
+  background-color: var(--sidebar-bg);
   transition: $transition;
   z-index: 20;
 
@@ -47,13 +47,8 @@
     visibility: hidden;
   }
 
-  .link,
-  .groupHeader {
-    min-height: 48px;
-  }
-
-  .childLink {
-    min-height: 44px;
+  .link {
+    min-height: 52px;
   }
 }
 
@@ -62,14 +57,14 @@
   align-items: center;
   justify-content: center;
   height: $header-height;
-  border-bottom: 1px solid $border-color;
+  border-bottom: 1px solid var(--sidebar-border);
   padding: 0 $spacing-md;
 
   span {
     font-size: $font-2xl;
     font-weight: $font-bold;
-    // Логотип — Copper Gold: единственная «дорогая» точка в шапке меню
-    color: $accent;
+    // Логотип оранжевый — фирменный цвет КАМПА, единственная яркая точка меню
+    color: var(--sidebar-accent);
     letter-spacing: 0.04em;
     // Не переносить по буквам в узком (свёрнутом) меню.
     white-space: nowrap;
@@ -78,6 +73,9 @@
 }
 
 .nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: $spacing-sm 0;
   height: calc(100vh - #{$header-height});
   height: calc(100dvh - #{$header-height});
@@ -86,32 +84,29 @@
   padding-bottom: max(#{$spacing-sm}, env(safe-area-inset-bottom));
 }
 
-.separator {
-  padding: $spacing-sm $spacing-md;
-  margin-top: $spacing-xs;
-  font-size: $font-xs;
-  font-weight: $font-semibold;
-  text-transform: uppercase;
-  color: $text-muted;
-  letter-spacing: 0.6px;
+// Настройки — внизу меню, отдельно от ежедневной работы.
+.footer {
+  margin-top: auto;
+  padding-top: $spacing-sm;
 }
 
-/* ── Обычная ссылка ── */
 .link {
   display: flex;
   align-items: center;
-  padding: 10px $spacing-md;
-  font-size: $font-sm;
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 $spacing-md;
+  font-size: $font-md;
   font-weight: $font-medium;
-  color: $text-secondary;
+  color: var(--sidebar-text);
   border-left: 3px solid transparent;
   transition: $transition-fast;
   text-decoration: none;
   gap: 12px;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
   }
 
@@ -123,131 +118,15 @@
   }
 
   &:hover {
-    background-color: $bg-muted;
-    color: $text-primary;
+    background-color: var(--sidebar-hover);
+    color: var(--sidebar-text-strong);
   }
 
+  // Активный пункт — синяя заливка с белым текстом: видно с первого взгляда.
   &.active {
-    border-left-color: $accent;
-    background-color: $accent-soft;
-    color: $accent;
+    border-left-color: var(--sidebar-accent);
+    background-color: var(--sidebar-active-bg);
+    color: var(--sidebar-active-text);
     font-weight: $font-semibold;
-  }
-}
-
-/* ── Группа ── */
-.group {
-  display: flex;
-  flex-direction: column;
-}
-
-.groupHeader {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px $spacing-md;
-  font-size: $font-sm;
-  font-weight: $font-medium;
-  color: $text-secondary;
-  border: none;
-  border-left: 3px solid transparent;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  transition: $transition-fast;
-
-  &:hover {
-    background-color: $bg-muted;
-    color: $text-primary;
-  }
-
-  &.active {
-    border-left-color: $accent;
-    background-color: $accent-soft;
-    color: $accent;
-  }
-}
-
-.groupIcon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.groupLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chevron {
-  flex-shrink: 0;
-  transition: transform 0.2s ease;
-  color: $text-muted;
-}
-
-.chevronOpen {
-  transform: rotate(180deg);
-}
-
-/* ── Дочерние ссылки группы ── */
-.groupChildren {
-  display: flex;
-  flex-direction: column;
-  background-color: $gray-50;
-  border-left: 2px solid $border;
-  margin-left: 26px;
-  animation: slideDown 0.15s ease;
-}
-
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.childLink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px $spacing-md;
-  font-size: $font-sm;
-  color: $text-secondary;
-  text-decoration: none;
-  border-left: 2px solid transparent;
-  margin-left: -2px;
-  transition: $transition-fast;
-
-  svg {
-    width: 15px;
-    height: 15px;
-    flex-shrink: 0;
-    opacity: 0.7;
-  }
-
-  span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &:hover {
-    background-color: $bg-muted;
-    color: $text-primary;
-  }
-
-  &.active {
-    // Тот же медный акцент, что и у пунктов верхнего уровня
-    border-left-color: $accent;
-    color: $accent;
-    font-weight: $font-semibold;
-    background-color: $accent-soft;
-
-    svg {
-      opacity: 1;
-    }
   }
 }

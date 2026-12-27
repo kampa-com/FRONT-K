@@ -19,7 +19,7 @@
   padding: $spacing-lg;
   border: 1px solid $border;
   border-radius: $border-radius-lg;
-  background: linear-gradient(145deg, #15181d 0%, #1b1f24 55%, rgba(91, 147, 219, 0.10) 100%);
+  background: linear-gradient(145deg, var(--bg-card) 0%, var(--bg-elevated) 55%, rgba(var(--info-rgb), 0.10) 100%);
 }
 
 .heroTitle {
@@ -59,8 +59,8 @@
   align-items: center;
   padding: $spacing-xs $spacing-sm;
   border-radius: 999px;
-  background: rgba(91, 147, 219, 0.12);
-  color: #5b93db;
+  background: rgba(var(--info-rgb), 0.12);
+  color: var(--info);
   font-size: $font-xs;
   font-weight: 700;
 }
@@ -77,8 +77,8 @@
   gap: 6px;
   padding: $spacing-md;
   border-radius: $border-radius-lg;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(91, 147, 219, 0.15);
+  background: var(--bg-elevated);
+  border: 1px solid rgba(var(--info-rgb), 0.15);
 
   span {
     color: $text-secondary;
@@ -250,7 +250,7 @@
   bottom: 0;
   padding-top: $spacing-sm;
   margin-top: auto;
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0) 0%, rgba(248, 250, 252, 0.96) 30%);
+  background: linear-gradient(180deg, transparent 0%, var(--bg-body) 30%);
 
   :global(.ant-btn) {
     width: 100%;

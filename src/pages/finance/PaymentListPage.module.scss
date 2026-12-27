@@ -62,7 +62,7 @@
 }
 
 .income {
-  color: #34d399;
+  color: var(--success);
 }
 
 .expense {
@@ -129,13 +129,13 @@
   font-weight: 600;
 
   &.income {
-    background-color: rgba(52, 211, 153, 0.15);
-    color: #34d399;
+    background-color: rgba(var(--success-rgb), 0.15);
+    color: var(--success);
   }
 
   &.expense {
-    background-color: rgba(248, 113, 113, 0.15);
-    color: #f87171;
+    background-color: rgba(var(--danger-rgb), 0.15);
+    color: var(--danger);
   }
 }
 

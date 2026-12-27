@@ -1,0 +1,174 @@
+// ─── Темы оформления ────────────────────────────────────────────────────────
+// Единственное место, где живут значения цветов. variables.scss даёт им
+// привычные имена ($primary, $bg-card…), компоненты пользуются только ими.
+// *-rgb нужны для полупрозрачных заливок: rgba(var(--success-rgb), 0.15).
+// JS-потребители (antd, recharts) берут те же цвета из src/theme/palette.js.
+
+:root {
+  color-scheme: light;
+
+  // Поверхности
+  --bg-body: #f3f5f8;
+  --bg-card: #ffffff;
+  --bg-muted: #eaeef2;
+  --bg-elevated: #ffffff;
+  --bg-header: rgba(255, 255, 255, 0.88);
+  --border: #d9e0e7;
+  --border-strong: #bcc6d0;
+  --border-rgb: 217, 224, 231;
+
+  // Текст
+  --text-primary: #14202e;
+  --text-secondary: #445160;
+  --text-muted: #5c6875;
+
+  // Синий «Надёжный» (палитра №1): кнопки, ссылки, выделение
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-light: #e8efff;
+  --primary-rgb: 29, 78, 216;
+  --action-fill: #1d4ed8;
+  --action-fill-hover: #1e40af;
+
+  // Акцент = тот же синий: на экране один цвет действия
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #e8efff;
+  --accent-border: rgba(29, 78, 216, 0.3);
+
+  --secondary: #445160;
+  --secondary-hover: #333e4a;
+  --secondary-light: #eaeef2;
+
+  // Смысловые состояния
+  --success: #0a6b48;
+  --success-rgb: 10, 107, 72;
+  --success-bg: #e4f3ec;
+  --success-border: rgba(10, 107, 72, 0.3);
+  --danger: #b8262f;
+  --danger-hover: #981b24;
+  --danger-rgb: 184, 38, 47;
+  --danger-bg: #fbeaeb;
+  --on-danger: #ffffff;
+  --warning: #855300;
+  --warning-rgb: 133, 83, 0;
+  --warning-bg: #fbf1dc;
+  --info: #1f5aa6;
+  --info-rgb: 31, 90, 166;
+  --info-bg: #e5eef9;
+  --neutral-rgb: 68, 81, 96;
+  --overlay-rgb: 20, 32, 46;
+
+  // Серая шкала
+  --gray-50: #f7f9fb;
+  --gray-100: #eff2f5;
+  --gray-200: #dfe5ea;
+  --gray-300: #c6cfd8;
+  --gray-400: #8d99a6;
+  --gray-500: #5c6875;
+  --gray-600: #445160;
+  --gray-700: #333e4a;
+  --gray-800: #1f2a36;
+  --gray-900: #14202e;
+
+  // Меню тёмно-синее в светлой теме: по нему узнаётся КАМПА.
+  // sidebar-accent — оранжевый логотип, активный пункт — синяя заливка.
+  --sidebar-bg: #0f2a4a;
+  --sidebar-border: #0f2a4a;
+  --sidebar-text: #c3d1e6;
+  --sidebar-text-strong: #ffffff;
+  --sidebar-text-muted: #8fa5bb;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-accent: #f59e0b;
+  --sidebar-accent-soft: rgba(245, 158, 11, 0.14);
+  --sidebar-active-bg: #1d4ed8;
+  --sidebar-active-text: #ffffff;
+  // Тёмная плашка с белым текстом (итог касс)
+  --hero-bg: #0f2a4a;
+
+  --shadow-sm: 0 1px 2px 0 rgba(20, 32, 46, 0.05);
+  --shadow: 0 1px 3px 0 rgba(20, 32, 46, 0.08), 0 1px 2px -1px rgba(20, 32, 46, 0.06);
+  --shadow-md: 0 2px 6px -2px rgba(20, 32, 46, 0.08);
+  --shadow-lg: 0 12px 30px -8px rgba(20, 32, 46, 0.2);
+}
+
+// Тёмная тема: тот же синий, ярче для ссылок; кнопки остаются насыщенными.
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-body: #0d0f12;
+  --bg-card: #15181d;
+  --bg-muted: #21262c;
+  --bg-elevated: #1b1f24;
+  --bg-header: rgba(21, 24, 29, 0.88);
+  --border: #2a2e33;
+  --border-strong: #5a6169;
+  --border-rgb: 42, 46, 51;
+
+  --text-primary: #e6e1d6;
+  --text-secondary: #b7bdc6;
+  --text-muted: #8b929b;
+
+  --primary: #7aa2ff;
+  --primary-hover: #93b4ff;
+  --primary-light: #16233f;
+  --primary-rgb: 122, 162, 255;
+  --action-fill: #2563eb;
+  --action-fill-hover: #1d4ed8;
+
+  --accent: #7aa2ff;
+  --accent-hover: #93b4ff;
+  --accent-soft: rgba(37, 99, 235, 0.16);
+  --accent-border: rgba(122, 162, 255, 0.35);
+
+  --secondary: #b7bdc6;
+  --secondary-hover: #cdd2d8;
+  --secondary-light: #21262c;
+
+  --success: #34d399;
+  --success-rgb: 52, 211, 153;
+  --success-bg: #10251e;
+  --success-border: rgba(52, 211, 153, 0.35);
+  --danger: #f87171;
+  --danger-hover: #fb8f8f;
+  --danger-rgb: 248, 113, 113;
+  --danger-bg: #2a1618;
+  --on-danger: #1d0a0b;
+  --warning: #fbbf24;
+  --warning-rgb: 251, 191, 36;
+  --warning-bg: #2a2110;
+  --info: #5b93db;
+  --info-rgb: 91, 147, 219;
+  --info-bg: #13233a;
+  --neutral-rgb: 183, 189, 198;
+  --overlay-rgb: 255, 255, 255;
+
+  // Шкала инвертирована: 50/100 — тёмный фон, 600/900 — светлый текст.
+  --gray-50: #15181d;
+  --gray-100: #1b1f24;
+  --gray-200: #2a2e33;
+  --gray-300: #3a3f46;
+  --gray-400: #5a6169;
+  --gray-500: #8b929b;
+  --gray-600: #b7bdc6;
+  --gray-700: #cdd2d8;
+  --gray-800: #e6e1d6;
+  --gray-900: #f2eee7;
+
+  --sidebar-bg: #0a0c10;
+  --sidebar-border: #2a2e33;
+  --sidebar-text: #b7bdc6;
+  --sidebar-text-strong: #e6e1d6;
+  --sidebar-text-muted: #8b929b;
+  --sidebar-hover: #21262c;
+  --sidebar-accent: #f59e0b;
+  --sidebar-accent-soft: rgba(245, 158, 11, 0.12);
+  --sidebar-active-bg: #1e2a44;
+  --sidebar-active-text: #ffffff;
+  --hero-bg: #13233a;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.55), 0 2px 4px -2px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 30px -6px rgba(0, 0, 0, 0.65), 0 4px 8px -4px rgba(0, 0, 0, 0.5);
+}

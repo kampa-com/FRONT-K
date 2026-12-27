@@ -1,0 +1,115 @@
+import { theme } from 'antd';
+import { getPalette, normalizeTheme } from './palette';
+
+// Кнопки — синий «Надёжный» (палитра №1). В тёмной теме заливка насыщенная,
+// а ссылки светлее (p.primary): белый текст на кнопке ≥ 5:1 в обеих темах.
+const BUTTON_FILL = {
+  light: { base: '#1d4ed8', hover: '#1e40af', active: '#1e3a8a' },
+  dark: { base: '#2563eb', hover: '#1d4ed8', active: '#1e40af' },
+};
+
+const LIGHT_STATUS_FILLS = {
+  colorSuccessBg: '#e4f3ec',
+  colorSuccessBorder: '#9dcfb9',
+  colorErrorBg: '#fbeaeb',
+  colorErrorBorder: '#eab3b7',
+  colorWarningBg: '#fbf1dc',
+  colorWarningBorder: '#e6cc95',
+  colorInfoBg: '#e5eef9',
+  colorInfoBorder: '#aec8e8',
+};
+
+const buildTheme = (mode) => {
+  const p = getPalette(mode);
+  const isDark = mode === 'dark';
+  const fill = BUTTON_FILL[mode];
+
+  return {
+    algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+      colorPrimary: p.primary,
+      colorInfo: p.info,
+      colorLink: p.primary,
+      colorLinkHover: p.primaryHover,
+      colorSuccess: p.success,
+      colorWarning: p.warning,
+      colorError: p.danger,
+      // Из тёмных базовых цветов antd выводит грязные подложки тегов и
+      // уведомлений — в светлой теме задаём их сами (те же, что *-bg в SCSS).
+      ...(isDark ? {} : LIGHT_STATUS_FILLS),
+      colorBgBase: isDark ? p.bgBody : p.bgCard,
+      colorTextBase: p.textPrimary,
+      colorTextPlaceholder: p.textMuted,
+      colorBgLayout: p.bgBody,
+      colorBgContainer: p.bgCard,
+      colorBgElevated: p.bgElevated,
+      colorBorder: isDark ? p.border : p.borderStrong,
+      colorBorderSecondary: p.border,
+      borderRadius: 10,
+      borderRadiusLG: 14,
+      borderRadiusSM: 6,
+      fontSize: 14,
+      fontFamily:
+        "'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif",
+      // Анимации короткие: касса должна ощущаться мгновенной, а не «плавной».
+      motionDurationMid: '0.18s',
+      motionDurationSlow: '0.2s',
+      controlHeight: 40,
+    },
+    components: {
+      Button: {
+        colorPrimary: fill.base,
+        colorPrimaryHover: fill.hover,
+        colorPrimaryActive: fill.active,
+        colorPrimaryBorder: fill.hover,
+        primaryShadow: 'none',
+        // Обычная кнопка должна читаться как кнопка, а не сливаться с карточкой.
+        defaultBg: isDark ? p.bgMuted : p.bgCard,
+        defaultColor: p.textPrimary,
+        defaultBorderColor: isDark ? '#3a3f46' : p.borderStrong,
+        defaultHoverBg: isDark ? p.border : p.bgMuted,
+        // Не чистый белый: на Carbon Black он бьёт по глазам.
+        defaultHoverColor: isDark ? '#f2eee7' : p.textPrimary,
+        defaultHoverBorderColor: isDark ? p.borderStrong : '#8d99a6',
+        defaultShadow: 'none',
+        fontWeight: 500,
+        controlHeight: 40,
+        controlHeightLG: 48,
+        paddingInline: 18,
+        paddingInlineLG: 28,
+      },
+      Table: {
+        headerBg: isDark ? p.bgElevated : '#eff2f5',
+        headerColor: p.textSecondary,
+        rowHoverBg: isDark ? p.bgMuted : '#f7f9fb',
+      },
+      Segmented: {
+        itemSelectedBg: fill.base,
+        itemSelectedColor: '#ffffff',
+        itemColor: p.textSecondary,
+        itemHoverBg: isDark ? p.bgMuted : '#dfe5ea',
+        trackBg: isDark ? p.bgCard : p.bgMuted,
+        controlHeight: 40,
+      },
+      // Высоту полей задаём только общим token.controlHeight выше.
+      // Переопределять её для Input/Select нельзя: у составных полей
+      // (Input.Search, поля с кнопкой) внутренняя часть перестаёт совпадать
+      // с обёрткой и вылезает за рамку.
+      // Карточка — основная поверхность приложения. Заголовок спокойный:
+      // иерархию держат суммы и кнопки, а не подписи к блокам.
+      Card: {
+        paddingLG: 24,
+        headerFontSize: 17,
+        headerHeight: 56,
+        headerBg: 'transparent',
+        colorBorderSecondary: p.border,
+        boxShadowTertiary: isDark ? '0 4px 16px -4px rgba(0, 0, 0, 0.5)' : 'none',
+      },
+      Modal: { borderRadiusLG: 14 },
+    },
+  };
+};
+
+const THEMES = { light: buildTheme('light'), dark: buildTheme('dark') };
+
+export const getAntdTheme = (mode) => THEMES[normalizeTheme(mode)];

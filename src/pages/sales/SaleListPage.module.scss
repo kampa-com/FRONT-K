@@ -105,23 +105,23 @@
 }
 
 .statusDraft {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #b7bdc6;
+  background-color: rgba(var(--overlay-rgb), 0.06);
+  color: var(--text-secondary);
 }
 
 .statusPending {
-  background-color: rgba(251, 191, 36, 0.15);
-  color: #fbbf24;
+  background-color: rgba(var(--warning-rgb), 0.15);
+  color: var(--warning);
 }
 
 .statusCompleted {
-  background-color: rgba(52, 211, 153, 0.15);
-  color: #34d399;
+  background-color: rgba(var(--success-rgb), 0.15);
+  color: var(--success);
 }
 
 .statusCancelled {
-  background-color: rgba(248, 113, 113, 0.15);
-  color: #f87171;
+  background-color: rgba(var(--danger-rgb), 0.15);
+  color: var(--danger);
 }
 
 .actions {

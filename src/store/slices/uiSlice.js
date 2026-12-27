@@ -1,8 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { normalizeTheme } from '@/theme/palette';
 
 const initialState = {
   sidebarCollapsed: false,
-  theme: localStorage.getItem('theme') || 'light',
+  theme: normalizeTheme(localStorage.getItem('theme')),
   language: localStorage.getItem('language') || 'ru',
   notificationsEnabled: localStorage.getItem('notificationsEnabled') !== 'false',
   notifications: [],

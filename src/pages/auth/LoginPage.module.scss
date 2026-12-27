@@ -2,50 +2,48 @@
 
 .container {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   align-items: center;
   justify-content: center;
-  background-color: $bg-body;
-  padding: $spacing-2xl $spacing-lg;
+  gap: $spacing-lg;
+  // Вход — фирменный экран: тот же синий, что и меню после входа.
+  background-color: var(--sidebar-bg);
+  padding: $spacing-xl $spacing-md;
+}
+
+.brand {
+  text-align: center;
+}
+
+.brandName {
+  font-size: $font-4xl;
+  font-weight: $font-bold;
+  letter-spacing: 0.06em;
+  color: var(--sidebar-accent);
+}
+
+.brandText {
+  margin-top: $spacing-xs;
+  color: var(--sidebar-text);
 }
 
 .card {
   width: 100%;
-  max-width: 460px;
+  max-width: 420px;
 }
 
 .title {
-  text-align: center;
-  font-size: $font-2xl;
-  margin-bottom: $spacing-xl;
+  font-size: $font-xl;
+  margin-bottom: $spacing-lg;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: $spacing-md;
 }
 
 .submit {
-  margin-bottom: 0;
-}
-
-@media (max-width: 768px) {
-  .container {
-    padding: $spacing-2xl $spacing-xl;
-    align-items: center;
-  }
-
-  .card {
-    max-width: 100%;
-  }
-
-  .title {
-    font-size: $font-3xl;
-    margin-bottom: $spacing-lg;
-  }
-
-  :global(.ant-card .ant-card-body) {
-    padding: $spacing-xl;
-  }
+  margin: $spacing-sm 0 0;
 }

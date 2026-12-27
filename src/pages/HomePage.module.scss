@@ -1,28 +1,14 @@
 @use '../assets/styles/variables' as *;
 
 .container {
-  padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 24px;
-  border-radius: 16px;
-  background:
-    linear-gradient(135deg, rgba(62, 124, 177, 0.14), rgba(11, 42, 74, 0.28)),
-    $bg-card;
-  border: 1px solid $border;
-}
-
 .title {
   margin: 0;
-  font-size: clamp(28px, 4vw, 36px);
+  font-size: clamp(24px, 3vw, 30px);
   font-weight: 700;
   color: $text-primary;
 }
@@ -34,38 +20,14 @@
   line-height: 1.6;
 }
 
-.heroBadge {
-  min-width: min(100%, 220px);
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: rgba(13, 15, 18, 0.55);
-  border: 1px solid $border;
-  box-shadow: $shadow;
-
-  span {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: $text-secondary;
-  }
-
-  strong {
-    font-size: 24px;
-    color: $primary;
-  }
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 16px;
 
+  // Плитки делят строку поровну, сколько бы их ни было (2 у админа, 4 у склада).
   @media (min-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (min-width: 1200px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   }
 }
 
@@ -106,40 +68,139 @@
   border-radius: 12px;
 
   &.green {
-    background: rgba(52, 211, 153, 0.15);
-    color: #34d399;
+    background: rgba(var(--success-rgb), 0.15);
+    color: var(--success);
   }
 
   &.blue {
-    background: rgba(91, 147, 219, 0.15);
-    color: #5b93db;
+    background: rgba(var(--info-rgb), 0.15);
+    color: var(--info);
   }
 
   &.red {
-    background: rgba(248, 113, 113, 0.15);
-    color: #f87171;
+    background: rgba(var(--danger-rgb), 0.15);
+    color: var(--danger);
   }
 
   &.amber {
-    background: rgba(251, 191, 36, 0.15);
-    color: #fbbf24;
+    background: rgba(var(--warning-rgb), 0.15);
+    color: var(--warning);
   }
 }
 
 .green {
-  color: #34d399;
+  color: var(--success);
 }
 
 .blue {
-  color: #5b93db;
+  color: var(--info);
 }
 
 .red {
-  color: #f87171;
+  color: var(--danger);
 }
 
 .amber {
-  color: #fbbf24;
+  color: var(--warning);
+}
+
+.actionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 108px;
+  padding: 18px;
+  border: 1px solid $border;
+  border-radius: $border-radius-lg;
+  background-color: $bg-card;
+  color: $text-primary;
+  font-size: 16px;
+  font-weight: $font-semibold;
+
+  svg {
+    color: $primary;
+  }
+
+  &:hover {
+    border-color: $primary;
+    color: $text-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+}
+
+// Главное действие роли — единственная залитая плитка на экране.
+.actionMain,
+.actionMain:hover {
+  border-color: var(--action-fill);
+  background-color: var(--action-fill);
+  color: #fff;
+
+  svg {
+    color: inherit;
+  }
+}
+
+.actionMain:hover {
+  background-color: var(--action-fill-hover);
+}
+
+@media (max-width: 767px) {
+  .actionMain {
+    grid-column: 1 / -1;
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+  }
+}
+
+.stepMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: $bg-muted;
+  font-size: 14px;
+  font-weight: $font-semibold;
+}
+
+.stepDone {
+  color: $text-muted;
+
+  .stepMark {
+    background-color: $success-light;
+    color: $success;
+  }
 }
 
 .widgets {
@@ -301,39 +362,7 @@
   padding: 96px 0;
 }
 
-.emptyDashboard {
-  padding: 32px 28px;
-  border: 1px dashed $border;
-  border-radius: 16px;
-  background: $bg-muted;
-
-  h2 {
-    margin: 0 0 10px;
-    color: $text-primary;
-  }
-
-  p {
-    margin: 0;
-    color: $text-secondary;
-    line-height: 1.6;
-  }
-}
-
 @media (max-width: 767px) {
-  .container {
-    padding: 12px;
-  }
-
-  .hero {
-    padding: 18px;
-    flex-direction: column;
-  }
-
-  .heroBadge {
-    min-width: 0;
-    width: 100%;
-  }
-
   .taskItem {
     align-items: flex-start;
     flex-direction: column;
@@ -344,22 +373,11 @@
     justify-content: space-between;
   }
 
-  .queueCard {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }
 /* agent-mobile-compact */
 @media (max-width: 767px) {
   .container {
-    padding: 10px;
     gap: 12px;
-  }
-
-  .hero {
-    padding: 14px;
-    gap: 10px;
-    border-radius: 12px;
   }
 
   .title {
@@ -370,14 +388,6 @@
     margin-top: 6px;
     font-size: 13px;
     line-height: 1.45;
-  }
-
-  .heroBadge {
-    padding: 12px 14px;
-
-    strong {
-      font-size: 20px;
-    }
   }
 
   .grid,

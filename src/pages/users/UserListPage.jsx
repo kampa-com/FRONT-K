@@ -160,7 +160,7 @@ const UserListPage = () => {
       <div className={styles.header}>
         <div className={styles.titleSection}>
           <Users className={styles.icon} />
-          <h1 className={styles.title}>{'Пользователи'}</h1>
+          <h1 className={styles.title}>Сотрудники</h1>
         </div>
         <Button type="primary" onClick={() => navigate('/users/create')}>
           <Plus size={20} />

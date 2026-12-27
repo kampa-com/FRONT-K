@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Pagination, Select, Spin, message } from 'antd';
-import { ArrowLeft, FileSpreadsheet, Users } from 'lucide-react';
+import { FileSpreadsheet, Users } from 'lucide-react';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import { useGetCustomersQuery } from '@/api/customerApi';
 import { useExportReportMutation, useGetDebtsReportQuery } from '@/api/reportApi';
@@ -46,7 +45,8 @@ const DIRECTION_LABELS = {
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('ru-RU') : '-');
 
 const DebtsReportPage = ({ embedded = false }) => {
-  const navigate = useNavigate();
+  // Обычно хватает одного поиска; остальное не должно пугать с порога.
+  const [showMore, setShowMore] = useState(false);
   const [filters, setFilters] = useState({
     source_type: undefined,
     direction: undefined,
@@ -135,18 +135,9 @@ const DebtsReportPage = ({ embedded = false }) => {
   return (
     <div className={styles.container}>
       {!embedded && (
-        <div className={styles.header}>
-          <Button variant="ghost" onClick={() => navigate('/reports')}>
-            <ArrowLeft size={20} />
-            Назад к отчетам
-          </Button>
-        </div>
-      )}
-
-      {!embedded && (
         <div className={styles.titleSection}>
           <Users className={styles.icon} />
-          <h1 className={styles.title}>Взаиморасчеты</h1>
+          <h1 className={styles.title}>Долги</h1>
         </div>
       )}
 
@@ -154,73 +145,80 @@ const DebtsReportPage = ({ embedded = false }) => {
         <CardContent>
           <div className={styles.filters}>
             <div className={styles.filterGroup}>
-              <Select
-                allowClear
-                placeholder="Источник"
-                value={draftFilters.source_type}
-                className={styles.filterControl}
-                onChange={(value) => setDraftFilters((prev) => ({ ...prev, source_type: value }))}
-                options={sourceTypeOptions}
-              />
-              <Select
-                allowClear
-                placeholder="Направление"
-                value={draftFilters.direction}
-                className={styles.filterControl}
-                onChange={(value) => setDraftFilters((prev) => ({ ...prev, direction: value }))}
-                options={directionOptions}
-              />
-              <Select
-                allowClear
-                placeholder="Клиент"
-                value={draftFilters.customer}
-                className={styles.filterControl}
-                onChange={(value) => setDraftFilters((prev) => ({ ...prev, customer: value }))}
-                options={(customersData?.results || []).map((item) => ({
-                  value: item.id,
-                  label: item.name,
-                }))}
-              />
-              <Select
-                allowClear
-                placeholder="Поставщик"
-                value={draftFilters.supplier}
-                className={styles.filterControl}
-                onChange={(value) => setDraftFilters((prev) => ({ ...prev, supplier: value }))}
-                options={(suppliersData?.results || []).map((item) => ({
-                  value: item.id,
-                  label: item.name,
-                }))}
-              />
               <Input
-                placeholder="Общий поиск"
+                placeholder="Поиск по имени или телефону"
                 value={draftFilters.search}
                 onChange={(event) =>
                   setDraftFilters((prev) => ({ ...prev, search: event.target.value }))
                 }
               />
-              <Input
-                placeholder="Поиск по дебиторке"
-                value={draftFilters.receivables_search}
-                onChange={(event) =>
-                  setDraftFilters((prev) => ({
-                    ...prev,
-                    receivables_search: event.target.value,
-                  }))
-                }
-              />
-              <Input
-                placeholder="Поиск по кредиторке"
-                value={draftFilters.payables_search}
-                onChange={(event) =>
-                  setDraftFilters((prev) => ({
-                    ...prev,
-                    payables_search: event.target.value,
-                  }))
-                }
-              />
+              {showMore && (
+                <>
+                  <Select
+                    allowClear
+                    placeholder="Клиент"
+                    value={draftFilters.customer}
+                    className={styles.filterControl}
+                    onChange={(value) => setDraftFilters((prev) => ({ ...prev, customer: value }))}
+                    options={(customersData?.results || []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    }))}
+                  />
+                  <Select
+                    allowClear
+                    placeholder="Поставщик"
+                    value={draftFilters.supplier}
+                    className={styles.filterControl}
+                    onChange={(value) => setDraftFilters((prev) => ({ ...prev, supplier: value }))}
+                    options={(suppliersData?.results || []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    }))}
+                  />
+                  <Select
+                    allowClear
+                    placeholder="Источник"
+                    value={draftFilters.source_type}
+                    className={styles.filterControl}
+                    onChange={(value) => setDraftFilters((prev) => ({ ...prev, source_type: value }))}
+                    options={sourceTypeOptions}
+                  />
+                  <Select
+                    allowClear
+                    placeholder="Направление"
+                    value={draftFilters.direction}
+                    className={styles.filterControl}
+                    onChange={(value) => setDraftFilters((prev) => ({ ...prev, direction: value }))}
+                    options={directionOptions}
+                  />
+                  <Input
+                    placeholder="Поиск: кто должен нам"
+                    value={draftFilters.receivables_search}
+                    onChange={(event) =>
+                      setDraftFilters((prev) => ({
+                        ...prev,
+                        receivables_search: event.target.value,
+                      }))
+                    }
+                  />
+                  <Input
+                    placeholder="Поиск: кому должны мы"
+                    value={draftFilters.payables_search}
+                    onChange={(event) =>
+                      setDraftFilters((prev) => ({
+                        ...prev,
+                        payables_search: event.target.value,
+                      }))
+                    }
+                  />
+                </>
+              )}
             </div>
             <div className={styles.filterActions}>
+              <Button variant="ghost" aria-expanded={showMore} onClick={() => setShowMore((prev) => !prev)}>
+                {showMore ? 'Скрыть фильтры' : 'Ещё фильтры'}
+              </Button>
               <Button variant="outline" onClick={applyFilters}>
                 Применить
               </Button>
@@ -252,7 +250,7 @@ const DebtsReportPage = ({ embedded = false }) => {
             </div>
           ) : (
             <>
-              <h2 className={styles.sectionTitle}>Дебиторская задолженность</h2>
+              <h2 className={styles.sectionTitle}>Кто должен нам</h2>
               <div className={styles.tableWrapper}>
                 <table className={styles.table}>
                   <thead>
@@ -288,7 +286,7 @@ const DebtsReportPage = ({ embedded = false }) => {
                 </table>
               </div>
 
-              <h2 className={styles.sectionTitle}>Кредиторская задолженность</h2>
+              <h2 className={styles.sectionTitle}>Кому должны мы</h2>
               <div className={styles.tableWrapper}>
                 <table className={styles.table}>
                   <thead>

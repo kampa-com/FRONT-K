@@ -1,14 +1,14 @@
 @use '../../assets/styles/variables' as *;
 
 .container {
-  padding: 24px;
+  padding: 0;
 }
 
 .title {
   margin: 0 0 20px;
   font-size: 30px;
   font-weight: 700;
-  color: #e6e1d6;
+  color: var(--text-primary);
 }
 
 .profileCard {
@@ -22,18 +22,18 @@
   gap: 16px;
   padding-bottom: 20px;
   margin-bottom: 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(var(--overlay-rgb), 0.06);
 }
 
 .name {
   font-size: 24px;
   font-weight: 700;
-  color: #e6e1d6;
+  color: var(--text-primary);
 }
 
 .email {
   margin-top: 6px;
-  color: #b7bdc6;
+  color: var(--text-secondary);
 }
 
 .facts {
@@ -48,9 +48,9 @@
 
 .factCard {
   padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(var(--overlay-rgb), 0.10);
   border-radius: 12px;
-  background: #1b1f24;
+  background: var(--bg-elevated);
 }
 
 .factLabel {
@@ -59,14 +59,14 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #b7bdc6;
+  color: var(--text-secondary);
 }
 
 .factValue {
   margin-top: 10px;
   font-size: 16px;
   font-weight: 600;
-  color: #e6e1d6;
+  color: var(--text-primary);
   word-break: break-word;
 }
 

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Pagination, Select, Spin, message } from 'antd';
-import { ArrowLeft, FileSpreadsheet, Package } from 'lucide-react';
+import { FileSpreadsheet, Package } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useGetProductsQuery } from '@/api/productApi';
 import { useExportReportMutation, useGetStockReportQuery } from '@/api/reportApi';
@@ -26,7 +25,6 @@ const lowStockOptions = [
 ];
 
 const StockReportPage = ({ embedded = false }) => {
-  const navigate = useNavigate();
   const [filters, setFilters] = useState({
     warehouse: undefined,
     product: undefined,
@@ -103,18 +101,9 @@ const StockReportPage = ({ embedded = false }) => {
   return (
     <div className={styles.container}>
       {!embedded && (
-        <div className={styles.header}>
-          <Button variant="ghost" onClick={() => navigate('/reports')}>
-            <ArrowLeft size={20} />
-            Назад к отчетам
-          </Button>
-        </div>
-      )}
-
-      {!embedded && (
         <div className={styles.titleSection}>
           <Package className={styles.icon} />
-          <h1 className={styles.title}>Отчет по остаткам</h1>
+          <h1 className={styles.title}>Остатки</h1>
         </div>
       )}
 

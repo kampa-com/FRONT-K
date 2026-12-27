@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Alert, Spin, message } from 'antd';
 import { Card, Button } from '@/components/ui';
@@ -6,9 +6,12 @@ import { useGetDashboardQuery } from '@/api/reportApi';
 import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/saleApi';
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
+import { ROUTES } from '@/constants';
+import { getCreateActions, getSections } from '@/navigation/navigation';
 import {
   ArrowRight,
   Boxes,
+  Check,
   CheckCircle2,
   CircleDollarSign,
   Package,
@@ -83,17 +86,70 @@ const QueueCard = ({ title, count, onClick }) => (
   </button>
 );
 
+const todayLabel = () => new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+/** Крупные кнопки ежедневных дел: первое — главное, остальные рядом. */
+const QuickActions = ({ role }) => {
+  const actions = getCreateActions(role);
+  if (!actions.length) return null;
+
+  return (
+    <nav className={styles.actionsGrid} aria-label="Быстрые действия">
+      {actions.map(({ label, to, icon: Icon }, index) => (
+        <Link key={to} to={to} className={`${styles.action} ${index === 0 ? styles.actionMain : ''}`}>
+          <Icon size={26} />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+};
+
+/** Подсказка новой компании: пропадает сама, когда пробита первая продажа. */
+const FirstSteps = ({ warehouse, sales, role }) => {
+  if (role === 'super_admin' || Number(sales.completed_count) > 0) return null;
+
+  const steps = [
+    { label: 'Создайте склад или магазин', to: ROUTES.WAREHOUSE_CREATE, done: Number(warehouse.warehouses_count) > 0 },
+    { label: 'Добавьте товары', to: ROUTES.PRODUCTS, done: Number(warehouse.products_count) > 0 },
+    { label: 'Откройте кассу и пробейте первый чек', to: ROUTES.CASHIER_DESK, done: false },
+  ];
+
+  return (
+    <SectionCard title="С чего начать">
+      <ol className={styles.steps}>
+        {steps.map((step, index) => (
+          <li key={step.to} className={step.done ? styles.stepDone : undefined}>
+            <span className={styles.stepMark}>{step.done ? <Check size={16} aria-label="Готово" /> : index + 1}</span>
+            {step.done ? <span>{step.label}</span> : <Link to={step.to}>{step.label}</Link>}
+          </li>
+        ))}
+      </ol>
+    </SectionCard>
+  );
+};
+
 const SectionCard = ({ title, children, extra }) => (
   <Card title={title} extra={extra}>
     {children}
   </Card>
 );
 
-const EmptyDashboard = () => (
-  <div className={styles.emptyDashboard}>
-    <h2>Главная страница</h2>
-    <p>Для этой роли отдельный обзор не настроен. Рабочие разделы доступны через меню слева.</p>
-  </div>
+/** Роль без своей сводки (бухгалтер, сотрудник): сразу показываем, куда можно пойти. */
+const SectionLinks = ({ role }) => (
+  <>
+    <h1 className={styles.title}>Сегодня, {todayLabel()}</h1>
+    <nav className={styles.actionsGrid} aria-label="Разделы">
+      {getSections(role)
+        .filter((section) => section.id !== 'home' && !section.footer)
+        .map(({ id, label, to, icon: Icon }) => (
+          <Link key={id} to={to} className={styles.action}>
+            <Icon size={26} />
+            <span>{label}</span>
+          </Link>
+        ))}
+    </nav>
+  </>
 );
 
 const HomePage = () => {
@@ -151,65 +207,40 @@ const HomePage = () => {
 
   const renderAdmin = () => {
     const sales = data?.sales || {};
-    const purchases = data?.purchases || {};
     const finance = data?.finance || {};
     const warehouse = data?.warehouse || {};
     const queues = data?.queues || {};
+    const tasks = [
+      { title: 'Выгрузить проданный товар', count: queues.sales_warehouse_queue, to: ROUTES.SALE_WAREHOUSE_QUEUE },
+      { title: 'Назначить водителя на закупку', count: queues.purchase_assign_driver, to: ROUTES.PURCHASES },
+      { title: 'Принять закупку на склад', count: queues.purchase_ready_for_receiving, to: ROUTES.PURCHASE_RECEIVING },
+      { title: 'Заказать товар, который заканчивается', count: warehouse.low_stock_count, to: ROUTES.REPORT_STOCK },
+    ].filter((task) => Number(task.count) > 0);
 
     return (
       <>
-        <div className={styles.hero}>
-          <div>
-            <h1 className={styles.title}>Панель управления</h1>
-            <p className={styles.subtitle}>Продажи, закупки, кассы и рабочие очереди в одном месте.</p>
-          </div>
-          <div className={styles.heroBadge}>
-            <span>Баланс касс</span>
-            <strong>{formatMoney(finance.cashboxes_total_balance)}</strong>
-          </div>
-        </div>
+        <h1 className={styles.title}>Сегодня, {todayLabel()}</h1>
+
+        <FirstSteps warehouse={warehouse} sales={sales} role={role} />
+        <QuickActions role={role} />
 
         <div className={styles.grid}>
           <StatCard title="Продажи сегодня" value={formatMoney(sales.today_total)} icon={CircleDollarSign} tone="green" />
           <StatCard title="Продажи за месяц" value={formatMoney(sales.month_total)} icon={ShoppingCart} tone="blue" />
+          <StatCard title="Сейчас в кассах и на счетах" value={formatMoney(finance.cashboxes_total_balance)} icon={Wallet} tone="blue" />
         </div>
 
-        <div className={styles.widgets}>
-          <SectionCard title="Очереди">
+        <SectionCard title="Нужно сделать">
+          {tasks.length ? (
             <div className={styles.queueGrid}>
-              <QueueCard title="Продажи на выгрузку" count={queues.sales_warehouse_queue} onClick={() => navigate('/sales/warehouse-queue')} />
-              <QueueCard title="Назначить водителя" count={queues.purchase_assign_driver} onClick={() => navigate('/purchases')} />
-              <QueueCard title="Закупки на приемку" count={queues.purchase_ready_for_receiving} onClick={() => navigate('/purchases/receiving')} />
+              {tasks.map((task) => (
+                <QueueCard key={task.title} title={task.title} count={task.count} onClick={() => navigate(task.to)} />
+              ))}
             </div>
-          </SectionCard>
-
-          <SectionCard title="Финансы">
-            <div className={styles.metricList}>
-              <div><span>Платежи сегодня</span><strong>{formatMoney(finance.payments_today)}</strong></div>
-              <div><span>Расходы сегодня</span><strong>{formatMoney(finance.expenses_today)}</strong></div>
-              <div><span>Зарплаты к оплате</span><strong>{formatMoney(finance.salaries_pending_total)}</strong></div>
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Закупки">
-            <div className={styles.metricList}>
-              <div><span>Подтверждено</span><strong>{formatCount(purchases.confirmed_count)}</strong></div>
-              <div><span>Назначено</span><strong>{formatCount(purchases.assigned_count)}</strong></div>
-              <div><span>В пути</span><strong>{formatCount(purchases.in_transit_count)}</strong></div>
-              <div><span>Прибыло</span><strong>{formatCount(purchases.arrived_count)}</strong></div>
-              <div><span>Принято</span><strong>{formatCount(purchases.received_count)}</strong></div>
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Склад">
-            <div className={styles.metricList}>
-              <div><span>Мало остатков</span><strong>{formatCount(warehouse.low_stock_count)}</strong></div>
-              <div><span>Товаров</span><strong>{formatCount(warehouse.products_count)}</strong></div>
-              <div><span>Складов</span><strong>{formatCount(warehouse.warehouses_count)}</strong></div>
-              <div><span>Завершено продаж</span><strong>{formatCount(sales.completed_count)}</strong></div>
-            </div>
-          </SectionCard>
-        </div>
+          ) : (
+            <div className={styles.inlineState}>Срочных дел нет.</div>
+          )}
+        </SectionCard>
       </>
     );
   };
@@ -220,11 +251,9 @@ const HomePage = () => {
 
     return (
       <>
-        <div className={styles.hero}>
-          <div>
-            <h1 className={styles.title}>Главная страница склада</h1>
-            <p className={styles.subtitle}>Здесь кладовщик сразу видит очередь на приемку и продажи, которые нужно выгрузить.</p>
-          </div>
+        <div>
+          <h1 className={styles.title}>Работа на сегодня</h1>
+          <p className={styles.subtitle}>Что принять на склад и что выгрузить.</p>
         </div>
 
         <div className={styles.grid}>
@@ -235,19 +264,11 @@ const HomePage = () => {
         </div>
 
         <div className={styles.widgets}>
-          <SectionCard title="Рабочие очереди">
-            <div className={styles.metricList}>
-              <div><span>На выгрузку</span><strong>{formatCount(sales.warehouse_queue)}</strong></div>
-              <div><span>На приемку</span><strong>{formatCount(purchases.ready_for_receiving)}</strong></div>
-              <div><span>Самовывоз ждет оплаты</span><strong>{formatCount(sales.pickup_payment_waiting)}</strong></div>
-            </div>
-          </SectionCard>
-
           <SectionCard
             title="Продажи на выгрузку"
             extra={
-              <Button variant="secondary" onClick={() => navigate('/sales/warehouse-queue')}>
-                Открыть продажи
+              <Button variant="secondary" onClick={() => navigate(ROUTES.SALE_WAREHOUSE_QUEUE)}>
+                Открыть список
               </Button>
             }
           >
@@ -283,6 +304,13 @@ const HomePage = () => {
               </div>
             ) : null}
           </SectionCard>
+
+          <SectionCard title="Другая работа">
+            <div className={styles.queueGrid}>
+              <QueueCard title="Принять закупку" count={purchases.ready_for_receiving} onClick={() => navigate(ROUTES.PURCHASE_RECEIVING)} />
+              <QueueCard title="Проверить товар сканером" onClick={() => navigate(ROUTES.WAREHOUSE_SCAN)} />
+            </div>
+          </SectionCard>
         </div>
       </>
     );
@@ -295,12 +323,12 @@ const HomePage = () => {
 
     return (
       <>
-        <div className={styles.hero}>
-          <div>
-            <h1 className={styles.title}>Главная страница агента</h1>
-            <p className={styles.subtitle}>Ваши клиенты, доставки и возвраты на одном экране.</p>
-          </div>
+        <div>
+          <h1 className={styles.title}>Мои клиенты и продажи</h1>
+          <p className={styles.subtitle}>Доставки и возвраты по вашим клиентам.</p>
         </div>
+
+        <QuickActions role={role} />
 
         <div className={styles.grid}>
           <StatCard title="Клиенты" value={formatCount(data?.customers_count)} icon={Users} tone="blue" />
@@ -339,11 +367,9 @@ const HomePage = () => {
 
     return (
       <>
-        <div className={styles.hero}>
-          <div>
-            <h1 className={styles.title}>Главная страница водителя</h1>
-            <p className={styles.subtitle}>Текущие доставки по закупкам.</p>
-          </div>
+        <div>
+          <h1 className={styles.title}>Мои доставки</h1>
+          <p className={styles.subtitle}>Текущие доставки по закупкам.</p>
         </div>
 
         <div className={styles.grid}>
@@ -357,22 +383,17 @@ const HomePage = () => {
 
   const renderCashier = () => (
     <>
-      <div className={styles.hero}>
         <div>
-          <h1 className={styles.title}>Рабочее место кассира</h1>
-          <p className={styles.subtitle}>Продажи, товары и клиенты — всё, что нужно за прилавком.</p>
+          <h1 className={styles.title}>Что нужно сделать?</h1>
+          <p className={styles.subtitle}>Чтобы продать товар, нажмите «Пробить чек».</p>
         </div>
-      </div>
 
-      <div className={styles.widgets}>
-        <SectionCard title="Быстрый переход">
-          <div className={styles.queueGrid}>
-            <QueueCard title="Касса — пробить чек" onClick={() => navigate('/cashier')} />
-            <QueueCard title="Продажи" onClick={() => navigate('/sales')} />
-            <QueueCard title="Товары и остатки" onClick={() => navigate('/products')} />
-            <QueueCard title="Клиенты" onClick={() => navigate('/customers')} />
-          </div>
-        </SectionCard>
+      <QuickActions role={role} />
+
+      <div className={styles.queueGrid}>
+        <QueueCard title="Продажи и чеки" onClick={() => navigate(ROUTES.SALES)} />
+        <QueueCard title="Товары и цены" onClick={() => navigate(ROUTES.PRODUCTS)} />
+        <QueueCard title="Вернуть товар" onClick={() => navigate(ROUTES.SALE_RETURNS)} />
       </div>
     </>
   );
@@ -384,7 +405,7 @@ const HomePage = () => {
       {roleView === 'agent' && renderAgent()}
       {roleView === 'driver' && renderDriver()}
       {roleView === 'cashier' && renderCashier()}
-      {roleView === 'default' && <EmptyDashboard />}
+      {roleView === 'default' && <SectionLinks role={role} />}
     </div>
   );
 };

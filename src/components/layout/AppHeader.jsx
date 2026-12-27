@@ -1,15 +1,28 @@
-import { Menu as MenuIcon, User, LogOut } from 'lucide-react';
+import { LogOut, Menu as MenuIcon, Moon, Plus, Sun, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { toggleSidebar } from '@store/slices/uiSlice';
+import { selectTheme, setTheme, toggleSidebar } from '@store/slices/uiSlice';
 import { logout, selectCurrentUser } from '@store/slices/authSlice';
 import { Button, DropdownMenu } from '@/components/ui';
+import { getCreateActions } from '@/navigation/navigation';
+import QuickSearch from './QuickSearch';
 import styles from './AppHeader.module.scss';
 
 const AppHeader = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
+  const isDark = useSelector(selectTheme) === 'dark';
+  const themeLabel = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
+
+  const createMenu = {
+    items: getCreateActions(currentUser?.role).map(({ label, to, icon: Icon }) => ({
+      key: to,
+      icon: <Icon size={16} />,
+      label,
+      onClick: () => navigate(to),
+    })),
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -45,15 +58,34 @@ const AppHeader = () => {
 
   return (
     <header className={styles.header}>
-      <Button variant="ghost" size="icon" onClick={() => dispatch(toggleSidebar())}>
+      <Button variant="ghost" size="icon" aria-label="Меню" onClick={() => dispatch(toggleSidebar())}>
         <MenuIcon />
       </Button>
 
+      <QuickSearch />
+
       <div className={styles.right}>
-        <DropdownMenu menu={userMenu}>
+        {createMenu.items.length > 0 && (
+          <DropdownMenu menu={createMenu} trigger={['click']}>
+            <Button variant="outline" className={styles.create} aria-label="Создать">
+              <Plus size={18} />
+              <span>Создать</span>
+            </Button>
+          </DropdownMenu>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className={styles.themeToggle}
+          aria-label={themeLabel}
+          title={themeLabel}
+          onClick={() => dispatch(setTheme(isDark ? 'light' : 'dark'))}
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </Button>
+        <DropdownMenu menu={userMenu} trigger={['click']}>
           <Button variant="ghost" className={styles.userButton}>
             <span className={styles.userName}>{displayName}</span>
-            {currentUser?.email ? <span className={styles.userMeta}>{currentUser.email}</span> : null}
           </Button>
         </DropdownMenu>
       </div>

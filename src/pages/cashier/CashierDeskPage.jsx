@@ -598,7 +598,7 @@ const CashierDeskPage = () => {
             <div className={styles.paySection}>
               <label className={styles.fieldLabel}>Способ оплаты</label>
               <Segmented
-                block
+                className={styles.payMethods}
                 value={paymentType}
                 onChange={setPaymentType}
                 options={[
@@ -624,10 +624,9 @@ const CashierDeskPage = () => {
 
             {paymentType === 'cash' && (
               <div className={styles.cashSection}>
-                <label className={styles.fieldLabel}>Внесено наличными</label>
                 <Input
                   type="number"
-                  placeholder="Внесенная сумма"
+                  label="Внесенная сумма"
                   value={receivedAmount}
                   onChange={(e) => setReceivedAmount(e.target.value)}
                 />
@@ -729,10 +728,9 @@ const CashierDeskPage = () => {
             )}
 
             <div className={styles.customerRow}>
-              <label className={styles.fieldLabel}>Покупатель (необязательно)</label>
               <Input
                 value={customerName}
-                placeholder="Имя розничного покупателя"
+                label="Имя покупателя (необязательно)"
                 onChange={(event) => setCustomerName(event.target.value)}
               />
             </div>
