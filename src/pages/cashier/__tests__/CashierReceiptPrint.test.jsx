@@ -9,7 +9,7 @@ const PRODUCT = { id: 11, name: 'Вода', selling_price: '10.10', total_stock:
 const RECEIPT = 'КАМПА\nЧек №: R-901\nИТОГО к оплате: 10.10 сом\n';
 
 const scanProduct = async () => {
-  const input = await screen.findByLabelText('Штрих-код (сканер)');
+  const input = await screen.findByLabelText('Скан или название товара');
   fireEvent.change(input, { target: { value: '4600000000017' } });
   fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
   await screen.findByText('Вода');

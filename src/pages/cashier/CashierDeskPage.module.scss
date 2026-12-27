@@ -1,6 +1,9 @@
 @use '../../assets/styles/variables' as *;
 
 .container {
+  // Оверлей «Смена закрыта» закрывает только кассу, меню остаётся доступным.
+  position: relative;
+  min-height: calc(100dvh - #{$header-height} - 48px);
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
@@ -28,6 +31,10 @@
   font-size: $font-xl;
   color: $text-primary;
   font-weight: 700;
+}
+
+.printControls {
+  margin-left: auto;
 }
 
 .hotkeysHint {
@@ -61,29 +68,100 @@
   align-items: start;
 }
 
+// Итог и «Пробить чек» всегда на экране: колонка оплаты прилипает под шапкой,
+// пока кассир листает длинный чек.
 .rightColumn {
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
+  position: sticky;
+  top: calc(#{$header-height} + #{$spacing-md});
+  scroll-margin-top: calc(#{$header-height} + #{$spacing-md});
+  // Колонка выше экрана — прокручивается сама, а кнопки «Сброс» и
+  // «Пробить чек» прижаты к её низу (см. .actions).
+  max-height: calc(100dvh - #{$header-height} - 2 * #{$spacing-md});
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: $border-radius-lg;
 }
 
-.scanInputs {
+.scanField {
   display: flex;
-  gap: $spacing-md;
-  align-items: flex-end;
+  flex-direction: column;
 }
 
-.barcodeField, .searchField {
-  flex: 1;
+.scanInput {
+  width: 100%;
+}
+
+.scanIcon {
+  color: $text-muted;
+  margin-right: 4px;
+}
+
+.option {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  padding: 4px 0;
+}
+
+.optionName {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: $font-medium;
+}
+
+.optionPrice {
+  flex: none;
+  color: $text-secondary;
+  font-variant-numeric: tabular-nums;
 }
 
 .receiptItemsContainer {
-  margin-top: $spacing-lg;
+  margin-top: $spacing-md;
 }
 
-.productSelect {
-  width: 100%;
+.linkButton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: $primary;
+  font: inherit;
+  font-size: $font-sm;
+  font-weight: $font-semibold;
+  cursor: pointer;
+
+  &:hover {
+    color: $primary-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.buttonKbd {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+// Нижняя полоса «К оплате» — только на телефоне.
+.mobileBar {
+  display: none;
 }
 
 .items {
@@ -144,6 +222,7 @@
 
 .itemTotal {
   min-width: 80px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   font-weight: 700;
   font-size: $font-md;
@@ -219,6 +298,7 @@
     font-size: 32px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     color: $text-primary;
   }
 }
@@ -298,6 +378,12 @@
 .actions {
   display: flex;
   gap: $spacing-sm;
+  position: sticky;
+  bottom: 0;
+  margin: 0 -#{$spacing-md} -#{$spacing-md};
+  padding: $spacing-sm $spacing-md $spacing-md;
+  background: $bg-card;
+  border-top: 1px solid $border;
 
   button {
     flex: 1;
@@ -311,22 +397,112 @@
   height: 48px !important;
 }
 
-@media (max-width: 960px) {
+// Низкий экран (ноутбук 1366×768 и ниже): колонка оплаты плотнее,
+// чтобы «Пробить чек» помещалась без прокрутки.
+@media (min-width: 768px) and (max-height: 820px) {
+  .payCard :global(.ant-card-body) {
+    gap: 8px;
+    padding: 12px $spacing-md;
+  }
+
+  .totalDisplay {
+    padding: 8px;
+
+    .totalLabel {
+      margin-bottom: 0;
+    }
+
+    .totalAmount {
+      font-size: 28px;
+    }
+  }
+
+  .billBtn {
+    padding: 6px 4px;
+  }
+
+  .cashBills {
+    margin-top: 2px;
+  }
+
+  .actions button,
+  .submitBtn {
+    height: 44px !important;
+  }
+}
+
+// Без клавиатуры (планшет, телефон) подсказки клавиш не нужны.
+@media (max-width: 1024px), (pointer: coarse) {
+  .hotkeysHint,
+  .buttonKbd {
+    display: none;
+  }
+}
+
+// Планшет: две колонки остаются, оплата чуть уже.
+@media (max-width: 1024px) {
+  .posGrid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+// Телефон: одна колонка, оплата под чеком, внизу полоса с итогом.
+@media (max-width: 767px) {
   .posGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .scanInputs {
-    flex-direction: column;
+  .rightColumn {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 
-    .barcodeField, .searchField {
-      width: 100%;
+  .actions {
+    position: static;
+  }
+
+  .container {
+    padding-bottom: 76px;
+  }
+
+  .mobileBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-md;
+    padding: 10px max(#{$spacing-md}, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+      max(#{$spacing-md}, env(safe-area-inset-left));
+    background: $bg-card;
+    border-top: 1px solid $border;
+    box-shadow: $shadow-lg;
+
+    button {
+      height: 48px;
+      padding-inline: 24px;
     }
   }
 
-  .warehouseSelect {
-    margin-left: 0;
-    width: 100%;
+  .mobileTotal {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+
+    span {
+      font-size: $font-xs;
+      color: $text-secondary;
+    }
+
+    strong {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      color: $text-primary;
+    }
   }
 }
 
@@ -339,7 +515,8 @@
 }
 
 .shiftPanelWrapper {
-  margin-bottom: $spacing-md;
+  // Отступ уже даёт gap контейнера — второй съедал высоту колонки оплаты.
+  margin-bottom: 0;
 }
 
 .mixedSection {

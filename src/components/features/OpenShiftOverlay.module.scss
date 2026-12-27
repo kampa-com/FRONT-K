@@ -9,15 +9,18 @@
 }
 
 .overlay {
-  // inset вместо 100vw/100vh: 100vw шире вьюпорта на ширину скроллбара
-  position: fixed;
+  // Закрывает только кассу (родитель — position: relative), а не весь экран:
+  // меню и шапка остаются доступны, можно уйти в другой раздел.
+  position: absolute;
   inset: 0;
+  padding: 48px $spacing-md;
+  border-radius: $border-radius-lg;
   background-color: rgba(15, 23, 42, 0.6); // Slate 900 with opacity
   backdrop-filter: blur(4px);
   display: flex;
   justify-content: center;
-  align-items: center;
-  z-index: 1050; // Above everything else
+  align-items: flex-start;
+  z-index: 5; // Над кассой, но под шапкой и меню
 }
 
 .card {

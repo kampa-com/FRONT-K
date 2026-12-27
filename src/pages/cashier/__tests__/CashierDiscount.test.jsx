@@ -23,14 +23,19 @@ const respond = () =>
 
 const renderDesk = async () => {
   renderWithProviders(<CashierDeskPage />, { role: 'cashier', route: '/cashier' });
-  const input = await screen.findByLabelText('Штрих-код (сканер)');
+  const input = await screen.findByLabelText('Скан или название товара');
   fireEvent.change(input, { target: { value: '2110000001360' } });
   fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
   await screen.findByText('Куртка');
 };
 
-const setDiscount = (value) =>
+// Поле скидки открывается ссылкой «+ Скидка на чек».
+const setDiscount = (value) => {
+  if (!screen.queryByLabelText('Скидка, сом')) {
+    fireEvent.click(screen.getByRole('button', { name: /Скидка на чек/ }));
+  }
   fireEvent.change(screen.getByLabelText('Скидка, сом'), { target: { value } });
+};
 
 const saleCall = (calls) => calls.find((call) => call.pathname === '/sales/' && call.method === 'POST');
 const payCall = (calls) => calls.find((call) => call.pathname.includes('/pay/'));
@@ -46,7 +51,8 @@ describe('Касса — скидка на чек', () => {
 
     setDiscount('200');
 
-    expect(screen.getByText('1000.00 сом')).toBeInTheDocument();
+    // Итог есть и в карточке оплаты, и в нижней полосе для телефона.
+    expect(screen.getAllByText('1000.00 сом').length).toBeGreaterThan(0);
     expect(screen.getByText('Сумма 1200.00 · скидка −200.00')).toBeInTheDocument();
   });
 
@@ -80,7 +86,7 @@ describe('Касса — скидка на чек', () => {
     setDiscount('1500');
 
     expect(screen.getByRole('alert')).toHaveTextContent('Скидка больше суммы чека');
-    expect(screen.getByRole('button', { name: /ПРОБИТЬ ЧЕК/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Пробить чек/i })).toBeDisabled();
     fireEvent.keyDown(window, { key: 'F9' });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(saleCall(calls)).toBeUndefined();
@@ -93,7 +99,8 @@ describe('Касса — скидка на чек', () => {
     setDiscount('150,5abc');
 
     expect(screen.getByLabelText('Скидка, сом').value).toBe('150,5');
-    expect(screen.getByText('1049.50 сом')).toBeInTheDocument();
+    // Итог есть и в карточке оплаты, и в нижней полосе для телефона.
+    expect(screen.getAllByText('1049.50 сом').length).toBeGreaterThan(0);
   });
 
   it('после пробития чека скидка сбрасывается', async () => {
@@ -104,6 +111,7 @@ describe('Касса — скидка на чек', () => {
     fireEvent.keyDown(window, { key: 'F9' });
 
     await waitFor(() => expect(payCall(calls)).toBeTruthy());
-    await waitFor(() => expect(screen.getByLabelText('Скидка, сом').value).toBe(''));
+    // Поле скидки закрылось вместе со сброшенным значением.
+    await waitFor(() => expect(screen.queryByLabelText('Скидка, сом')).not.toBeInTheDocument());
   });
 });

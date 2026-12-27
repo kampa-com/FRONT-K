@@ -21,7 +21,7 @@ const authState = (user) => ({
 });
 
 const scanProduct = async () => {
-  const input = await screen.findByLabelText('Штрих-код (сканер)');
+  const input = await screen.findByLabelText('Скан или название товара');
   fireEvent.change(input, { target: { value: '4600000000017' } });
   fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
   await screen.findByText('Вода');
@@ -229,7 +229,7 @@ describe('Касса', () => {
     await scanProduct();
 
     expect(document.body.textContent).not.toContain('NaN');
-    expect(screen.getByRole('button', { name: /ПРОБИТЬ ЧЕК/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Пробить чек/i })).toBeDisabled();
   });
 
   // QR на экран не выводится: на кассе лежит распечатанный QR, кассиру нужна только сумма.

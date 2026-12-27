@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Empty, InputNumber, Select, Spin, Segmented, message } from 'antd';
-import { ScanLine, Trash2, Plus, Minus, Banknote, Search, Coins, DollarSign, QrCode } from 'lucide-react';
+import { AutoComplete, Empty, Input as AntInput, InputNumber, Spin, Segmented, message } from 'antd';
+import dayjs from 'dayjs';
+import { ScanLine, Trash2, Plus, Minus, Banknote, Coins, DollarSign, QrCode } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { useLazyGetProductByBarcodeQuery, useGetProductsQuery } from '@/api/productApi';
 import { useCreateSaleMutation, usePaySaleMutation } from '@/api/saleApi';
@@ -47,6 +48,14 @@ const parsePrice = (value) => {
 
 const formatMoney = (value) => (Number.isFinite(value) ? value.toFixed(2) : '—');
 
+// Строка из одних цифр — это штрих-код со сканера (EAN-13, весовой код),
+// по ней не ищем по названию, а сразу ищем товар по коду на Enter.
+const isBarcodeLike = (value) => /^\d{4,}$/.test(value.trim());
+
+// Значения вариантов списка — с префиксом, чтобы onChange автокомплита
+// после выбора товара не подставил в поле его id.
+const OPTION_PREFIX = 'product:';
+
 /**
  * Касса: удобный POS-терминал с быстрым сканированием, выбором оплаты,
  * горячими клавишами и калькулятором сдачи.
@@ -54,17 +63,23 @@ const formatMoney = (value) => (Number.isFinite(value) ? value.toFixed(2) : '—
 const CashierDeskPage = () => {
   const barcodeRef = useRef(null);
 
-  const [barcode, setBarcode] = useState('');
+  // Одно поле для сканера и поиска по названию.
+  const [query, setQuery] = useState('');
   const [items, setItems] = useState([]);
   const [customerName, setCustomerName] = useState('');
   const [paymentType, setPaymentType] = useState('cash');
   const [receivedAmount, setReceivedAmount] = useState('');
-  const [productSearch, setProductSearch] = useState('');
   // Печать чека в браузере: текст приходит с сервера в ответе оплаты.
   const { printReceipt, printer } = useReceiptPrinter();
   const [lastReceiptText, setLastReceiptText] = useState('');
   // Скидка на весь чек в сомах — кассир вводит сам.
   const [discountInput, setDiscountInput] = useState('');
+  // Скидка нужна редко — поле открывается по ссылке «+ Скидка на чек».
+  const [isDiscountOpen, setIsDiscountOpen] = useState(false);
+  // Имя покупателя тоже необязательно — по ссылке, чтобы кнопка оплаты
+  // помещалась на экране кассы без прокрутки.
+  const [isCustomerOpen, setIsCustomerOpen] = useState(false);
+  const payCardRef = useRef(null);
 
   // Сообщает кассиру, как ушёл чек: напрямую на принтер или через окно браузера.
   const printAndNotify = useCallback(
@@ -117,11 +132,25 @@ const CashierDeskPage = () => {
 
   const activeShift = currentShiftData && currentShiftData.id ? currentShiftData : null;
 
-  const { data: productsData, isLoading: isSearchingProducts } = useGetProductsQuery(
-    { page_size: 20, search: productSearch.trim() },
-    { skip: !productSearch.trim() }
+  const searchText = query.trim();
+  const shouldSearch = searchText.length >= 2 && !isBarcodeLike(searchText);
+  // currentData, а не data: пока идёт новый поиск, старые результаты не
+  // показываем — иначе Enter выбирал бы товар по прошлому запросу.
+  const { currentData: productsData, isFetching: isSearchingProducts } = useGetProductsQuery(
+    { page_size: 20, search: searchText },
+    { skip: !shouldSearch }
   );
-  const searchProducts = getRows(productsData);
+  const searchProducts = shouldSearch ? getRows(productsData) : [];
+  const searchOptions = searchProducts.map((p) => ({
+    value: `${OPTION_PREFIX}${p.id}`,
+    product: p,
+    label: (
+      <div className={styles.option}>
+        <span className={styles.optionName}>{p.name}</span>
+        <span className={styles.optionPrice}>{formatMoney(parsePrice(p.selling_price))} сом</span>
+      </div>
+    ),
+  }));
 
   const [lookupBarcode, { isFetching: isLooking }] = useLazyGetProductByBarcodeQuery();
   const [createSale, { isLoading: isSubmitting }] = useCreateSaleMutation();
@@ -129,9 +158,12 @@ const CashierDeskPage = () => {
   // Сканер «печатает» в активное поле — держим фокус на штрих-коде.
   const focusBarcode = () => barcodeRef.current?.focus?.();
 
+  // Пока грузится смена, на экране индикатор и поля ещё нет — фокус ставим,
+  // когда касса готова к работе. Иначе первый скан уходил «в никуда».
+  const isDeskReady = !isLoadingShift && Boolean(activeShift);
   useEffect(() => {
-    focusBarcode();
-  }, []);
+    if (isDeskReady) focusBarcode();
+  }, [isDeskReady]);
 
   // Позиция с неразобранной ценой блокирует чек целиком: молча считать её
   // нулём — значит отпустить товар бесплатно.
@@ -207,7 +239,7 @@ const CashierDeskPage = () => {
   const handleScan = async (event) => {
     event?.preventDefault?.();
 
-    const code = barcode.trim();
+    const code = query.trim();
     if (!code) return;
 
     try {
@@ -216,14 +248,14 @@ const CashierDeskPage = () => {
         message.error(`У товара «${product.name}» некорректная цена — исправьте карточку`);
       }
       addToReceipt(product);
-      setBarcode('');
+      setQuery('');
     } catch (error) {
       if (error?.status === 404) {
         message.error(`Товар со штрих-кодом ${code} не найден — заведите карточку`);
       } else {
         message.error('Не удалось найти товар');
       }
-      setBarcode('');
+      setQuery('');
     } finally {
       focusBarcode();
     }
@@ -264,9 +296,11 @@ const CashierDeskPage = () => {
     pendingSaleRef.current = null;
     setItems([]);
     setCustomerName('');
-    setBarcode('');
+    setQuery('');
     setReceivedAmount('');
     setDiscountInput('');
+    setIsDiscountOpen(false);
+    setIsCustomerOpen(false);
     setMixedAmounts({
       cash: '',
       qr_kaspi: '',
@@ -319,7 +353,9 @@ const CashierDeskPage = () => {
     try {
       // 1. Создать продажу как on_credit = true ( completed, но paid_amount = 0 )
       const payload = {
-        date: new Date().toISOString().slice(0, 10),
+        // Местная дата: toISOString() даёт дату по UTC, и в Бишкеке (UTC+6)
+        // чеки с полуночи до 6 утра уходили вчерашним числом.
+        date: dayjs().format('YYYY-MM-DD'),
         sale_type: 'retail',
         on_credit: true,
         items: items.map((item) => ({
@@ -381,7 +417,7 @@ const CashierDeskPage = () => {
       console.error('Create retail sale / pay error:', error);
       if (pendingSaleRef.current) {
         message.warning(
-          `Чек ${pendingSaleRef.current.number} создан, но не оплачен. Нажмите «ПРОБИТЬ ЧЕК» ещё раз — дубль не появится.`
+          `Чек ${pendingSaleRef.current.number} создан, но не оплачен. Нажмите «Пробить чек» ещё раз — дубль не появится.`
         );
       }
       showApiErrors(error, message, 'Не удалось провести чек — проверьте остатки на складе');
@@ -405,6 +441,12 @@ const CashierDeskPage = () => {
           handleSubmit();
         }
       } else if (e.key === 'Escape') {
+        // Esc в поле поиска очищает поле (и закрывает список), а не весь чек.
+        if (query) {
+          e.preventDefault();
+          setQuery('');
+          return;
+        }
         if (items.length > 0) {
           e.preventDefault();
           resetReceipt();
@@ -414,7 +456,7 @@ const CashierDeskPage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [items, isSubmitting, isPaying, total, paymentType, customerName, handleSubmit, resetReceipt]);
+  }, [items, query, isSubmitting, isPaying, handleSubmit, resetReceipt]);
 
   if (isLoadingShift) {
     return (
@@ -429,10 +471,19 @@ const CashierDeskPage = () => {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Касса (POS)</h1>
+        <h1 className={styles.title}>Касса</h1>
+        {/* Подсказка только там, где есть клавиатура: на планшете она лишняя. */}
         <div className={styles.hotkeysHint}>
-          <span><kbd>F9</kbd> Оплата</span>
+          <span><kbd>F2</kbd> Поиск</span>
+          <span><kbd>F9</kbd> Пробить</span>
           <span><kbd>Esc</kbd> Сброс</span>
+        </div>
+        <div className={styles.printControls}>
+          <ReceiptPrintControls
+            lastReceiptText={lastReceiptText}
+            onReprint={() => printAndNotify(lastReceiptText)}
+            onTest={() => printAndNotify(buildTestReceipt())}
+          />
         </div>
       </header>
 
@@ -458,58 +509,65 @@ const CashierDeskPage = () => {
         {/* Левая колонка: сканирование и чек в одной карточке */}
         <Card
           className={styles.receiptCard}
-          title={`Текущий чек (${items.length} поз.)`}
-          extra={
-            <ReceiptPrintControls
-              lastReceiptText={lastReceiptText}
-              onReprint={() => printAndNotify(lastReceiptText)}
-              onTest={() => printAndNotify(buildTestReceipt())}
-            />
-          }
+          title={items.length ? `Чек · ${items.length} поз.` : 'Чек'}
         >
-          <div className={styles.scanInputs}>
-            <div className={styles.barcodeField}>
-              <Input
-                ref={barcodeRef}
-                label="Штрих-код (сканер)"
-                value={barcode}
-                placeholder="Отсканируйте или введите штрих-код"
-                autoComplete="off"
-                onChange={(event) => setBarcode(event.target.value)}
-                onPressEnter={handleScan}
-                suffix={isLooking ? <Spin size="small" /> : <ScanLine size={16} />}
-              />
-            </div>
-
-            <div className={styles.searchField}>
-              <label className={styles.fieldLabel}>Поиск товара по названию</label>
-              <Select
-                showSearch
-                placeholder="Введите название"
-                value={null}
-                onSearch={setProductSearch}
-                onChange={(val, option) => {
-                  if (option?.product) {
-                    addToReceipt(option.product);
-                    focusBarcode();
+          <div className={styles.scanField}>
+            <label className={styles.fieldLabel} htmlFor="pos-scan">
+              Скан или название товара
+            </label>
+            <AutoComplete
+              id="pos-scan"
+              ref={barcodeRef}
+              className={styles.scanInput}
+              value={query}
+              options={searchOptions}
+              popupMatchSelectWidth
+              // Enter сразу добавляет первый найденный товар.
+              defaultActiveFirstOption
+              notFoundContent={
+                shouldSearch && !isSearchingProducts ? 'Ничего не найдено. Enter — искать по коду' : null
+              }
+              onChange={(value) => {
+                if (!String(value).startsWith(OPTION_PREFIX)) setQuery(value);
+              }}
+              onSelect={(value, option) => {
+                if (option?.product) {
+                  if (parsePrice(option.product.selling_price) === null) {
+                    message.error(`У товара «${option.product.name}» некорректная цена — исправьте карточку`);
                   }
+                  addToReceipt(option.product);
+                }
+                setQuery('');
+                focusBarcode();
+              }}
+            >
+              <AntInput
+                size="large"
+                autoComplete="off"
+                placeholder="Отсканируйте штрих-код или начните вводить название"
+                prefix={<ScanLine size={18} className={styles.scanIcon} />}
+                suffix={isLooking || isSearchingProducts ? <Spin size="small" /> : null}
+                onKeyDown={(event) => {
+                  // Штрих-код (или ничего не нашлось по названию) — Enter ищет по коду.
+                  // Если открыт список товаров, Enter выбирает подсвеченный.
+                  if (event.key !== 'Enter' || searchOptions.length) return;
+                  if (shouldSearch && isSearchingProducts) {
+                    // Поиск по названию ещё не ответил — не ищем «гре» как штрих-код.
+                    event.preventDefault();
+                    return;
+                  }
+                  handleScan(event);
                 }}
-                filterOption={false}
-                loading={isSearchingProducts}
-                className={styles.productSelect}
-                suffixIcon={<Search size={16} />}
-                options={searchProducts.map((p) => ({
-                  value: p.id,
-                  label: `${p.name} — ${Number(p.selling_price || 0).toFixed(2)} сом`,
-                  product: p,
-                }))}
               />
-            </div>
+            </AutoComplete>
           </div>
 
           <div className={styles.receiptItemsContainer}>
             {items.length === 0 ? (
-              <Empty description="Чек пустой — отсканируйте товар или найдите по названию" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="Чек пустой. Отсканируйте товар или найдите его по названию"
+              />
             ) : (
               <ul className={styles.items}>
                 {items.map((item) => (
@@ -529,12 +587,14 @@ const CashierDeskPage = () => {
                         size="sm"
                         onClick={() => adjustQuantity(item.product, -1)}
                         className={styles.qtyBtn}
+                        aria-label={`Уменьшить количество: ${item.name}`}
                       >
                         <Minus size={14} />
                       </Button>
 
                       <InputNumber
                         className={styles.itemQuantity}
+                        aria-label={`Количество: ${item.name}`}
                         min={0.01}
                         step={1}
                         value={item.quantity}
@@ -546,6 +606,7 @@ const CashierDeskPage = () => {
                         size="sm"
                         onClick={() => adjustQuantity(item.product, 1)}
                         className={styles.qtyBtn}
+                        aria-label={`Увеличить количество: ${item.name}`}
                       >
                         <Plus size={14} />
                       </Button>
@@ -559,6 +620,7 @@ const CashierDeskPage = () => {
                       variant="ghost"
                       danger
                       icon={<Trash2 size={16} />}
+                      aria-label={`Убрать из чека: ${item.name}`}
                       onClick={() => removeItem(item.product)}
                     />
                   </li>
@@ -569,7 +631,7 @@ const CashierDeskPage = () => {
         </Card>
 
         {/* Правая колонка: итого, сдача, выбор оплаты */}
-        <div className={styles.rightColumn}>
+        <div className={styles.rightColumn} ref={payCardRef}>
           <Card className={styles.payCard}>
             <div className={styles.totalDisplay}>
               <span className={styles.totalLabel}>Итого к оплате</span>
@@ -581,19 +643,26 @@ const CashierDeskPage = () => {
               )}
             </div>
 
-            <div className={styles.discountSection}>
-              <Input
-                label="Скидка, сом"
-                value={discountInput}
-                inputMode="decimal"
-                placeholder="0"
-                autoComplete="off"
-                status={discountError ? 'error' : undefined}
-                onChange={(event) => setDiscountInput(event.target.value.replace(/[^\d.,]/g, ''))}
-                allowClear
-              />
-              {discountError && <span className={styles.discountError} role="alert">{discountError}</span>}
-            </div>
+            {isDiscountOpen || discountInput ? (
+              <div className={styles.discountSection}>
+                <Input
+                  label="Скидка, сом"
+                  value={discountInput}
+                  inputMode="decimal"
+                  placeholder="0"
+                  autoComplete="off"
+                  autoFocus={isDiscountOpen && !discountInput}
+                  status={discountError ? 'error' : undefined}
+                  onChange={(event) => setDiscountInput(event.target.value.replace(/[^\d.,]/g, ''))}
+                  allowClear
+                />
+                {discountError && <span className={styles.discountError} role="alert">{discountError}</span>}
+              </div>
+            ) : (
+              <button type="button" className={styles.linkButton} onClick={() => setIsDiscountOpen(true)}>
+                <Plus size={14} /> Скидка на чек
+              </button>
+            )}
 
             <div className={styles.paySection}>
               <label className={styles.fieldLabel}>Способ оплаты</label>
@@ -626,6 +695,7 @@ const CashierDeskPage = () => {
               <div className={styles.cashSection}>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   label="Внесенная сумма"
                   value={receivedAmount}
                   onChange={(e) => setReceivedAmount(e.target.value)}
@@ -727,17 +797,24 @@ const CashierDeskPage = () => {
               </div>
             )}
 
-            <div className={styles.customerRow}>
-              <Input
-                value={customerName}
-                label="Имя покупателя (необязательно)"
-                onChange={(event) => setCustomerName(event.target.value)}
-              />
-            </div>
+            {isCustomerOpen || customerName ? (
+              <div className={styles.customerRow}>
+                <Input
+                  value={customerName}
+                  label="Имя покупателя (необязательно)"
+                  autoFocus={isCustomerOpen && !customerName}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                />
+              </div>
+            ) : (
+              <button type="button" className={styles.linkButton} onClick={() => setIsCustomerOpen(true)}>
+                <Plus size={14} /> Имя покупателя
+              </button>
+            )}
 
             <div className={styles.actions}>
               <Button variant="secondary" onClick={resetReceipt} disabled={isSubmitting || isPaying || !items.length}>
-                Сброс (Esc)
+                Сброс
               </Button>
               <Button
                 variant="primary"
@@ -755,12 +832,29 @@ const CashierDeskPage = () => {
                 onClick={handleSubmit}
                 className={styles.submitBtn}
               >
-                {paymentType === 'qr_mbank' ? '✅ Оплата получена' : 'ПРОБИТЬ ЧЕК (F9)'}
+                {paymentType === 'qr_mbank' ? 'Оплата получена' : 'Пробить чек'}
+                <kbd className={styles.buttonKbd} aria-hidden="true">F9</kbd>
               </Button>
             </div>
           </Card>
         </div>
       </div>
+
+      {/* Телефон: оплата под чеком, поэтому итог и переход к оплате — внизу экрана. */}
+      {items.length > 0 && (
+        <div className={styles.mobileBar}>
+          <div className={styles.mobileTotal}>
+            <span>К оплате</span>
+            <strong>{formatMoney(total)} сом</strong>
+          </div>
+          <Button
+            variant="primary"
+            onClick={() => payCardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
+          >
+            К оплате
+          </Button>
+        </div>
+      )}
 
       {printer}
 
