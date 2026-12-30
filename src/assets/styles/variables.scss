@@ -104,3 +104,27 @@ $sidebar-width-collapsed: 70px;
 
 // Header
 $header-height: 64px;
+
+// Отступ «плавающих» стеклянных панелей от края экрана
+$glass-gap: 10px;
+
+// Нижняя панель разделов на телефоне
+$mobile-nav-height: 62px;
+
+// Стекло: размытие, светлая кромка сверху и тонкий контур снаружи.
+// Только для слоёв, под которыми что-то есть (шапка, меню, окна, списки):
+// размытие нагружает видеокарту, а на кассах стоят слабые компьютеры.
+@mixin glass($background: var(--glass-panel), $blur: 20px) {
+  border: 1px solid var(--glass-border);
+  background-color: $background;
+  -webkit-backdrop-filter: blur($blur) saturate(180%);
+  backdrop-filter: blur($blur) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-outline), var(--glass-shadow);
+}
+
+// Карточка: просвечивает фон страницы, но без размытия — их на экране много.
+@mixin glass-card {
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-card);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-outline), var(--shadow-md);
+}

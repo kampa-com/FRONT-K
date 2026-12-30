@@ -84,8 +84,9 @@ const buildTheme = (mode) => {
         rowHoverBg: isDark ? p.bgMuted : '#f7f9fb',
       },
       Segmented: {
-        itemSelectedBg: fill.base,
-        itemSelectedColor: '#ffffff',
+        // Те же значения, что --tint и --tint-text в themes.scss.
+        itemSelectedBg: isDark ? 'rgba(122, 162, 255, 0.18)' : 'rgba(29, 78, 216, 0.15)',
+        itemSelectedColor: isDark ? '#b9ccff' : '#1e40af',
         itemColor: p.textSecondary,
         itemHoverBg: isDark ? p.bgMuted : '#dfe5ea',
         trackBg: isDark ? p.bgCard : p.bgMuted,

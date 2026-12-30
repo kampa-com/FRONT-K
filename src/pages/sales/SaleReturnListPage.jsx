@@ -19,7 +19,6 @@ import { getRows, getTotal } from '@/utils/apiList';
 import styles from './SaleReturnListPage.module.scss';
 import { today } from '@utils/date';
 
-const { Search } = AntInput;
 
 const toMoney = (value) => Number(value || 0).toFixed(2);
 const getEntityId = (value) => value?.id || value || undefined;
@@ -399,17 +398,13 @@ const SaleReturnListPage = () => {
       {!isAgent && (
         <Card>
           <div className={styles.filters}>
-            <Search
+            <AntInput
               placeholder="Номер возврата, продажа или клиент"
               allowClear
               value={filters.search}
               onChange={(event) => {
                 setPage(1);
                 setFilters((prev) => ({ ...prev, search: event.target.value }));
-              }}
-              onSearch={(value) => {
-                setPage(1);
-                setFilters((prev) => ({ ...prev, search: value }));
               }}
             />
             <Select

@@ -2,9 +2,7 @@
 
 .card {
   border-radius: $border-radius-lg;
-  border: 1px solid $border-color;
-  background-color: $bg-card;
-  box-shadow: $shadow-md;
+  @include glass-card;
 }
 
 .header {

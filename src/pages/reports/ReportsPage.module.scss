@@ -37,14 +37,46 @@
   // Вкладки прикреплены к верху при прокрутке
   :global(.ant-tabs-nav) {
     margin-bottom: 0;
-    // Панель вкладок липкая, поэтому ей нужен непрозрачный фон —
-    // но фон поверхности, а не белый: на тёмной теме он резал глаза.
-    background-color: $bg-card;
-    border-bottom: 1px solid $border;
-    padding: 0 $spacing-md;
+    // Та же стеклянная плашка, что у вкладок разделов (SectionTabs). Панель
+    // липкая, поэтому стекло плотное и с размытием.
+    @include glass(var(--glass-strong));
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 16px;
     position: sticky;
-    top: 0;
-    z-index: 10;
+    // Под шапкой, а не поверх неё.
+    top: calc(#{$header-height} + 6px);
+    z-index: 9;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  :global(.ant-tabs-ink-bar) {
+    display: none;
+  }
+
+  :global(.ant-tabs-tab) {
+    margin: 0;
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: $font-medium;
+  }
+
+  :global(.ant-tabs-tab + .ant-tabs-tab) {
+    margin-left: 4px;
+  }
+
+  :global(.ant-tabs-tab-active) {
+    background-color: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--tint-border);
+
+    :global(.ant-tabs-tab-btn) {
+      color: var(--tint-text);
+    }
   }
 }
 
@@ -57,12 +89,8 @@
 
   // Прокрутку вкладок делает сам antd (.ant-tabs-nav-wrap) — вторая полоса прокрутки не нужна.
   .tabs {
-    :global(.ant-tabs-nav) {
-      padding: 0;
-    }
-
     :global(.ant-tabs-tab) {
-      padding: 10px 12px;
+      padding: 11px 14px;
     }
   }
 }

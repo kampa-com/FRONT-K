@@ -129,6 +129,7 @@
 }
 
 .sku {
+  white-space: nowrap;
   font-family: monospace;
   font-size: $font-sm;
   color: $text-secondary;

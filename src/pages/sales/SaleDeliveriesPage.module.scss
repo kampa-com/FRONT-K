@@ -99,6 +99,7 @@
 }
 
 .number {
+  white-space: nowrap;
   color: $primary;
   font-family: monospace;
   font-weight: 700;

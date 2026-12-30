@@ -39,6 +39,7 @@
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
+    gap: $spacing-sm;
   }
 }
 
@@ -46,6 +47,13 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
+
+  // Телефон: подпись слева, сумма справа — три итога в три строки.
+  @media (max-width: 768px) {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
 }
 
 .summaryLabel {
@@ -151,8 +159,8 @@
   }
 
   .header {
-    flex-direction: column;
-    gap: $spacing-md;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
   }
 
   .filters {

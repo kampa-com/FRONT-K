@@ -33,13 +33,7 @@
   flex-wrap: wrap;
 
   @media (max-width: 767px) {
-    width: 100%;
-    margin-left: 0;
     gap: $spacing-sm;
-
-    > * {
-      width: 100%;
-    }
   }
 }
 
@@ -86,12 +80,14 @@
 }
 
 .number {
+  white-space: nowrap;
   font-family: monospace;
   font-weight: 600;
   color: $primary;
 }
 
 .total {
+  white-space: nowrap;
   font-weight: 600;
   color: $text-primary;
 }
@@ -186,6 +182,12 @@
   flex: 1;
   min-width: min(100%, 220px);
 
+  // Предел ширины фильтров не для внутреннего поля: иначе лупа встаёт посередине.
+  &:global(.ant-input-affix-wrapper) :global(.ant-input) {
+    min-width: 0;
+    max-width: none;
+  }
+
   @media (max-width: 767px) {
     min-width: 0;
     width: 100%;
@@ -194,13 +196,25 @@
 
 @media (max-width: 767px) {
   .header {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .filterBar {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-sm;
+
+    > * {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+
+    // Поиск — первой строкой во всю ширину.
+    > :first-child,
+    > :last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
   }
 
   .actions {

@@ -130,12 +130,14 @@
 }
 
 .sku {
+  white-space: nowrap;
   font-family: monospace;
   font-size: $font-sm;
   color: $text-secondary;
 }
 
 .price {
+  white-space: nowrap;
   font-weight: 600;
 }
 
@@ -208,8 +210,12 @@
 
   .filters {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: $spacing-md;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-sm;
+  }
+
+  .searchWrapper {
+    grid-column: 1 / -1;
   }
 
   .searchWrapper,

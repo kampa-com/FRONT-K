@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { ConfigProvider } from 'antd';
+
+// Как в App.jsx: message и Modal.confirm рисуются вне дерева React. Без holderRender
+// antd предупреждает в консоль, если на странице есть своя тема (касса).
+ConfigProvider.config({ holderRender: (children) => children });
 
 // jsdom подменяет AbortController своей реализацией, а Request/fetch остаются
 // нодовскими (undici) — и undici отклоняет «чужой» signal с TypeError.

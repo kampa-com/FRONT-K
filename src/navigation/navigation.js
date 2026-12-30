@@ -208,6 +208,22 @@ export const getSections = (role) =>
       };
     });
 
+// Порядок важности для нижней панели телефона: в неё помещаются четыре раздела.
+const MOBILE_ORDER = ['home', 'cashier', 'sales', 'products', 'money', 'purchases', 'reports', 'contacts'];
+const MOBILE_MAIN_COUNT = 4;
+
+/** Разделы телефона: main — в нижней панели, more — на листе «Ещё». */
+export const getMobileSections = (role) => {
+  const sections = getSections(role);
+  const rank = ({ id, footer }) => {
+    const index = MOBILE_ORDER.indexOf(id);
+    if (footer) return MOBILE_ORDER.length + 1;
+    return index === -1 ? MOBILE_ORDER.length : index;
+  };
+  const main = [...sections].sort((left, right) => rank(left) - rank(right)).slice(0, MOBILE_MAIN_COUNT);
+  return { main, more: sections.filter((section) => !main.includes(section)) };
+};
+
 export const getCreateActions = (role) => CREATE_ACTIONS.filter((action) => canSee(action, role));
 
 /**

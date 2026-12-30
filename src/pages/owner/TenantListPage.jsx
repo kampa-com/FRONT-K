@@ -223,7 +223,6 @@ const TenantUsersDrawer = ({ tenant, open, onClose }) => {
               icon={<Key size={14} />}
               onClick={() => {
                 setResetUser(u);
-                passwordForm.resetFields();
               }}
             />
           </Tooltip>
@@ -277,7 +276,7 @@ const TenantUsersDrawer = ({ tenant, open, onClose }) => {
         confirmLoading={isResetting}
         destroyOnHidden
       >
-        <Form form={passwordForm} layout="vertical" onFinish={handleResetPasswordSubmit}>
+        <Form form={passwordForm} layout="vertical" onFinish={handleResetPasswordSubmit} preserve={false}>
           <Form.Item
             name="new_password"
             label="Новый пароль"
@@ -409,7 +408,6 @@ const TenantListPage = () => {
             className={styles.notesTag}
             onClick={() => {
               setNotesTenant(tenant);
-              notesForm.setFieldsValue({ support_notes: tenant.support_notes || '' });
             }}
           >
             {notes || 'Добавить заметку...'}
@@ -421,7 +419,6 @@ const TenantListPage = () => {
               icon={<Edit3 size={12} />}
               onClick={() => {
                 setNotesTenant(tenant);
-                notesForm.setFieldsValue({ support_notes: tenant.support_notes || '' });
               }}
             />
           </Tooltip>
@@ -619,7 +616,15 @@ const TenantListPage = () => {
         confirmLoading={isUpdatingNotes}
         destroyOnHidden
       >
-        <Form form={notesForm} layout="vertical" onFinish={handleSaveSupportNotes}>
+        <Form
+          form={notesForm}
+          layout="vertical"
+          preserve={false}
+          initialValues={{
+            support_notes: notesTenant?.support_notes || '',
+          }}
+          onFinish={handleSaveSupportNotes}
+        >
           <Form.Item name="support_notes" label="Заметки / договоренности / настройки">
             <Input.TextArea
               rows={4}

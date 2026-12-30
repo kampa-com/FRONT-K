@@ -146,7 +146,6 @@ const SystemErrorListPage = () => {
               icon={<CheckCircle size={14} />}
               onClick={() => {
                 setResolvingError(item);
-                form.resetFields();
               }}
             >
               Решено
@@ -358,7 +357,6 @@ const SystemErrorListPage = () => {
                   icon={<CheckCircle size={16} />}
                   onClick={() => {
                     setResolvingError(selectedError);
-                    form.resetFields();
                   }}
                 >
                   Пометить как решено
@@ -380,7 +378,7 @@ const SystemErrorListPage = () => {
         confirmLoading={isResolving}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleResolveSubmit}>
+        <Form form={form} layout="vertical" onFinish={handleResolveSubmit} preserve={false}>
           <Form.Item
             name="resolution_note"
             label="Заметка к решению"

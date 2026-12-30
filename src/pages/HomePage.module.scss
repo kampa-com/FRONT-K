@@ -121,9 +121,8 @@
   gap: 16px;
   min-height: 108px;
   padding: 18px;
-  border: 1px solid $border;
+  @include glass-card;
   border-radius: $border-radius-lg;
-  background-color: $bg-card;
   color: $text-primary;
   font-size: 16px;
   font-weight: $font-semibold;
@@ -146,9 +145,9 @@
 // Главное действие роли — единственная залитая плитка на экране.
 .actionMain,
 .actionMain:hover {
-  border-color: var(--action-fill);
-  background-color: var(--action-fill);
-  color: #fff;
+  border-color: var(--tint-border);
+  background-color: var(--tint);
+  color: var(--tint-text);
 
   svg {
     color: inherit;
@@ -156,7 +155,7 @@
 }
 
 .actionMain:hover {
-  background-color: var(--action-fill-hover);
+  background-color: var(--tint-hover);
 }
 
 @media (max-width: 767px) {

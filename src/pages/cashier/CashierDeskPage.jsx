@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { AutoComplete, Empty, Input as AntInput, InputNumber, Spin, Segmented, message } from 'antd';
+import { AutoComplete, ConfigProvider, Empty, Input as AntInput, InputNumber, Spin, Segmented, message } from 'antd';
 import dayjs from 'dayjs';
 import { ScanLine, Trash2, Plus, Minus, Banknote, Coins, DollarSign, QrCode } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
@@ -666,17 +666,21 @@ const CashierDeskPage = () => {
 
             <div className={styles.paySection}>
               <label className={styles.fieldLabel}>Способ оплаты</label>
-              <Segmented
-                className={styles.payMethods}
-                value={paymentType}
-                onChange={setPaymentType}
-                options={[
-                  { label: 'Наличные', value: 'cash', icon: <Banknote size={16} /> },
-                  { label: 'MBank QR', value: 'qr_mbank', icon: <QrCode size={16} /> },
-                  { label: 'Перевод', value: 'bank_transfer', icon: <DollarSign size={16} /> },
-                  { label: 'Составная', value: 'mixed', icon: <Coins size={16} /> },
-                ]}
-              />
+              {/* Бегунок antd ездит только по одной строке, а способы стоят в две:
+                  во время анимации подсвечивались сразу два. Выбор — мгновенно. */}
+              <ConfigProvider theme={{ token: { motion: false } }}>
+                <Segmented
+                  className={styles.payMethods}
+                  value={paymentType}
+                  onChange={setPaymentType}
+                  options={[
+                    { label: 'Наличные', value: 'cash', icon: <Banknote size={16} /> },
+                    { label: 'MBank QR', value: 'qr_mbank', icon: <QrCode size={16} /> },
+                    { label: 'Перевод', value: 'bank_transfer', icon: <DollarSign size={16} /> },
+                    { label: 'Составная', value: 'mixed', icon: <Coins size={16} /> },
+                  ]}
+                />
+              </ConfigProvider>
             </div>
 
             {/* QR на экране не показываем: на кассе лежит распечатанный QR,

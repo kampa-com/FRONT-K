@@ -2,9 +2,13 @@
 
 .tabs {
   display: flex;
-  gap: $spacing-lg;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
   margin-bottom: $spacing-lg;
-  border-bottom: 1px solid $border;
+  padding: 4px;
+  border-radius: 16px;
+  @include glass-card;
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -15,8 +19,8 @@
 
 .tab {
   flex-shrink: 0;
-  padding: 0 0 12px;
-  border-bottom: 2px solid transparent;
+  padding: 9px 16px;
+  border-radius: 12px;
   color: $text-secondary;
   font-size: 15px;
   font-weight: $font-medium;
@@ -32,19 +36,19 @@
   }
 
   &.active {
-    border-bottom-color: $primary;
-    color: $primary;
+    background-color: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--tint-border);
+    color: var(--tint-text);
     font-weight: $font-semibold;
   }
 }
 
 @media (max-width: 767px) {
   .tabs {
-    gap: $spacing-md;
     margin-bottom: $spacing-md;
   }
 
   .tab {
-    padding: 10px 0 12px;
+    padding: 11px 14px;
   }
 }

@@ -244,8 +244,6 @@ const PaymentListPage = () => {
         <Button
           onClick={() => {
             setDocumentType('sale');
-            form.resetFields();
-            form.setFieldsValue({ date: today(), method: 'cash', documentType: 'sale' });
             setIsModalOpen(true);
           }}
         >
@@ -614,6 +612,8 @@ const PaymentListPage = () => {
         <Form
           form={form}
           layout="vertical"
+          // Закрытое окно забывает введённое — новое открывается с начальными значениями.
+          preserve={false}
           initialValues={{ date: today(), method: 'cash', documentType: 'sale' }}
           onFinish={handleCreate}
         >

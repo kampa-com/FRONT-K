@@ -1,0 +1,145 @@
+@use '../../assets/styles/variables' as *;
+
+.nav {
+  @include glass(var(--glass-strong), 24px);
+  position: fixed;
+  left: max(#{$glass-gap}, env(safe-area-inset-left));
+  right: max(#{$glass-gap}, env(safe-area-inset-right));
+  bottom: max(#{$glass-gap}, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  height: $mobile-nav-height;
+  padding: 5px;
+  border-radius: 24px;
+}
+
+.item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 19px;
+  background: transparent;
+  color: $text-secondary;
+  font-weight: $font-medium;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  span {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background-color: rgba(var(--primary-rgb), 0.13);
+    color: $primary;
+    font-weight: $font-semibold;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin-bottom: $spacing-md;
+}
+
+.tile {
+  @include glass-card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 88px;
+  padding: 8px 4px;
+  border-radius: 18px;
+  color: $text-primary;
+  font-size: 13px;
+  font-weight: $font-medium;
+  text-align: center;
+
+  svg {
+    color: $primary;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.tileActive {
+  background-color: rgba(var(--primary-rgb), 0.13);
+  color: $primary;
+}
+
+.list {
+  @include glass-card;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 $spacing-md;
+  border: 0;
+  border-bottom: 1px solid $border;
+  background: transparent;
+  color: $text-primary;
+  font-size: $font-md;
+  text-align: left;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:active {
+    background-color: $bg-muted;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.danger {
+  color: $danger;
+}

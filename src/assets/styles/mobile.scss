@@ -1,0 +1,124 @@
+@use './variables' as *;
+
+// Телефон ведёт себя как приложение: окна выезжают снизу листом, полос
+// прокрутки не видно. Только screen: чеки печатаются на ленте 80 мм, и её
+// ширина тоже попадает под max-width.
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@mixin sheet-handle {
+  &::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 14px;
+    border-radius: 3px;
+    background: var(--gray-300);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  * {
+    scrollbar-width: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  :root .ant-card .ant-card-body {
+    padding: $spacing-md;
+  }
+
+  // .modal-top — окна с поиском: снизу их закрыла бы клавиатура.
+  :root .ant-modal-wrap:not(.modal-top) {
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+
+    .ant-modal {
+      top: 0 !important;
+      width: 100% !important;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .ant-modal-content {
+      @include sheet-handle;
+      padding: 10px $spacing-md max(#{$spacing-md}, env(safe-area-inset-bottom));
+      border-width: 1px 0 0;
+      border-radius: 26px 26px 0 0;
+    }
+
+    .ant-modal-close {
+      top: 20px;
+    }
+
+    .ant-modal-body {
+      max-height: calc(100dvh - 200px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .ant-modal-footer .ant-btn,
+    .ant-modal-body .ant-btn-primary[type='submit'] {
+      min-height: 48px;
+    }
+
+    .ant-modal-body .ant-btn-primary[type='submit'] {
+      width: 100%;
+    }
+
+    .ant-zoom-enter,
+    .ant-zoom-appear {
+      opacity: 1;
+      animation-duration: 0.26s;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .ant-zoom-enter.ant-zoom-enter-active,
+    .ant-zoom-appear.ant-zoom-appear-active {
+      animation-name: sheet-in;
+    }
+
+    .ant-zoom-leave.ant-zoom-leave-active {
+      animation-name: sheet-out;
+    }
+  }
+
+  :root .bottom-sheet {
+    .ant-drawer-content-wrapper {
+      box-shadow: none;
+    }
+
+    .ant-drawer-content {
+      border-width: 1px 0 0;
+      border-radius: 26px 26px 0 0;
+    }
+
+    .ant-drawer-body {
+      @include sheet-handle;
+      max-height: 85dvh;
+      padding: 10px $spacing-md max(#{$spacing-md}, env(safe-area-inset-bottom));
+    }
+  }
+}
+
+@media screen and (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  :root .ant-modal-wrap .ant-modal {
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -263,7 +263,7 @@ const SaleListPage = () => {
 
       <Card className={styles.saleListCard}>
         <div className={styles.filterBar}>
-          <AntInput.Search
+          <AntInput
             placeholder="Поиск по номеру, клиенту, товару или агенту"
             value={searchQuery}
             onChange={(event) => {

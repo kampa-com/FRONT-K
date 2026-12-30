@@ -5,10 +5,9 @@
   flex-direction: column;
   gap: $spacing-xs;
   padding: $spacing-lg;
-  border: 1px solid $border;
+  @include glass-card;
   border-left: 3px solid $border;
   border-radius: $border-radius-lg;
-  background-color: $bg-card;
   transition: border-color $transition, box-shadow $transition;
 
   &:hover {

@@ -7,7 +7,7 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background-color: $bg-body;
+  background: var(--glass-page), $bg-body;
 }
 
 .content {
@@ -31,14 +31,6 @@
   }
 }
 
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 19;
-  border: none;
-  background: rgba(0, 0, 0, 0.6);
-}
-
 @media (min-width: 768px) and (max-width: 1100px) {
   .main {
     padding: $spacing-md;
@@ -46,10 +38,19 @@
 }
 
 @media (max-width: 767px) {
+  // Место под нижнюю панель: его учитывают и закреплённые внизу кнопки форм.
+  .container {
+    --bottom-nav: env(safe-area-inset-bottom);
+  }
+
+  .withNav {
+    --bottom-nav: calc(#{$mobile-nav-height} + max(#{$glass-gap}, env(safe-area-inset-bottom)));
+  }
+
   .main {
     padding: 12px;
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--bottom-nav) + 16px);
   }
 }

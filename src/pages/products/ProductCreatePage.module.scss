@@ -199,7 +199,7 @@
   // а палец всегда достаёт до «Создать». Отступ учитывает «чёлку» и жестовую панель iPhone.
   @media (max-width: 640px) {
     position: sticky;
-    bottom: 0;
+    bottom: calc(var(--bottom-nav) + 8px);
     z-index: 5;
     // Одна строка: «Отмена» слева, главная кнопка справа и шире.
     flex-direction: row-reverse;
@@ -207,9 +207,8 @@
     margin-inline: calc(-1 * #{$spacing-sm});
     margin-bottom: calc(-1 * #{$spacing-sm});
     padding: $spacing-sm;
-    padding-bottom: calc(#{$spacing-sm} + env(safe-area-inset-bottom, 0px));
-    background: $bg-card;
-    box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.35);
+    @include glass(var(--glass-strong));
+    border-radius: 20px;
   }
 
   > * {

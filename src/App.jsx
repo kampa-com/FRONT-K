@@ -63,7 +63,7 @@ function App() {
   return (
     <ConfigProvider theme={antdTheme} locale={ruRU}>
       <AntApp>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} future={{ v7_startTransition: true }} />
       </AntApp>
     </ConfigProvider>
   );

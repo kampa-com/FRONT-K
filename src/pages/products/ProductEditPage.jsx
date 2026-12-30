@@ -154,11 +154,6 @@ const ProductEditPage = () => {
       return;
     }
 
-    adjustForm.setFieldsValue({
-      quantity: editableStock?.quantity ?? '0',
-      reserved: editableStock?.reserved ?? '0',
-      note: '',
-    });
     setIsAdjustModalOpen(true);
   };
 
@@ -495,7 +490,17 @@ const ProductEditPage = () => {
         footer={null}
         destroyOnHidden
       >
-        <Form form={adjustForm} layout="vertical" onFinish={handleAdjustSubmit}>
+        <Form
+          form={adjustForm}
+          layout="vertical"
+          preserve={false}
+          initialValues={{
+            quantity: editableStock?.quantity ?? '0',
+            reserved: editableStock?.reserved ?? '0',
+            note: '',
+          }}
+          onFinish={handleAdjustSubmit}
+        >
           <Form.Item
             name="quantity"
             label="Количество"

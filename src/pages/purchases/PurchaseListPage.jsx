@@ -161,12 +161,6 @@ const PurchaseListPage = () => {
       !purchase.assigned_driver && Boolean(purchase.supplier_driver_name);
     setAssignMode(supplierMode ? 'supplier' : 'internal');
     setAssigningPurchase(purchase);
-    assignForm.setFieldsValue({
-      driver_id: purchase.assigned_driver || undefined,
-      supplier_driver_name: purchase.supplier_driver_name || '',
-      supplier_driver_phone: purchase.supplier_driver_phone || '',
-      note: purchase.driver_note || '',
-    });
   };
 
   const handleAssignDriver = async (values) => {
@@ -597,7 +591,18 @@ const PurchaseListPage = () => {
         footer={null}
         destroyOnHidden
       >
-        <Form form={assignForm} layout="vertical" onFinish={handleAssignDriver}>
+        <Form
+          form={assignForm}
+          layout="vertical"
+          preserve={false}
+          initialValues={{
+            driver_id: assigningPurchase?.assigned_driver || undefined,
+            supplier_driver_name: assigningPurchase?.supplier_driver_name || '',
+            supplier_driver_phone: assigningPurchase?.supplier_driver_phone || '',
+            note: assigningPurchase?.driver_note || '',
+          }}
+          onFinish={handleAssignDriver}
+        >
           <Form.Item label="Режим доставки">
             <Select
               value={assignMode}

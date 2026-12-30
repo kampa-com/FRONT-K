@@ -1,5 +1,7 @@
 @use './variables' as *;
 @use './themes';
+@use './glass';
+@use './mobile';
 
 // Шрифт Inter подключён в main.jsx: @fontsource отдаёт готовые CSS-файлы,
 // а @use в Sass работает только с scss-модулями.
@@ -436,54 +438,97 @@ input:not([class*='ant-'])::placeholder {
       gap: 10px;
     }
 
+    // Карточка: сверху название, ниже поля в две колонки, внизу действия.
+    // Роль ячейки (data-cell) ставит labelTables.
     tr {
-      display: flex;
-      flex-direction: column;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+      padding: 14px;
       border: 1px solid $border;
-      border-radius: 10px;
-      padding: 4px 12px;
+      border-radius: 16px;
       background: $bg-card;
+    }
+
+    // Служебная строка antd для замера ширины колонок.
+    tr.ant-table-measure-row {
+      display: none;
     }
 
     td,
     th {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
       width: auto !important;
       min-width: 0;
-      padding: 8px 0 !important;
+      padding: 0 !important;
       border: 0 !important;
-      border-bottom: 1px solid $border !important;
-      text-align: right !important;
+      background: transparent !important;
+      font-size: 14px;
+      text-align: left !important;
       white-space: normal !important;
       overflow-wrap: anywhere;
 
-      &:last-child {
-        border-bottom: 0 !important;
-      }
-
       &[data-label]::before {
         content: attr(data-label);
-        flex: 0 0 38%;
-        max-width: 38%;
-        text-align: left;
+        font-family: $font-family;
         font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
+        font-weight: 400;
         color: $text-muted;
       }
 
-      &:not([data-label]) {
-        justify-content: flex-end;
+      // Длинный выбор и строка без подписи (пустой список, итог) — во всю ширину.
+      &:not([data-label]),
+      &:has(.ant-select, textarea) {
+        grid-column: 1 / -1;
       }
     }
 
-    // Пустая строка antd «Нет данных» и итоговые строки без подписей.
+    [data-cell='title'] {
+      grid-column: 1 / -1;
+      order: -1;
+      font-size: 16px;
+      font-weight: 600;
+
+      &::before {
+        display: none;
+      }
+    }
+
+    [data-cell='index'] {
+      display: none;
+    }
+
+    [data-cell='photo'] {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+
+      &::before {
+        display: none;
+      }
+    }
+
+    tr:has([data-cell='photo']) {
+      padding-left: 72px;
+    }
+
+    [data-cell='actions'] {
+      grid-column: 1 / -1;
+      order: 1;
+      padding-top: 10px !important;
+      border-top: 1px solid $border !important;
+
+      &::before {
+        display: none;
+      }
+    }
+
     .ant-table-placeholder td {
-      justify-content: center;
+      align-items: center;
     }
   }
 

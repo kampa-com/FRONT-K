@@ -9,7 +9,8 @@
   justify-content: center;
   gap: $spacing-lg;
   // Вход — фирменный экран: тот же синий, что и меню после входа.
-  background-color: var(--sidebar-bg);
+  background: radial-gradient(45% 45% at 22% 20%, rgba(59, 130, 246, 0.55), transparent 70%),
+    radial-gradient(38% 38% at 82% 78%, rgba(245, 158, 11, 0.32), transparent 70%), var(--sidebar-bg);
   padding: $spacing-xl $spacing-md;
 }
 
@@ -29,9 +30,12 @@
   color: var(--sidebar-text);
 }
 
+// Фон тёмный, поэтому карточка плотнее обычной: иначе она выглядит серой.
 .card {
+  --glass-card: var(--glass-strong);
   width: 100%;
   max-width: 420px;
+  border-radius: 22px;
 }
 
 .title {

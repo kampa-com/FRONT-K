@@ -81,19 +81,7 @@ const EmployeeSalaryPage = () => {
     message.error(fallback);
   };
 
-  const openCreateModal = () => {
-    form.setFieldsValue({
-      date: today(),
-      status: 'pending',
-      employee: undefined,
-      cashbox: undefined,
-      amount: '',
-      period_start: undefined,
-      period_end: undefined,
-      note: '',
-    });
-    setIsCreateModalOpen(true);
-  };
+  const openCreateModal = () => setIsCreateModalOpen(true);
 
   const handleCreate = async (values) => {
     if (values.status === 'paid' && !values.cashbox) {
@@ -121,10 +109,7 @@ const EmployeeSalaryPage = () => {
     }
   };
 
-  const openPayModal = (salary) => {
-    setPayingSalary(salary);
-    payForm.setFieldsValue({ cashbox: undefined });
-  };
+  const openPayModal = (salary) => setPayingSalary(salary);
 
   const handlePay = async (values) => {
     try {
@@ -356,7 +341,18 @@ const EmployeeSalaryPage = () => {
         footer={null}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleCreate}>
+        <Form
+          form={form}
+          layout="vertical"
+          preserve={false}
+          initialValues={{
+            date: today(),
+            status: 'pending',
+            amount: '',
+            note: '',
+          }}
+          onFinish={handleCreate}
+        >
           <Form.Item name="date" label="Дата" rules={[{ required: true, message: 'Выберите дату' }]}>
             <Input type="date" disabled={isCreating} />
           </Form.Item>
@@ -411,7 +407,7 @@ const EmployeeSalaryPage = () => {
         footer={null}
         destroyOnHidden
       >
-        <Form form={payForm} layout="vertical" onFinish={handlePay}>
+        <Form form={payForm} layout="vertical" onFinish={handlePay} preserve={false}>
           <Form.Item name="cashbox" label="Касса" rules={[{ required: true, message: 'Выберите кассу' }]}>
             <Select
               loading={isLoadingCashboxes}

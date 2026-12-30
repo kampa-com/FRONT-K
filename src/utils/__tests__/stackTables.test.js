@@ -57,3 +57,27 @@ describe('labelTables', () => {
     expect([...root.querySelectorAll('td')].map((c) => c.dataset.label)).toEqual(['A', 'B']);
   });
 });
+
+describe('labelTables — роли ячеек карточки', () => {
+  const rolesOf = (headers) => {
+    const root = build(`
+      <table>
+        <thead><tr>${headers.map((text) => `<th>${text}</th>`).join('')}</tr></thead>
+        <tbody><tr>${headers.map(() => '<td>x</td>').join('')}</tr></tbody>
+      </table>`);
+    labelTables(root);
+    return [...root.querySelectorAll('td')].map((cell) => cell.dataset.cell);
+  };
+
+  it('находит фото, название и действия', () => {
+    expect(rolesOf(['Фото', 'Название', 'Цена', 'Действия'])).toEqual(['photo', 'title', undefined, 'actions']);
+  });
+
+  it('заголовком становится номер, даже если первой стоит дата', () => {
+    expect(rolesOf(['Дата', 'Продажа', 'Сумма'])).toEqual([undefined, 'title', undefined]);
+  });
+
+  it('без подходящей колонки берёт первую обычную; последняя без подписи — действия', () => {
+    expect(rolesOf(['№', 'Дата', 'Сумма', ''])).toEqual(['index', 'title', undefined, 'actions']);
+  });
+});

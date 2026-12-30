@@ -62,12 +62,14 @@
 }
 
 .number {
+  white-space: nowrap;
   font-family: monospace;
   font-weight: 600;
   color: $primary;
 }
 
 .total {
+  white-space: nowrap;
   font-weight: 600;
   color: $text-primary;
 }
@@ -517,9 +519,20 @@
 
 @media (max-width: 760px) {
   .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $spacing-md;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+  }
+
+  .headerActions {
+    flex-wrap: nowrap;
+    gap: $spacing-sm;
+    width: 100%;
+
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+      padding-inline: 8px;
+    }
   }
 
   .actions {
@@ -527,8 +540,20 @@
   }
 
   .filterBar {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-sm;
+
+    > * {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+
+    // Подсказка внутри поля говорит то же самое.
+    > label {
+      display: none;
+    }
   }
 
   .cargoHero,

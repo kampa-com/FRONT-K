@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import MainLayout from '@components/layout/MainLayout';
 import { renderWithProviders } from './renderWithProviders';
@@ -83,12 +82,14 @@ describe('Адаптивность — поведение', () => {
     return renderWithProviders(<MainLayout />, { route: '/' });
   };
 
-  it('на мобильном сайдбар свёрнут', async () => {
-    setViewportWidth(375);
-    const { store } = renderLayout();
+  const bottomNav = () => screen.queryByRole('button', { name: 'Ещё' });
 
-    expect(store.getState().ui.sidebarCollapsed).toBe(true);
-    expect(document.querySelector('[class*="mobile"]')).toBeInTheDocument();
+  it('на мобильном вместо меню слева — нижняя панель', () => {
+    setViewportWidth(375);
+    renderLayout();
+
+    expect(document.querySelector('aside')).not.toBeInTheDocument();
+    expect(bottomNav()).toBeInTheDocument();
   });
 
   it('на десктопе сайдбар развёрнут и виден полностью', () => {
@@ -96,7 +97,8 @@ describe('Адаптивность — поведение', () => {
     const { store } = renderLayout();
 
     expect(store.getState().ui.sidebarCollapsed).toBe(false);
-    expect(screen.getByText('КАМПА')).toBeInTheDocument();
+    expect(document.querySelector('aside')).toHaveTextContent('КАМПА');
+    expect(bottomNav()).not.toBeInTheDocument();
   });
 
   it('на планшете меню свёрнуто до иконок, но не выезжает поверх', () => {
@@ -105,7 +107,7 @@ describe('Адаптивность — поведение', () => {
 
     expect(store.getState().ui.sidebarCollapsed).toBe(true);
     expect(screen.getByText('КМ')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Закрыть меню')).not.toBeInTheDocument();
+    expect(bottomNav()).not.toBeInTheDocument();
   });
 
   it('раскрытое вручную меню на планшете не сворачивается само', () => {
@@ -126,15 +128,12 @@ describe('Адаптивность — поведение', () => {
     expect(store.getState().ui.sidebarCollapsed).toBe(false);
   });
 
-  it('на мобильном открытое меню закрывается по тапу вне его', async () => {
+  it.each(['/products/create', '/sales/edit/3'])('на форме %s нижней панели нет: там свои кнопки', (route) => {
     setViewportWidth(375);
-    const { store } = renderLayout();
+    mockFetch(() => jsonOk({ results: [] }));
+    renderWithProviders(<MainLayout />, { route });
 
-    store.dispatch({ type: 'ui/setSidebarCollapsed', payload: false });
-    const backdrop = await screen.findByLabelText('Закрыть меню');
-    await userEvent.setup().click(backdrop);
-
-    expect(store.getState().ui.sidebarCollapsed).toBe(true);
+    expect(bottomNav()).not.toBeInTheDocument();
   });
 
   it('переход в мобильную ширину сворачивает открытый сайдбар', () => {

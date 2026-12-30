@@ -1,0 +1,100 @@
+@use './variables' as *;
+
+// Liquid glass для компонентов antd. Таблицы и поля ввода остаются на плотном
+// фоне: суммы и остатки должны читаться без усилий.
+// Префикс :root поднимает приоритет над стилями, которые antd вставляет сам.
+
+:root .ant-card:not(.ant-card-type-inner) {
+  @include glass-card;
+}
+
+:root .ant-modal .ant-modal-content,
+:root .ant-modal-confirm .ant-modal-content {
+  @include glass(var(--glass-strong), 28px);
+  border-radius: 20px;
+}
+
+:root .ant-modal .ant-modal-header,
+:root .ant-modal .ant-modal-footer {
+  background: transparent;
+}
+
+:root .ant-drawer .ant-drawer-content {
+  @include glass(var(--glass-strong), 28px);
+}
+
+:root .ant-dropdown .ant-dropdown-menu,
+:root .ant-select-dropdown,
+:root .ant-picker-dropdown .ant-picker-panel-container,
+:root .ant-popover .ant-popover-inner,
+:root .ant-message .ant-message-notice-content,
+:root .ant-notification .ant-notification-notice-wrapper {
+  @include glass(var(--glass-strong));
+}
+
+:root .ant-notification .ant-notification-notice {
+  background: transparent;
+}
+
+// Шапка таблицы — скруглённая полоса, как остальные плашки.
+:where(main table) thead tr > th {
+  &:first-child {
+    border-start-start-radius: 12px;
+    border-end-start-radius: 12px;
+  }
+
+  &:last-child {
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
+  }
+}
+
+// Главная кнопка — синее стекло. Красные (удаление) остаются плотными.
+:root .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) {
+  border-color: var(--tint-border);
+  // Подложка из белого стекла: на цветном пятне фона синий не становится серым.
+  background: linear-gradient(var(--tint), var(--tint)), var(--glass-card);
+  color: var(--tint-text);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--glass-shine);
+
+  &:hover,
+  &:active {
+    border-color: var(--tint-border);
+    background: linear-gradient(var(--tint-hover), var(--tint-hover)), var(--glass-card);
+    color: var(--tint-text);
+  }
+}
+
+@mixin solid-glass {
+  :root,
+  :root[data-theme='dark'] {
+    --glass-panel: var(--bg-card);
+    --glass-strong: var(--bg-elevated);
+    --glass-card: var(--bg-card);
+    --glass-sidebar: var(--sidebar-bg);
+    --glass-border: var(--border);
+    --glass-page: none;
+  }
+}
+
+// «Уменьшить прозрачность» в системе или браузер без размытия — плотный фон.
+@media (prefers-reduced-transparency: reduce) {
+  @include solid-glass;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @include solid-glass;
+}
+
+// Чеки и ценники печатаются на чистом белом, без теней и размытия.
+@media print {
+  @include solid-glass;
+
+  :root .ant-card,
+  :root .ant-modal .ant-modal-content {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}

@@ -171,7 +171,7 @@ const UserEditPage = () => {
   const [setUserPassword, { isLoading: isSettingPassword }] = useSetUserPasswordMutation();
   const watchedRole = Form.useWatch('role', form);
   const persistedRole = normalizeRole(userData);
-  const selectedRole = watchedRole || form.getFieldValue('role') || persistedRole || 'manager';
+  const selectedRole = watchedRole || persistedRole || 'manager';
   const isAgentRole = selectedRole === 'agent' || persistedRole === 'agent' || hasAgentFields(userData);
   const agentPriceOptions = useMemo(() => PRICE_TYPE_OPTIONS, []);
   const { data: customersData, isLoading: isLoadingCustomers } = useGetCustomersSelectQuery(

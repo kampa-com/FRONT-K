@@ -29,7 +29,8 @@
 }
 
 .totalCard {
-  background: var(--hero-bg);
+  // Через переменную: фон карточек задаёт glass.scss, обычный background он перекрывает.
+  --glass-card: var(--hero-bg);
   color: #fff;
 }
 

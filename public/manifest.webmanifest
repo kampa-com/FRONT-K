@@ -1,7 +1,8 @@
 {
-  "name": "KAMPA",
-  "short_name": "KAMPA",
-  "description": "Warehouse and inventory management application.",
+  "name": "КАМПА",
+  "short_name": "КАМПА",
+  "lang": "ru",
+  "description": "Касса, склад и расчёты с клиентами",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

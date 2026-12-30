@@ -76,6 +76,7 @@ const QuickSearch = () => {
         closable={false}
         destroyOnHidden
         width={560}
+        wrapClassName="modal-top"
         style={{ top: 80 }}
       >
         <div className={styles.field}>

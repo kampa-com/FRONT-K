@@ -692,17 +692,7 @@ const SaleEditPage = () => {
     }
   };
 
-  const openExpenseModal = () => {
-    expenseForm.setFieldsValue({
-      date: today(),
-      category: 'delivery',
-      method: 'cash',
-      cashbox: undefined,
-      amount: '',
-      note: '',
-    });
-    setIsExpenseModalOpen(true);
-  };
+  const openExpenseModal = () => setIsExpenseModalOpen(true);
 
   const handleCreateExpense = async (values) => {
     try {
@@ -1504,7 +1494,19 @@ const SaleEditPage = () => {
         footer={null}
         destroyOnHidden
       >
-        <Form form={expenseForm} layout="vertical" onFinish={handleCreateExpense}>
+        <Form
+          form={expenseForm}
+          layout="vertical"
+          preserve={false}
+          initialValues={{
+            date: today(),
+            category: 'delivery',
+            method: 'cash',
+            amount: '',
+            note: '',
+          }}
+          onFinish={handleCreateExpense}
+        >
           <Form.Item name="date" label="Дата" rules={[{ required: true, message: 'Выберите дату' }]}>
             <Input type="date" disabled={isCreatingExpense} />
           </Form.Item>

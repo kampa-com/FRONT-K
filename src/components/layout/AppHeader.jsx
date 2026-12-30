@@ -1,6 +1,6 @@
 import { LogOut, Menu as MenuIcon, Moon, Plus, Sun, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { selectTheme, setTheme, toggleSidebar } from '@store/slices/uiSlice';
 import { logout, selectCurrentUser } from '@store/slices/authSlice';
 import { Button, DropdownMenu } from '@/components/ui';
@@ -58,9 +58,12 @@ const AppHeader = () => {
 
   return (
     <header className={styles.header}>
-      <Button variant="ghost" size="icon" aria-label="Меню" onClick={() => dispatch(toggleSidebar())}>
+      <Button variant="ghost" size="icon" className={styles.menuButton} aria-label="Меню" onClick={() => dispatch(toggleSidebar())}>
         <MenuIcon />
       </Button>
+      <Link to="/" className={styles.brand}>
+        КАМПА
+      </Link>
 
       <QuickSearch />
 
