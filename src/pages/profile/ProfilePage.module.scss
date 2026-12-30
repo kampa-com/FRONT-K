@@ -82,12 +82,12 @@
 /* agent-mobile-compact */
 @media (max-width: 767px) {
   .container {
-    padding: 10px;
+    padding: 0;
   }
 
   .title {
-    margin-bottom: 12px;
-    font-size: 22px;
+    margin-bottom: $spacing-sm;
+    font-size: $font-2xl;
   }
 
   .profileCard {
@@ -110,16 +110,17 @@
   }
 
   .facts {
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .factCard {
-    padding: 12px;
+    padding: 8px 10px;
     border-radius: 10px;
   }
 
   .factValue {
-    margin-top: 6px;
+    margin-top: 2px;
     font-size: 14px;
   }
 }

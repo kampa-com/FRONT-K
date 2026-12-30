@@ -140,13 +140,13 @@ const DriverDeliveriesPage = () => {
       </Card>
 
       {isLoading ? (
-        <div style={{ textAlign: 'center', padding: '50px' }}>
+        <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
           <Spin size="large" />
         </div>
       ) : deliveries.length === 0 ? (
         <Card>
           <CardContent>
-            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
               Доставок закупок пока нет
             </div>
           </CardContent>
@@ -252,7 +252,7 @@ const DriverDeliveriesPage = () => {
               </Card>
             ))}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
             <Pagination
               current={page}
               pageSize={pageSize}

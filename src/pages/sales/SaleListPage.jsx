@@ -236,7 +236,7 @@ const SaleListPage = () => {
     return (
       <div className={styles.container}>
         <Card>
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
             Общий список продаж недоступен для вашей роли. Используйте кабинет доставок или главную страницу.
           </div>
         </Card>
@@ -310,15 +310,15 @@ const SaleListPage = () => {
           />
         </div>
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : error ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--danger)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--danger)' }}>
             {getApiErrorMessage(error, 'Ошибка при загрузке продаж')}
           </div>
         ) : sales.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
             Список продаж пуст
           </div>
         ) : (
@@ -492,7 +492,7 @@ const SaleListPage = () => {
               </tbody>
             </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
               <Pagination
                 current={page}
                 pageSize={pageSize}

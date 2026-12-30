@@ -204,7 +204,7 @@ const PurchaseCreatePage = () => {
     return (
       <div className={styles.container}>
         <Card>
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
             Создание закупки недоступно для вашей роли.
           </div>
         </Card>

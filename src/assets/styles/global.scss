@@ -1,5 +1,6 @@
 @use './variables' as *;
 @use './themes';
+@use './sizes';
 @use './glass';
 @use './mobile';
 
@@ -171,7 +172,7 @@ input:not([class*='ant-'])::placeholder {
 :where(.ant-input-number),
 :where(.ant-picker),
 :where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
-  min-height: 46px;
+  min-height: var(--control-h);
   border-radius: $border-radius;
 }
 
@@ -179,8 +180,8 @@ input:not([class*='ant-'])::placeholder {
 :where(.ant-input-affix-wrapper),
 :where(.ant-picker),
 :where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: calc((var(--control-h) - 26px) / 2);
+  padding-bottom: calc((var(--control-h) - 26px) / 2);
 }
 
 :where(.ant-select-single:not(.ant-select-customize-input) .ant-select-selector) {
@@ -193,7 +194,7 @@ input:not([class*='ant-'])::placeholder {
 // и Select был ниже соседнего Input. Высоту снимаем с обёртки — кроме размеров sm/lg.
 :where(.ant-select-single:not(.ant-select-sm):not(.ant-select-lg)) {
   height: auto;
-  min-height: 46px;
+  min-height: var(--control-h);
 }
 
 :where(.ant-select-single .ant-select-selection-item),
@@ -207,7 +208,7 @@ input:not([class*='ant-'])::placeholder {
 }
 
 :where(.ant-input-number .ant-input-number-input) {
-  height: 44px;
+  height: calc(var(--control-h) - 2px);
 }
 
 :where(textarea.ant-input) {
@@ -231,7 +232,7 @@ input:not([class*='ant-'])::placeholder {
 :where(.ant-input-group) > :where(.ant-input, .ant-input-affix-wrapper),
 :where(.ant-input-group) :where(.ant-input-search-button),
 :where(.ant-input-group-addon) :where(.ant-btn) {
-  height: 46px;
+  height: var(--control-h);
 }
 
 // Utility classes
@@ -306,7 +307,7 @@ input:not([class*='ant-'])::placeholder {
 }
 
 // Тач-устройства: убираем hover-«залипание» и даём крупные зоны нажатия.
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse) and (min-width: 768px) {
   :where(.ant-btn, .ant-select-selector, .ant-pagination-item, .ant-pagination-prev, .ant-pagination-next) {
     min-height: 44px;
   }
@@ -323,6 +324,14 @@ input:not([class*='ant-'])::placeholder {
 }
 
 @media (max-width: 767px) {
+  :where(textarea.ant-input) {
+    min-height: 60px;
+  }
+
+  :where(.ant-form-vertical .ant-form-item-label) {
+    padding-bottom: 3px;
+  }
+
   // 16px в полях — иначе iOS Safari зумит страницу при фокусе.
   textarea,
   input,
@@ -370,15 +379,15 @@ input:not([class*='ant-'])::placeholder {
   }
 
   h1 {
-    font-size: 1.75rem;
+    font-size: $font-3xl;
   }
 
   h2 {
-    font-size: 1.5rem;
+    font-size: $font-xl;
   }
 
   h3 {
-    font-size: 1.25rem;
+    font-size: $font-lg;
   }
 
   :where(.ant-modal) {
@@ -398,12 +407,12 @@ input:not([class*='ant-'])::placeholder {
   }
 
   :where(.ant-card .ant-card-head) {
-    padding-inline: 16px;
-    min-height: 56px;
+    padding-inline: $spacing-lg;
+    min-height: 40px;
   }
 
   :where(.ant-card .ant-card-body) {
-    padding: 16px;
+    padding: $spacing-lg;
   }
 
   :where(.ant-pagination) {
@@ -424,7 +433,7 @@ input:not([class*='ant-'])::placeholder {
 @media (max-width: 767px) {
   table[data-stack] {
     display: block;
-    width: 100%;
+    width: 100% !important;
     min-width: 0 !important;
     border: 0;
 
@@ -435,7 +444,7 @@ input:not([class*='ant-'])::placeholder {
     tbody {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
 
     // Карточка: сверху название, ниже поля в две колонки, внизу действия.
@@ -444,8 +453,8 @@ input:not([class*='ant-'])::placeholder {
       position: relative;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 12px;
-      padding: 14px;
+      gap: 6px 10px;
+      padding: 10px;
       border: 1px solid $border;
       border-radius: 16px;
       background: $bg-card;
@@ -527,6 +536,64 @@ input:not([class*='ant-'])::placeholder {
       }
     }
 
+    // Обычная строка списка — низкая длинная полоска: название и сумма,
+    // под ними остальные поля в строчку. Строки с полями ввода остаются карточкой.
+    tr:not([data-form]):where(:not(.ant-table-measure-row)) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1px 10px;
+      padding: 6px 10px;
+      border-radius: 14px;
+
+      // Перенос после первой строки (название и сумма).
+      &::before {
+        content: '';
+        order: -1;
+        flex: 0 0 100%;
+        height: 0;
+      }
+
+      > td {
+        flex: 0 1 auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+
+        &:not([data-label]) {
+          flex: 1 1 100%;
+        }
+      }
+
+      > [data-plain]::before,
+      > [data-empty] {
+        display: none;
+      }
+
+      > [data-cell='title'] {
+        order: -3;
+        flex: 1 1 40%;
+        font-size: 15px;
+      }
+
+      > [data-cell='amount'] {
+        order: -2;
+        margin-left: auto;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap !important;
+      }
+
+      > [data-cell='actions'] {
+        flex: 0 0 auto;
+        order: 1;
+        margin-left: auto;
+        padding: 0 !important;
+        border: 0 !important;
+      }
+    }
+
     .ant-table-placeholder td {
       align-items: center;
     }
@@ -570,4 +637,41 @@ input[type='datetime-local'],
 input[type='month'] {
   min-width: 0;
   max-width: 100%;
+}
+
+@media screen and (max-width: 1199px) {
+  :root main table[data-stack] tr:not([data-form]) > [data-minor] {
+    display: none;
+  }
+}
+
+// Компьютер и планшет: низкие строки, чтобы на экран помещалось больше записей.
+@media screen and (min-width: 768px) {
+  :root table[data-stack] {
+    th {
+      padding: 10px;
+    }
+
+    tbody tr:not([data-form]) > td {
+      padding: 6px 10px;
+      height: 46px;
+    }
+
+    [data-cell='actions'] .ant-btn {
+      height: 34px;
+      min-height: 34px;
+    }
+  }
+}
+
+@media screen and (min-width: 768px) {
+  :root main table[data-stack]:not([data-tight]) tbody tr:not([data-form]) > td[data-label] {
+    white-space: nowrap;
+
+    &:not([data-cell='actions']) {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }

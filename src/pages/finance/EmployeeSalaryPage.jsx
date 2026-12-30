@@ -242,7 +242,7 @@ const EmployeeSalaryPage = () => {
           </div>
 
           {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '50px' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
               <Spin size="large" />
             </div>
           ) : (
@@ -317,7 +317,7 @@ const EmployeeSalaryPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
                 <Pagination
                   current={page}
                   pageSize={pageSize}

@@ -92,8 +92,9 @@
 // в шапке остаются имя программы, поиск и «Создать».
 @media (max-width: 767px) {
   .header {
-    margin-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-    padding-left: $spacing-md;
+    margin-inline: max(var(--page-pad), env(safe-area-inset-left)) max(var(--page-pad), env(safe-area-inset-right));
+    padding-left: 14px;
+    border-radius: 16px;
   }
 
   .brand {
@@ -117,7 +118,7 @@
   }
 
   .create {
-    width: 40px;
+    width: 36px;
     padding: 0;
     justify-content: center;
 

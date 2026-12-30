@@ -82,15 +82,14 @@
 
 @media (max-width: 767px) {
   .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $spacing-md;
+    @include phone-header;
   }
 
   // Прокрутку вкладок делает сам antd (.ant-tabs-nav-wrap) — вторая полоса прокрутки не нужна.
   .tabs {
     :global(.ant-tabs-tab) {
-      padding: 11px 14px;
+      padding: 8px 12px;
+      font-size: 14px;
     }
   }
 }
@@ -142,9 +141,7 @@
 
 @media (max-width: 767px) {
   .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $spacing-md;
+    @include phone-header;
   }
 
   .reportsGrid {

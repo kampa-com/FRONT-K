@@ -20,9 +20,9 @@
   &::before {
     content: '';
     display: block;
-    width: 40px;
-    height: 5px;
-    margin: 0 auto 14px;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 8px;
     border-radius: 3px;
     background: var(--gray-300);
   }
@@ -39,7 +39,7 @@
   }
 
   :root .ant-card .ant-card-body {
-    padding: $spacing-md;
+    padding: $spacing-lg;
   }
 
   // .modal-top — окна с поиском: снизу их закрыла бы клавиатура.
@@ -58,13 +58,13 @@
 
     .ant-modal-content {
       @include sheet-handle;
-      padding: 10px $spacing-md max(#{$spacing-md}, env(safe-area-inset-bottom));
+      padding: 8px 14px max(12px, env(safe-area-inset-bottom));
       border-width: 1px 0 0;
-      border-radius: 26px 26px 0 0;
+      border-radius: 22px 22px 0 0;
     }
 
     .ant-modal-close {
-      top: 20px;
+      top: 12px;
     }
 
     .ant-modal-body {
@@ -73,9 +73,20 @@
       overscroll-behavior: contain;
     }
 
+    // Форма в окне: короткие поля по два в ряд, чтобы лист помещался на экран.
+    .ant-modal-body > form.ant-form-vertical {
+      @include phone-form;
+      align-items: end;
+      gap: 0 8px;
+
+      > :last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
     .ant-modal-footer .ant-btn,
     .ant-modal-body .ant-btn-primary[type='submit'] {
-      min-height: 48px;
+      min-height: 42px;
     }
 
     .ant-modal-body .ant-btn-primary[type='submit'] {
@@ -106,13 +117,13 @@
 
     .ant-drawer-content {
       border-width: 1px 0 0;
-      border-radius: 26px 26px 0 0;
+      border-radius: 22px 22px 0 0;
     }
 
     .ant-drawer-body {
       @include sheet-handle;
       max-height: 85dvh;
-      padding: 10px $spacing-md max(#{$spacing-md}, env(safe-area-inset-bottom));
+      padding: 8px 14px max(12px, env(safe-area-inset-bottom));
     }
   }
 }

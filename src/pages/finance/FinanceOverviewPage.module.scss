@@ -161,12 +161,8 @@
 
   .dateRange {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
-
-    button {
-      grid-column: 1 / -1;
-    }
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
   .columns {
@@ -174,6 +170,17 @@
   }
 
   .statsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Телефон: дата с годом не помещается рядом с кнопкой.
+@media (max-width: 480px) {
+  .dateRange {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    button {
+      grid-column: 1 / -1;
+    }
   }
 }

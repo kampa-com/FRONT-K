@@ -47,21 +47,21 @@
 
 @media (max-width: 767px) {
   .header {
-    padding: $spacing-md;
+    padding: $spacing-lg $spacing-lg $spacing-sm;
   }
 
   .title {
-    font-size: $font-xl;
+    font-size: $font-lg;
     line-height: 1.2;
   }
 
   .content,
   .footer {
-    padding: $spacing-md;
+    padding: $spacing-lg;
     padding-top: 0;
   }
 
   .content:first-child {
-    padding-top: $spacing-md;
+    padding-top: $spacing-lg;
   }
 }

@@ -854,7 +854,7 @@ const SaleEditPage = () => {
   if (isLoadingSale) {
     return (
       <div className={styles.container}>
-        <div style={{ textAlign: 'center', padding: '100px' }}>
+        <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
           <Spin size="large" />
         </div>
       </div>
@@ -1423,7 +1423,7 @@ const SaleEditPage = () => {
 
             <div className={styles.itemsTable}>
               {isLoadingExpenses ? (
-                <div style={{ textAlign: 'center', padding: '32px' }}>
+                <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
                   <Spin />
                 </div>
               ) : (

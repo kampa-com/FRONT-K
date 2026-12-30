@@ -52,11 +52,11 @@ const WarehouseListPage = () => {
 
       <Card>
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : warehouses.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
             Список складов пуст
           </div>
         ) : (
@@ -108,7 +108,7 @@ const WarehouseListPage = () => {
                 </tbody>
               </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
               <Pagination
                 current={page}
                 pageSize={pageSize}

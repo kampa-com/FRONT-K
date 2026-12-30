@@ -136,4 +136,9 @@
   .value {
     font-size: $font-xl;
   }
+
+  .row {
+    flex-wrap: wrap;
+    gap: 0 $spacing-sm;
+  }
 }

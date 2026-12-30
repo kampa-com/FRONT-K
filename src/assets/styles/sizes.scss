@@ -1,0 +1,69 @@
+// Размеры интерфейса: отступы, шрифты, высота полей. Один источник для всех
+// страниц — в SCSS они доступны как $spacing-*, $font-* (variables.scss).
+// Телефон получает свою, более плотную шкалу; компьютер и планшет — обычную.
+// Высоту кнопок, карточек и окон antd задаёт COMPACT в theme/antdTheme.js.
+
+:root {
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  // Пустой список, загрузка.
+  --space-state: 48px;
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 30px;
+  --fs-4xl: 36px;
+
+  --control-h: 46px;
+  --page-pad: 24px;
+  --header-h: 64px;
+  --glass-gap: 10px;
+  --nav-h: 62px;
+}
+
+@media screen and (max-width: 767px) {
+  :root {
+    --space-xs: 4px;
+    --space-sm: 6px;
+    --space-md: 10px;
+    --space-lg: 12px;
+    --space-xl: 16px;
+    --space-2xl: 24px;
+    --space-state: 20px;
+
+    --fs-xs: 12px;
+    --fs-sm: 13px;
+    --fs-base: 14px;
+    --fs-md: 14px;
+    --fs-lg: 16px;
+    --fs-xl: 17px;
+    --fs-2xl: 18px;
+    --fs-3xl: 20px;
+    --fs-4xl: 22px;
+
+    --control-h: 40px;
+    --page-pad: 10px;
+    --header-h: 54px;
+    --glass-gap: 8px;
+    --nav-h: 54px;
+  }
+}
+
+// Самые узкие телефоны.
+@media screen and (max-width: 375px) {
+  :root {
+    --space-md: 8px;
+    --space-lg: 10px;
+    --page-pad: 8px;
+    --glass-gap: 6px;
+  }
+}

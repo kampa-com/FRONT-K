@@ -55,7 +55,7 @@ const CompanyListPage = () => {
 
       <Card>
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '40px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : (
@@ -75,7 +75,7 @@ const CompanyListPage = () => {
                 <tbody>
                   {companies.length === 0 ? (
                     <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
                         Компании не найдены
                       </td>
                     </tr>
@@ -111,7 +111,7 @@ const CompanyListPage = () => {
                 </tbody>
               </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
               <Pagination
                 current={page}
                 pageSize={pageSize}

@@ -70,14 +70,36 @@ describe('labelTables — роли ячеек карточки', () => {
   };
 
   it('находит фото, название и действия', () => {
-    expect(rolesOf(['Фото', 'Название', 'Цена', 'Действия'])).toEqual(['photo', 'title', undefined, 'actions']);
+    expect(rolesOf(['Фото', 'Название', 'Цена', 'Действия'])).toEqual(['photo', 'title', 'amount', 'actions']);
+  });
+
+  it('справа от названия встаёт сумма, а не цена', () => {
+    expect(rolesOf(['Товар', 'Цена', 'Сумма'])).toEqual(['title', undefined, 'amount']);
+  });
+
+  it('пустые значения скрываются, понятные — без подписи, строка с полями помечена', () => {
+    const root = build(`
+      <table>
+        <thead><tr><th>Номер</th><th>Дата</th><th>Остаток</th><th>Склад</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>27.12.2026</td><td>5</td><td>-</td></tr>
+          <tr><td>2</td><td><input /></td><td>5</td><td>A</td></tr>
+        </tbody>
+      </table>`);
+    labelTables(root);
+
+    const [row, formRow] = root.querySelectorAll('tbody tr');
+    expect([...row.cells].map((cell) => cell.hasAttribute('data-plain'))).toEqual([false, true, false, true]);
+    expect([...row.cells].map((cell) => cell.hasAttribute('data-empty'))).toEqual([false, false, false, true]);
+    expect(row.hasAttribute('data-form')).toBe(false);
+    expect(formRow.hasAttribute('data-form')).toBe(true);
   });
 
   it('заголовком становится номер, даже если первой стоит дата', () => {
-    expect(rolesOf(['Дата', 'Продажа', 'Сумма'])).toEqual([undefined, 'title', undefined]);
+    expect(rolesOf(['Дата', 'Продажа', 'Сумма'])).toEqual([undefined, 'title', 'amount']);
   });
 
   it('без подходящей колонки берёт первую обычную; последняя без подписи — действия', () => {
-    expect(rolesOf(['№', 'Дата', 'Сумма', ''])).toEqual(['index', 'title', undefined, 'actions']);
+    expect(rolesOf(['№', 'Дата', 'Сумма', ''])).toEqual(['index', 'title', 'amount', 'actions']);
   });
 });

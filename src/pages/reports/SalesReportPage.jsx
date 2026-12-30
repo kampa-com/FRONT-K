@@ -255,7 +255,7 @@ const SalesReportPage = ({ embedded = false }) => {
         </div>
 
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : rows.length === 0 ? (

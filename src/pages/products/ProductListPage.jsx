@@ -144,7 +144,7 @@ const ProductListPage = () => {
       <div className={styles.container}>
         <Card>
           <CardContent>
-            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
               Каталог товаров недоступен для вашей роли.
             </div>
           </CardContent>
@@ -232,7 +232,7 @@ const ProductListPage = () => {
           </div>
 
           {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
               <Spin size="large" />
             </div>
           ) : (
@@ -244,12 +244,12 @@ const ProductListPage = () => {
                       <th>Фото</th>
                       <th>Название</th>
                       <th>Артикул</th>
-                      <th>Категория</th>
-                      <th>Склад</th>
+                      <th className={styles.colCategory}>Категория</th>
+                      <th className={styles.colWarehouse}>Склад</th>
                       <th>Остаток</th>
-                      <th>Ед. изм.</th>
+                      <th className={styles.colUnit}>Ед. изм.</th>
                       <th>Цена</th>
-                      <th>Тип цены</th>
+                      <th className={styles.colType}>Тип цены</th>
                       {!isReadOnly && <th>Действия</th>}
                     </tr>
                   </thead>
@@ -258,7 +258,7 @@ const ProductListPage = () => {
                       <tr>
                         <td
                           colSpan={isReadOnly ? 9 : 10}
-                          style={{ textAlign: 'center', padding: '40px' }}
+                          style={{ textAlign: 'center', padding: 'var(--space-state)' }}
                         >
                           Товары не найдены
                         </td>
@@ -277,17 +277,17 @@ const ProductListPage = () => {
                           effectivePriceType;
 
                         return (
-                          <tr key={product.id}>
-                            <td>
+                          <tr key={product.id} className={styles.row}>
+                            <td className={styles.colPhoto}>
                               <ProductThumb product={product} />
                             </td>
-                            <td>{product.name}</td>
-                            <td>
+                            <td className={styles.colName} title={product.name}>{product.name}</td>
+                            <td className={styles.colSku}>
                               <span className={styles.sku}>{product.sku}</span>
                             </td>
-                            <td>{product.category?.name || product.category_name || '-'}</td>
-                            <td>{product.warehouse_name || product.warehouse?.name || '-'}</td>
-                            <td>
+                            <td className={styles.colCategory}>{product.category?.name || product.category_name || '-'}</td>
+                            <td className={styles.colWarehouse}>{product.warehouse_name || product.warehouse?.name || '-'}</td>
+                            <td className={styles.colStock}>
                               <span
                                 className={`${styles.stock} ${isLowStock(stock) ? styles.lowStock : ''}`}
                               >
@@ -297,15 +297,15 @@ const ProductListPage = () => {
                                 <div className={styles.stockMeta}>{stockInBoxesText}</div>
                               ) : null}
                             </td>
-                            <td>{product.unit_display || product.unit}</td>
-                            <td className={styles.price}>{formatMoney(getEffectiveProductPrice(product, effectivePriceType))}</td>
-                            <td>
+                            <td className={styles.colUnit}>{product.unit_display || product.unit}</td>
+                            <td className={`${styles.price} ${styles.colPrice}`}>{formatMoney(getEffectiveProductPrice(product, effectivePriceType))}</td>
+                            <td className={styles.colType}>
                               <Tag color={effectivePriceType === 'vip' ? 'gold' : effectivePriceType === 'regional' ? 'blue' : 'default'}>
                                 {effectivePriceLabel}
                               </Tag>
                             </td>
                             {!isReadOnly && (
-                              <td>
+                              <td className={styles.colActions}>
                                 <div className={styles.actions}>
                                   <Button
                                     variant="ghost"
@@ -342,7 +342,7 @@ const ProductListPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
                 <Pagination
                   current={page}
                   pageSize={pageSize}

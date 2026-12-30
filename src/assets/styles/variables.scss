@@ -54,27 +54,27 @@ $border-radius-sm: 6px;
 $border-radius-lg: 14px;
 
 // Spacing
-$spacing-xs: 4px;
-$spacing-sm: 8px;
-$spacing-md: 16px;
-$spacing-lg: 24px;
-$spacing-xl: 32px;
-$spacing-2xl: 48px;
+$spacing-xs: var(--space-xs);
+$spacing-sm: var(--space-sm);
+$spacing-md: var(--space-md);
+$spacing-lg: var(--space-lg);
+$spacing-xl: var(--space-xl);
+$spacing-2xl: var(--space-2xl);
 
 // Типографика: Inter, system-fonts как запасной вариант
 $font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
   'Helvetica Neue', sans-serif;
 
 // Font sizes
-$font-xs: 12px;
-$font-sm: 14px;
-$font-base: 16px;
-$font-md: 16px;
-$font-lg: 18px;
-$font-xl: 20px;
-$font-2xl: 24px;
-$font-3xl: 30px;
-$font-4xl: 36px;
+$font-xs: var(--fs-xs);
+$font-sm: var(--fs-sm);
+$font-base: var(--fs-base);
+$font-md: var(--fs-md);
+$font-lg: var(--fs-lg);
+$font-xl: var(--fs-xl);
+$font-2xl: var(--fs-2xl);
+$font-3xl: var(--fs-3xl);
+$font-4xl: var(--fs-4xl);
 
 // Font weights
 $font-normal: 400;
@@ -103,13 +103,13 @@ $sidebar-width: 236px;
 $sidebar-width-collapsed: 70px;
 
 // Header
-$header-height: 64px;
+$header-height: var(--header-h);
 
 // Отступ «плавающих» стеклянных панелей от края экрана
-$glass-gap: 10px;
+$glass-gap: var(--glass-gap);
 
 // Нижняя панель разделов на телефоне
-$mobile-nav-height: 62px;
+$mobile-nav-height: var(--nav-h);
 
 // Стекло: размытие, светлая кромка сверху и тонкий контур снаружи.
 // Только для слоёв, под которыми что-то есть (шапка, меню, окна, списки):
@@ -127,4 +127,51 @@ $mobile-nav-height: 62px;
   border: 1px solid var(--glass-border);
   background-color: var(--glass-card);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-outline), var(--shadow-md);
+}
+
+// Телефон: поля фильтра по два в ряд. Одинокое последнее поле — во всю ширину.
+@mixin phone-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: $spacing-sm;
+
+  > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+// Телефон: короткие поля формы по два в ряд; первое (название, дата) и
+// многострочные — во всю ширину.
+@mixin phone-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: $spacing-sm;
+
+  > * {
+    min-width: 0;
+  }
+
+  > :first-child:not(:only-child),
+  > :only-child,
+  > :last-child:nth-child(even),
+  > :has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
+
+// Телефон: название страницы и главная кнопка в одну строку.
+@mixin phone-header {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
 }

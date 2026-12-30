@@ -6,11 +6,12 @@ import ruRU from 'antd/locale/ru_RU';
 import { router } from '@routes';
 import { selectTheme } from '@store/slices/uiSlice';
 import { getAntdTheme } from '@/theme/antdTheme';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { applyTheme } from '@/theme/applyTheme';
 
 function App() {
   const mode = useSelector(selectTheme);
-  const antdTheme = getAntdTheme(mode);
+  const antdTheme = getAntdTheme(mode, useMediaQuery(PHONE_QUERY));
 
   useLayoutEffect(() => {
     applyTheme(mode);

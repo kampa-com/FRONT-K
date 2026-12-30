@@ -66,11 +66,12 @@
   display: inline-flex;
   align-items: center;
   gap: $spacing-sm;
-  min-height: 48px;
+  min-height: var(--control-h);
   padding: 0 $spacing-lg;
   border-radius: $border-radius;
-  background: $accent;
-  color: $bg-card;
+  border: 1px solid var(--tint-border);
+  background: var(--tint);
+  color: var(--tint-text);
   font-size: $font-md;
   font-weight: $font-semibold;
   text-decoration: none;
@@ -78,8 +79,8 @@
 
   &:hover,
   &:focus-visible {
-    background: $accent-hover;
-    color: $bg-card;
+    background: var(--tint-hover);
+    color: var(--tint-text);
   }
 
   &:focus-visible {

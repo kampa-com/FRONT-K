@@ -10,8 +10,8 @@
   display: flex;
   gap: 2px;
   height: $mobile-nav-height;
-  padding: 5px;
-  border-radius: 24px;
+  padding: 4px;
+  border-radius: 20px;
 }
 
 .item {
@@ -20,11 +20,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   padding: 0 2px;
   border: 0;
-  border-radius: 19px;
+  border-radius: 16px;
   background: transparent;
   color: $text-secondary;
   font-weight: $font-medium;
@@ -32,8 +32,8 @@
   transition: transform 0.12s ease, background-color 0.15s ease;
 
   svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
   }
 
@@ -64,8 +64,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
   margin-bottom: $spacing-md;
 }
 
@@ -75,12 +75,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 88px;
+  gap: 5px;
+  min-height: 66px;
   padding: 8px 4px;
-  border-radius: 18px;
+  border-radius: 14px;
   color: $text-primary;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: $font-medium;
   text-align: center;
 
@@ -101,7 +101,7 @@
 .list {
   @include glass-card;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 14px;
 }
 
 .row {
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 52px;
+  min-height: 44px;
   padding: 0 $spacing-md;
   border: 0;
   border-bottom: 1px solid $border;

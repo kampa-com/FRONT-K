@@ -19,6 +19,32 @@ const LIGHT_STATUS_FILLS = {
   colorInfoBorder: '#aec8e8',
 };
 
+// Телефон: плотные кнопки, карточки, окна и формы. Отступы и шрифты своих
+// стилей для той же ширины — в assets/styles/sizes.scss.
+const COMPACT = {
+  token: { controlHeight: 36, controlHeightLG: 42, controlHeightSM: 28, fontSizeHeading5: 15 },
+  components: {
+    Button: { controlHeight: 36, controlHeightLG: 42, paddingInline: 12, paddingInlineLG: 16 },
+    Segmented: { controlHeight: 34 },
+    Card: { paddingLG: 12, headerFontSize: 15, headerHeight: 40 },
+    Form: { itemMarginBottom: 10, labelFontSize: 12, verticalLabelPadding: '0 0 3px' },
+    Modal: { titleFontSize: 16 },
+    Tabs: { horizontalItemPadding: '8px 0', titleFontSize: 14 },
+    Statistic: { titleFontSize: 12, contentFontSize: 18 },
+    Descriptions: { itemPaddingBottom: 6 },
+    Empty: { controlHeightLG: 28 },
+  },
+};
+
+const withCompact = ({ algorithm, token, components }) => ({
+  algorithm,
+  token: { ...token, ...COMPACT.token },
+  components: Object.keys({ ...components, ...COMPACT.components }).reduce(
+    (result, name) => ({ ...result, [name]: { ...components[name], ...COMPACT.components[name] } }),
+    {}
+  ),
+});
+
 const buildTheme = (mode) => {
   const p = getPalette(mode);
   const isDark = mode === 'dark';
@@ -113,4 +139,7 @@ const buildTheme = (mode) => {
 
 const THEMES = { light: buildTheme('light'), dark: buildTheme('dark') };
 
-export const getAntdTheme = (mode) => THEMES[normalizeTheme(mode)];
+const COMPACT_THEMES = { light: withCompact(THEMES.light), dark: withCompact(THEMES.dark) };
+
+export const getAntdTheme = (mode, isCompact = false) =>
+  (isCompact ? COMPACT_THEMES : THEMES)[normalizeTheme(mode)];

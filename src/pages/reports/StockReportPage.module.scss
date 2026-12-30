@@ -65,8 +65,11 @@
   background-color: $bg-muted;
   border-radius: $border-radius;
 
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+  @media (max-width: 767px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-sm $spacing-md;
+    margin-bottom: $spacing-md;
+    padding: $spacing-md;
   }
 }
 
@@ -171,11 +174,16 @@
 
 @media (max-width: 767px) {
   .filterGroup {
-    width: 100%;
+    @include phone-fields;
+    flex: 1 1 100%;
   }
 
   .filterActions {
     width: 100%;
+
+    > * {
+      flex: 1;
+    }
   }
 
   .warehouseFilter {

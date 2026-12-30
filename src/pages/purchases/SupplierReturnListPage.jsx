@@ -335,11 +335,11 @@ const SupplierReturnListPage = () => {
 
       <Card>
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : supplierReturns.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)', color: 'var(--text-muted)' }}>
             Возвратов поставщику пока нет
           </div>
         ) : (
@@ -425,7 +425,7 @@ const SupplierReturnListPage = () => {
                 </tbody>
               </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
               <Pagination
                 current={page}
                 pageSize={pageSize}
@@ -768,7 +768,7 @@ const SupplierReturnListPage = () => {
         width={isMobile ? '100%' : 720}
       >
         {isFetchingReturn && !selectedReturn ? (
-          <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
             <Spin size="large" />
           </div>
         ) : selectedReturn ? (

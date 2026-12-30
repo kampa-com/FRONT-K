@@ -46,6 +46,14 @@
   }
 }
 
+// Телефон: фильтры и поля возврата по два в ряд, поиск — во всю ширину.
+@media (max-width: 767px) {
+  .filters,
+  .formGrid {
+    @include phone-form;
+  }
+}
+
 // Поля с подписью (Input) и без (Select) должны стоять на одной линии.
 .filters {
   align-items: flex-end;
@@ -215,7 +223,10 @@
 }
 
 @media (max-width: 760px) {
-  .header,
+  .header {
+    @include phone-header;
+  }
+
   .sectionHeader,
   .drawerHeader,
   .actions {

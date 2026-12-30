@@ -52,3 +52,19 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+@media (max-width: 767px) {
+  .title {
+    margin-bottom: $spacing-sm;
+    font-size: $font-2xl;
+  }
+
+  .qrBlock {
+    padding-top: $spacing-md;
+  }
+
+  .qrPreview {
+    width: 120px;
+    height: 120px;
+  }
+}

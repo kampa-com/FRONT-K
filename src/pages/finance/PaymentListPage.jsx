@@ -354,7 +354,7 @@ const PaymentListPage = () => {
           </div>
 
           {isLoadingPayments ? (
-            <div style={{ textAlign: 'center', padding: '50px' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
               <Spin size="large" />
             </div>
           ) : (
@@ -394,7 +394,7 @@ const PaymentListPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
                 <Pagination
                   current={paymentsPage}
                   pageSize={paymentsPageSize}
@@ -415,7 +415,7 @@ const PaymentListPage = () => {
         <CardContent>
           <h2 style={{ marginTop: 0 }}>Прочие расходы</h2>
           {isLoadingExpenses ? (
-            <div style={{ textAlign: 'center', padding: '50px' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
               <Spin size="large" />
             </div>
           ) : (
@@ -454,7 +454,7 @@ const PaymentListPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
                 <Pagination
                   current={expensesPage}
                   pageSize={expensesPageSize}
@@ -547,7 +547,7 @@ const PaymentListPage = () => {
           </div>
 
           {isLoadingTransactions ? (
-            <div style={{ textAlign: 'center', padding: '50px' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-state)' }}>
               <Spin size="large" />
             </div>
           ) : (
@@ -581,7 +581,7 @@ const PaymentListPage = () => {
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
                 <Pagination
                   current={transactionsPage}
                   pageSize={transactionsPageSize}

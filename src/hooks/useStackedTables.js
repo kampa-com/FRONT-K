@@ -16,10 +16,12 @@ export const useStackedTables = (ref) => {
 
     schedule();
     const observer = new MutationObserver(schedule);
+    window.addEventListener('resize', schedule);
     observer.observe(root, { childList: true, subtree: true, characterData: true });
 
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
       observer.disconnect();
     };
   }, [ref]);

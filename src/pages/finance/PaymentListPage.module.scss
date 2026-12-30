@@ -163,10 +163,17 @@
     gap: $spacing-sm;
   }
 
+  .summary {
+    margin-bottom: 0;
+  }
+
   .filters {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: $spacing-sm;
+    margin-bottom: $spacing-sm;
+  }
+
+  .filters:not(:has(.filterGrid)),
+  .filterGrid {
+    @include phone-fields;
   }
 
   .table {

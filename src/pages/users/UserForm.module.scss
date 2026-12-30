@@ -1,51 +1,57 @@
+@use '../../assets/styles/variables' as *;
+
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: $spacing-lg;
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: $spacing-md;
 }
 
 .title {
-  font-size: 1.875rem;
+  font-size: $font-3xl;
   font-weight: 700;
 }
 
 .formTitle {
-  font-size: 1.25rem;
+  font-size: $font-xl;
   font-weight: 600;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: $spacing-lg;
 }
 
 .formGrid {
   display: grid;
   grid-template-columns: repeat(1, 1fr);
-  gap: 1rem;
+  gap: $spacing-md;
 
   @media (min-width: 768px) {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 767px) {
+    @include phone-form;
   }
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: $spacing-sm;
 }
 
 .formActions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
 }
 
 .select {
