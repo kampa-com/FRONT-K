@@ -71,15 +71,18 @@ self.addEventListener('fetch', (event) => {
         return cached;
       }
 
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
-        }
+      return fetch(event.request)
+        .then((response) => {
+          if (!response || response.status !== 200 || response.type !== 'basic') {
+            return response;
+          }
 
-        const copy = response.clone();
-        caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, copy));
-        return response;
-      });
+          const copy = response.clone();
+          caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        // Связь оборвалась: странице — обычная сетевая ошибка, без «Uncaught» в консоли.
+        .catch(() => Response.error());
     })
   );
 });
