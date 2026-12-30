@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@store/slices/authSlice';
-import { findActive, getSections } from '@/navigation/navigation';
+import { findActive, getNavRole, getSections } from '@/navigation/navigation';
 import styles from './SectionTabs.module.scss';
 
 // Вкладки раздела. Показываем только на самих страницах раздела: в карточке
 // документа или форме есть «Назад», и лишний ряд ссылок там отвлекает.
 const SectionTabs = () => {
   const { pathname } = useLocation();
-  const role = useSelector(selectCurrentUser)?.role;
+  const role = getNavRole(useSelector(selectCurrentUser));
   const activeRef = useRef(null);
   const active = findActive(getSections(role), pathname);
   const isVisible = active && active.section.pages.length > 1 && active.page.to === pathname;

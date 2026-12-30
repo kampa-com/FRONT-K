@@ -46,6 +46,7 @@ import SaleListPage from '@pages/sales/SaleListPage';
 import SaleCreatePage from '@pages/sales/SaleCreatePage';
 import SaleEditPage from '@pages/sales/SaleEditPage';
 import SaleReturnListPage from '@pages/sales/SaleReturnListPage';
+import SalePaymentReviewPage from '@pages/sales/SalePaymentReviewPage';
 import SaleWarehouseQueuePage from '@pages/sales/SaleWarehouseQueuePage';
 import WarehouseSaleDetailPage from '@pages/warehouseWorker/WarehouseSaleDetailPage';
 
@@ -195,6 +196,14 @@ export const router = createBrowserRouter([
           { path: 'create', element: <SaleCreatePage /> },
           { path: 'returns', element: <SaleReturnListPage /> },
           { path: 'warehouse-queue', element: <SaleWarehouseQueuePage /> },
+          {
+            path: 'payment-review',
+            element: (
+              <ProtectedRoute allowedRoles={['super_admin', 'company_admin', 'manager']}>
+                <SalePaymentReviewPage />
+              </ProtectedRoute>
+            ),
+          },
           {
             path: 'warehouse-queue/view/:id',
             element: (

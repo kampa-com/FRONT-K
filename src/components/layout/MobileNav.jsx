@@ -5,7 +5,7 @@ import { Drawer } from 'antd';
 import { LogOut, Menu as MenuIcon, Moon, Sun, User } from 'lucide-react';
 import { selectTheme, setTheme } from '@store/slices/uiSlice';
 import { logout, selectCurrentUser } from '@store/slices/authSlice';
-import { findActive, getMobileSections, getSections } from '@/navigation/navigation';
+import { findActive, getMobileSections, getNavRole, getSections } from '@/navigation/navigation';
 import styles from './MobileNav.module.scss';
 
 /** Нижняя панель телефона: главные разделы роли и «Ещё» со всем остальным. */
@@ -17,8 +17,8 @@ const MobileNav = () => {
   const isDark = useSelector(selectTheme) === 'dark';
   const [open, setOpen] = useState(false);
 
-  const activeId = findActive(getSections(user?.role), pathname)?.section.id;
-  const { main, more } = getMobileSections(user?.role);
+  const activeId = findActive(getSections(getNavRole(user)), pathname)?.section.id;
+  const { main, more } = getMobileSections(getNavRole(user));
   const isMoreActive = more.some(({ id }) => id === activeId) || pathname === '/profile';
 
   // Переход мог случиться и кнопкой «Назад» телефона — лист не должен остаться открытым.

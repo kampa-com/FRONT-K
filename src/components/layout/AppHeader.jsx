@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { selectTheme, setTheme, toggleSidebar } from '@store/slices/uiSlice';
 import { logout, selectCurrentUser } from '@store/slices/authSlice';
 import { Button, DropdownMenu } from '@/components/ui';
-import { getCreateActions } from '@/navigation/navigation';
+import { getCreateActions, getNavRole } from '@/navigation/navigation';
 import QuickSearch from './QuickSearch';
 import styles from './AppHeader.module.scss';
 
@@ -16,7 +16,7 @@ const AppHeader = () => {
   const themeLabel = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
 
   const createMenu = {
-    items: getCreateActions(currentUser?.role).map(({ label, to, icon: Icon }) => ({
+    items: getCreateActions(getNavRole(currentUser)).map(({ label, to, icon: Icon }) => ({
       key: to,
       icon: <Icon size={16} />,
       label,

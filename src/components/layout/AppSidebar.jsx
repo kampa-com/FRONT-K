@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@store/slices/authSlice';
-import { findActive, getSections } from '@/navigation/navigation';
+import { findActive, getNavRole, getSections } from '@/navigation/navigation';
 import styles from './AppSidebar.module.scss';
 
 const AppSidebar = ({ collapsed }) => {
   const { pathname } = useLocation();
-  const role = useSelector(selectCurrentUser)?.role;
+  const role = getNavRole(useSelector(selectCurrentUser));
 
   const sections = getSections(role);
   const activeId = findActive(sections, pathname)?.section.id;

@@ -7,7 +7,7 @@ import { useGetSalesWarehouseQueueQuery, useUnloadSaleMutation } from '@/api/sal
 import { selectCurrentUser } from '@store/slices/authSlice';
 import { getRows } from '@/utils/apiList';
 import { ROUTES } from '@/constants';
-import { getCreateActions, getSections } from '@/navigation/navigation';
+import { getCreateActions, getNavRole, getSections } from '@/navigation/navigation';
 import {
   ArrowRight,
   Boxes,
@@ -156,6 +156,7 @@ const HomePage = () => {
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
   const role = currentUser?.role;
+  const navRole = getNavRole(currentUser);
   const roleView = getRoleView(role);
 
   // Сводка по компании закрыта на бэке только кассиру — не дёргаем её.
@@ -212,6 +213,7 @@ const HomePage = () => {
     const queues = data?.queues || {};
     const tasks = [
       { title: 'Выгрузить проданный товар', count: queues.sales_warehouse_queue, to: ROUTES.SALE_WAREHOUSE_QUEUE },
+      { title: 'Проверить оплату продажи', count: queues.sales_payment_review, to: ROUTES.SALE_PAYMENT_REVIEW },
       { title: 'Назначить водителя на закупку', count: queues.purchase_assign_driver, to: ROUTES.PURCHASES },
       { title: 'Принять закупку на склад', count: queues.purchase_ready_for_receiving, to: ROUTES.PURCHASE_RECEIVING },
       { title: 'Заказать товар, который заканчивается', count: warehouse.low_stock_count, to: ROUTES.REPORT_STOCK },
@@ -222,7 +224,7 @@ const HomePage = () => {
         <h1 className={styles.title}>Сегодня, {todayLabel()}</h1>
 
         <FirstSteps warehouse={warehouse} sales={sales} role={role} />
-        <QuickActions role={role} />
+        <QuickActions role={navRole} />
 
         <div className={styles.grid}>
           <StatCard title="Продажи сегодня" value={formatMoney(sales.today_total)} icon={CircleDollarSign} tone="green" />

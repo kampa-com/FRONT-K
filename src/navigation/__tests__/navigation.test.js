@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCreateActions, getSections, searchNavigation } from '../navigation';
+import { getCreateActions, getNavRole, getSections, searchNavigation } from '../navigation';
 
 const menu = (role) => getSections(role).map((section) => section.label);
 
@@ -14,6 +14,14 @@ describe('Меню по ролям', () => {
     ['super_admin', ['Главная', 'Клиенты сервиса', 'Ошибки системы', 'Настройки']],
   ])('%s', (role, expected) => {
     expect(menu(role)).toEqual(expected);
+  });
+
+  it('super_admin со своей компанией видит и магазин, и панель владельца', () => {
+    expect(getNavRole({ role: 'super_admin' })).toBe('super_admin');
+    expect(getNavRole({ role: 'agent', company: 1 })).toBe('agent');
+    const role = getNavRole({ role: 'super_admin', company: 1 });
+    expect(menu(role)).toEqual(expect.arrayContaining(['Клиенты сервиса', ...menu('company_admin')]));
+    expect(getCreateActions(role)).toEqual(getCreateActions('company_admin'));
   });
 
   it('кнопка «Создать» не предлагает роли чужих действий', () => {

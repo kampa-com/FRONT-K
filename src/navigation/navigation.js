@@ -185,11 +185,21 @@ const LIMITED_ROUTES = {
 };
 LIMITED_ROUTES.warehouse_keeper = LIMITED_ROUTES.warehouse_worker;
 
-const canSee = (page, role) => {
+const STORE_OWNER = 'super_admin_with_company';
+
+/**
+ * Роль для меню. Владелец сервиса, который сам ведёт магазин (привязан к компании),
+ * видит все разделы магазина вместе со своей панелью.
+ */
+export const getNavRole = (user) =>
+  user?.role === 'super_admin' && user.company ? STORE_OWNER : user?.role;
+
+const canSee = (page, navRole) => {
+  const role = navRole === STORE_OWNER ? 'super_admin' : navRole;
   if (page.hideInDesktop && isDesktopApp()) return false;
   if (page.roles && !page.roles.includes(role)) return false;
   if (page.hiddenRoles?.includes(role)) return false;
-  const limited = LIMITED_ROUTES[role];
+  const limited = LIMITED_ROUTES[navRole];
   return !limited || limited.includes(page.to);
 };
 

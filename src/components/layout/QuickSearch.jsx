@@ -4,13 +4,13 @@ import { useSelector } from 'react-redux';
 import { Modal } from 'antd';
 import { Search } from 'lucide-react';
 import { selectCurrentUser } from '@store/slices/authSlice';
-import { searchNavigation } from '@/navigation/navigation';
+import { getNavRole, searchNavigation } from '@/navigation/navigation';
 import styles from './QuickSearch.module.scss';
 
 /** Поиск по разделам и действиям: для тех, кто не помнит, где что лежит. */
 const QuickSearch = () => {
   const navigate = useNavigate();
-  const role = useSelector(selectCurrentUser)?.role;
+  const role = getNavRole(useSelector(selectCurrentUser));
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const [open, setOpen] = useState(false);
