@@ -10,6 +10,7 @@ import {
 } from '@/api/companyApi';
 import { setLanguage, setNotificationsEnabled, setTheme } from '@store/slices/uiSlice';
 import { selectCurrentUser } from '@store/slices/authSlice';
+import { getApiErrorMessages } from '@/utils/apiError';
 import { getRows } from '@/utils/apiList';
 import styles from './SettingsPage.module.scss';
 
@@ -35,7 +36,8 @@ const SettingsPage = () => {
   const [deleteMbankQr, { isLoading: isDeletingQr }] = useDeleteCompanyMbankQrMutation();
 
   const companies = getRows(companiesData);
-  const company = companies[0];
+  // Владельцу сервиса приходят все компании — берём ту, в которой он работает.
+  const company = companies.find(({ id }) => id === currentUser?.company) || companies[0];
 
   useEffect(() => {
     if (company) {
@@ -88,7 +90,7 @@ const SettingsPage = () => {
       message.success('QR-код загружен — касса покажет это фото');
     } catch (err) {
       console.error('Upload mbank qr error:', err);
-      message.error('Не удалось загрузить QR-код');
+      getApiErrorMessages(err, 'Не удалось загрузить QR-код').forEach((text) => message.error(text));
     }
 
     return Upload.LIST_IGNORE;

@@ -51,6 +51,15 @@ const jsonResponse = (body, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+// Разбираем сами: request.formData() в Node 26 под jsdom падает на полях-файлах —
+// undici сверяет их с File, который jsdom подменил своим.
+const parseMultipart = (text) =>
+  Object.fromEntries(
+    [...text.matchAll(/name="([^"]*)"(?:; filename="([^"]*)")?[^]*?\r\n\r\n([^]*?)\r\n--/g)].map(
+      ([, name, filename, value]) => [name, filename === undefined ? value : `[file:${filename}]`]
+    )
+  );
+
 // Подменяет fetch и записывает все исходящие запросы в разобранном виде.
 export const mockFetch = (responder = () => jsonResponse({ results: [] })) => {
   const calls = [];
@@ -61,13 +70,7 @@ export const mockFetch = (responder = () => jsonResponse({ results: [] })) => {
 
     if (contentType.includes('multipart/form-data')) {
       // Файлы в тесте сводим к имени: сравнивать бинарное тело смысла нет.
-      const form = await request.clone().formData();
-      body = Object.fromEntries(
-        [...form.entries()].map(([key, value]) => [
-          key,
-          typeof value === 'string' ? value : `[file:${value.name}]`,
-        ])
-      );
+      body = parseMultipart(await request.clone().text());
     } else {
       const text = await request.clone().text();
       body = text ? JSON.parse(text) : null;
