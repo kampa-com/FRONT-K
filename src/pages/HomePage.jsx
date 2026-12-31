@@ -90,7 +90,8 @@ const todayLabel = () => new Date().toLocaleDateString('ru-RU', { day: 'numeric'
 
 /** Крупные кнопки ежедневных дел: первое — главное, остальные рядом. */
 const QuickActions = ({ role }) => {
-  const actions = getCreateActions(role);
+  // Плитки — ежедневные дела; то, что открывается окном, остаётся в меню «Создать».
+  const actions = getCreateActions(role).filter((action) => !action.modal);
   if (!actions.length) return null;
 
   return (

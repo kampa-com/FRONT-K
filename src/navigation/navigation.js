@@ -9,6 +9,7 @@ import {
   Settings,
   ShoppingBag,
   ShoppingCart,
+  UserPlus,
   Wallet,
 } from 'lucide-react';
 import { ROUTES } from '@constants';
@@ -173,6 +174,8 @@ export const CREATE_ACTIONS = [
   { label: 'Новая закупка', to: ROUTES.PURCHASE_CREATE, icon: ShoppingBag, roles: MANAGERS, keywords: 'создать приход' },
   { label: 'Новый товар', to: ROUTES.PRODUCT_CREATE, icon: Package, roles: MANAGERS, keywords: 'добавить создать' },
   { label: 'Новый клиент', to: ROUTES.CUSTOMER_CREATE, icon: Contact, roles: MANAGERS, keywords: 'добавить покупатель' },
+  // Сервер разрешает заводить сотрудников только администраторам. modal — открывается окном поверх страницы.
+  { label: 'Новый сотрудник', to: ROUTES.USER_CREATE, icon: UserPlus, roles: OWNERS, modal: 'user', keywords: 'добавить создать пользователь кассир' },
 ];
 
 // Роли с узким набором экранов: остальное им не показываем, даже если адрес открыт.

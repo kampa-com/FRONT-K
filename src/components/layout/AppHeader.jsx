@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Modal } from 'antd';
 import { LogOut, Menu as MenuIcon, Moon, Plus, Sun, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
@@ -5,6 +7,7 @@ import { selectTheme, setTheme, toggleSidebar } from '@store/slices/uiSlice';
 import { logout, selectCurrentUser } from '@store/slices/authSlice';
 import { Button, DropdownMenu } from '@/components/ui';
 import { getCreateActions, getNavRole } from '@/navigation/navigation';
+import UserCreateForm from '@pages/users/UserCreateForm';
 import QuickSearch from './QuickSearch';
 import styles from './AppHeader.module.scss';
 
@@ -13,14 +16,16 @@ const AppHeader = () => {
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
   const isDark = useSelector(selectTheme) === 'dark';
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const closeUserModal = () => setIsUserModalOpen(false);
   const themeLabel = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
 
   const createMenu = {
-    items: getCreateActions(getNavRole(currentUser)).map(({ label, to, icon: Icon }) => ({
+    items: getCreateActions(getNavRole(currentUser)).map(({ label, to, icon: Icon, modal }) => ({
       key: to,
       icon: <Icon size={16} />,
       label,
-      onClick: () => navigate(to),
+      onClick: () => (modal === 'user' ? setIsUserModalOpen(true) : navigate(to)),
     })),
   };
 
@@ -92,6 +97,21 @@ const AppHeader = () => {
           </Button>
         </DropdownMenu>
       </div>
+
+      <Modal
+        open={isUserModalOpen}
+        onCancel={closeUserModal}
+        title="Новый сотрудник"
+        footer={null}
+        maskClosable={false}
+        destroyOnHidden
+        width={720}
+      >
+        {/* Окно открывается и поверх кассы: её горячие клавиши не должны срабатывать при вводе. */}
+        <div onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()}>
+          <UserCreateForm onSuccess={closeUserModal} onCancel={closeUserModal} />
+        </div>
+      </Modal>
     </header>
   );
 };

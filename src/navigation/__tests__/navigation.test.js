@@ -26,6 +26,10 @@ describe('Меню по ролям', () => {
 
   it('кнопка «Создать» не предлагает роли чужих действий', () => {
     const labels = (role) => getCreateActions(role).map((action) => action.label);
+    const store = ['Пробить чек', 'Новая продажа', 'Новая закупка', 'Новый товар', 'Новый клиент'];
+    expect(labels('company_admin')).toEqual([...store, 'Новый сотрудник']);
+    // Менеджеру сервер создавать сотрудников не разрешает.
+    expect(labels('manager')).toEqual(store);
     expect(labels('cashier')).toEqual(['Пробить чек']);
     expect(labels('agent')).toEqual(['Новая продажа']);
     expect(labels('driver')).toEqual([]);
