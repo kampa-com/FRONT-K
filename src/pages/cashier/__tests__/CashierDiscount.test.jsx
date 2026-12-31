@@ -76,6 +76,8 @@ describe('Касса — скидка на чек', () => {
 
     await waitFor(() => expect(payCall(calls)).toBeTruthy());
     expect(saleCall(calls).body).not.toHaveProperty('discount_amount');
+    // Без имени сервер отклонял чек администратора и менеджера.
+    expect(saleCall(calls).body.retail_customer_name).toBe('Розничный покупатель');
     expect(payCall(calls).body.payments[0].amount).toBe('1200.00');
   });
 

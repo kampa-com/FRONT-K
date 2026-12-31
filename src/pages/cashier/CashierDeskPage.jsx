@@ -365,9 +365,8 @@ const CashierDeskPage = () => {
         })),
       };
 
-      if (customerName.trim()) {
-        payload.retail_customer_name = customerName.trim();
-      }
+      // Имя покупателя в кассе необязательно, но без него сервер принимает чек только от кассира.
+      payload.retail_customer_name = customerName.trim() || 'Розничный покупатель';
 
       if (discount > 0) {
         payload.discount_amount = discount.toFixed(2);
